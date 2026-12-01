@@ -107,7 +107,7 @@ const rim=new THREE.DirectionalLight(0x318dff,2.1);rim.position.set(7,5,-8);scen
 const fill=new THREE.PointLight(0x1d8cff,24,18,2);fill.position.set(0,4,0);scene.add(fill);
 const warm=new THREE.PointLight(0xff8a42,18,14,2);warm.position.set(-7,3,5);scene.add(warm);
 const world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});world.broadphase=new CANNON.SAPBroadphase(world);world.allowSleep=true;
-world.solver.iterations=14;world.solver.tolerance=.001;
+world.solver.iterations=18;world.solver.tolerance=.0008;
 world.defaultContactMaterial.friction=.55;world.defaultContactMaterial.restitution=.12;
 const matFloor=new CANNON.Material('floor'),matBody=new CANNON.Material('body');
 world.addContactMaterial(new CANNON.ContactMaterial(matFloor,matBody,{friction:.65,restitution:.08}));
@@ -200,10 +200,11 @@ function addPart(pos,size,color,mass=1,shape='box'){
  body.addEventListener('collide',()=>{if(body.velocity.length()>3.2)item.flashTimer=.22});
  world.addBody(body);objects.push(item);return item;
 }
+// Strong anchors keep the mannequin connected under heavy impacts.
 function joint(a,b,worldPoint){
  const wp=new CANNON.Vec3(...worldPoint);
  const pivotA=a.body.pointToLocalFrame(wp),pivotB=b.body.pointToLocalFrame(wp);
- const c=new CANNON.PointToPointConstraint(a.body,b.body,pivotA,pivotB,5);
+ const c=new CANNON.PointToPointConstraint(a.body,b.body,pivotA,pivotB,100000);
  c.collideConnected=false;world.addConstraint(c);return c;
 }
 function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
