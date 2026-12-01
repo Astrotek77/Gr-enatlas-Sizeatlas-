@@ -188,15 +188,16 @@ const qualityPresets={
 };
 // Ragdoll simulation is quality-scaled independently from rendering.
 const ragdollProfiles={
- ultraLow:{iterations:6,tolerance:.012,linearDamping:.32,angularDamping:.52,jointForce:4200,hingeForce:1800,sleepSpeed:.22,sleepTime:.7},
- low:{iterations:10,tolerance:.006,linearDamping:.25,angularDamping:.42,jointForce:9000,hingeForce:3600,sleepSpeed:.18,sleepTime:.65},
- medium:{iterations:16,tolerance:.002,linearDamping:.18,angularDamping:.3,jointForce:24000,hingeForce:7200,sleepSpeed:.13,sleepTime:.55},
- high:{iterations:24,tolerance:.0008,linearDamping:.12,angularDamping:.2,jointForce:55000,hingeForce:12000,sleepSpeed:.09,sleepTime:.45},
- ultraHigh:{iterations:40,tolerance:.00025,linearDamping:.075,angularDamping:.13,jointForce:110000,hingeForce:22000,sleepSpeed:.055,sleepTime:.35}
+ ultraLow:{iterations:6,tolerance:.012,step:1/60,linearDamping:.32,angularDamping:.52,jointForce:4200,hingeForce:1800,sleepSpeed:.22,sleepTime:.7},
+ low:{iterations:10,tolerance:.006,step:1/60,linearDamping:.25,angularDamping:.42,jointForce:9000,hingeForce:3600,sleepSpeed:.18,sleepTime:.65},
+ medium:{iterations:16,tolerance:.002,step:1/60,linearDamping:.18,angularDamping:.3,jointForce:24000,hingeForce:7200,sleepSpeed:.13,sleepTime:.55},
+ high:{iterations:24,tolerance:.0008,step:1/90,linearDamping:.12,angularDamping:.2,jointForce:55000,hingeForce:12000,sleepSpeed:.09,sleepTime:.45},
+ ultraHigh:{iterations:40,tolerance:.00025,step:1/120,linearDamping:.075,angularDamping:.13,jointForce:110000,hingeForce:22000,sleepSpeed:.055,sleepTime:.35}
 };
+let physicsStep=1/60;
 function applyRagdollQuality(){
  const profile=ragdollProfiles[currentQuality]||ragdollProfiles.high;
- world.solver.iterations=profile.iterations;world.solver.tolerance=profile.tolerance;
+ physicsStep=profile.step;world.solver.iterations=profile.iterations;world.solver.tolerance=profile.tolerance;
  const visited=new Set();
  for(const item of objects){
   const group=item.ragdollGroup;if(!group||visited.has(group))continue;visited.add(group);
@@ -209,7 +210,6 @@ function applyRagdollQuality(){
    for(const equation of constraint.equations){equation.maxForce=force;equation.minForce=-force;}
   }
  }
- world.solver.iterations=profile.iterations;world.solver.tolerance=profile.tolerance;
 }
 let currentQuality='high';
 function applyQuality(name){
@@ -902,7 +902,7 @@ canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointer
 canvas.addEventListener('wheel',e=>{cameraRadius*=e.deltaY>0?1.08:.92;updateCamera()},{passive:true});
 
 const clock=new THREE.Clock();let accumulator=0;
-function animate(){requestAnimationFrame(animate);const now=performance.now();fpsFrames++;if(now-fpsStamp>=500){fpsValue=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;stats();lowFpsStreak=fpsValue<25?lowFpsStreak+1:0;if(lowFpsStreak>=3&&now-lastPerfHint>12000&&currentQuality!=='ultraLow'){lastPerfHint=now;notify('FPS niedrig – im Grafik-Menü MEDIUM oder LOW wählen.')};const shown=Math.min(60,fpsValue);document.querySelector('#fpsValue').textContent=fpsValue;const fill=document.querySelector('#fpsFill');fill.style.width=(shown/60*100)+'%';fill.style.background=fpsValue>=50?'#48d597':fpsValue>=30?'#f2bd4b':'#ff5364';document.querySelector('#fpsMeta').textContent=(1000/Math.max(1,fpsValue)).toFixed(1)+' MS / '+(fpsValue>=50?'SMOOTH':fpsValue>=30?'MID':'LOW')}const dt=Math.min(clock.getDelta(),.04)*(slow?.25:1);updateVehicleAndWeapon(dt);updateSpecialProps(dt);accumulator+=dt;while(accumulator>=1/60){world.step(1/60);accumulator-=1/60}
+function animate(){requestAnimationFrame(animate);const now=performance.now();fpsFrames++;if(now-fpsStamp>=500){fpsValue=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;stats();lowFpsStreak=fpsValue<25?lowFpsStreak+1:0;if(lowFpsStreak>=3&&now-lastPerfHint>12000&&currentQuality!=='ultraLow'){lastPerfHint=now;notify('FPS niedrig – im Grafik-Menü MEDIUM oder LOW wählen.')};const shown=Math.min(60,fpsValue);document.querySelector('#fpsValue').textContent=fpsValue;const fill=document.querySelector('#fpsFill');fill.style.width=(shown/60*100)+'%';fill.style.background=fpsValue>=50?'#48d597':fpsValue>=30?'#f2bd4b':'#ff5364';document.querySelector('#fpsMeta').textContent=(1000/Math.max(1,fpsValue)).toFixed(1)+' MS / '+(fpsValue>=50?'SMOOTH':fpsValue>=30?'MID':'LOW')}const dt=Math.min(clock.getDelta(),.04)*(slow?.25:1);updateVehicleAndWeapon(dt);updateSpecialProps(dt);accumulator+=dt;while(accumulator>=physicsStep){world.step(physicsStep);accumulator-=physicsStep}
  for(const o of objects){
   o.bloodCooldown=Math.max(0,o.bloodCooldown-dt);o.smearCooldown=Math.max(0,o.smearCooldown-dt);if(o.ragdollGroup&&bloodLevel>0&&o.body.position.y<.38&&o.body.velocity.length()>1.5&&o.smearCooldown<=0){o.smearCooldown=.24;bloodSmear(o)}
   o.mesh.position.copy(o.body.position);o.mesh.quaternion.copy(o.body.quaternion);
