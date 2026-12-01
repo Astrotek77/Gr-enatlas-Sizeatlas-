@@ -325,7 +325,7 @@ function toggleFreezeSelected(){
 }
 function impactSelected(){
  const targets=selectedItems.length?selectedItems:(selectedItem?[selectedItem]:[objects.at(-1)]);
- let hit=false;for(const item of targets){if(!item)continue;hit=true;item.body.wakeUp();item.body.applyImpulse(new CANNON.Vec3((Math.random()-.5)*3,7,-10),item.body.position)}
+ let hit=false;for(const item of targets){if(!item)continue;hit=true;item.body.wakeUp();item.body.applyImpulse(new CANNON.Vec3((Math.random()-.5)*3,7,-10),item.body.position);if(item.ragdollGroup)bloodBurst(new THREE.Vector3(item.body.position.x,Math.max(.08,item.body.position.y),item.body.position.z),6)}
  if(hit)notify('IMPACT!');else notify('Erzeuge zuerst einen Gegenstand.');
 }
 function disposeMeshTree(root){
@@ -370,7 +370,7 @@ canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointer
 canvas.addEventListener('wheel',e=>{cameraRadius*=e.deltaY>0?1.08:.92;updateCamera()},{passive:true});
 
 const clock=new THREE.Clock();let accumulator=0;
-function animate(){requestAnimationFrame(animate);const now=performance.now();fpsFrames++;if(now-fpsStamp>=500){fpsValue=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;stats();const shown=Math.min(120,fpsValue);document.querySelector('#fpsValue').textContent=fpsValue;const fill=document.querySelector('#fpsFill');fill.style.width=(shown/60*100)+'%';fill.style.background=fpsValue>=50?'#48d597':fpsValue>=30?'#f2bd4b':'#ff5364';document.querySelector('#fpsMeta').textContent=fpsValue>=50?'SMOOTH / 60 TARGET':fpsValue>=30?'MID PERFORMANCE':'LOW FPS'}const dt=Math.min(clock.getDelta(),.04)*(slow?.25:1);accumulator+=dt;while(accumulator>=1/60){world.step(1/60);accumulator-=1/60}
+function animate(){requestAnimationFrame(animate);const now=performance.now();fpsFrames++;if(now-fpsStamp>=500){fpsValue=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;stats();const shown=Math.min(60,fpsValue);document.querySelector('#fpsValue').textContent=fpsValue;const fill=document.querySelector('#fpsFill');fill.style.width=(shown/60*100)+'%';fill.style.background=fpsValue>=50?'#48d597':fpsValue>=30?'#f2bd4b':'#ff5364';document.querySelector('#fpsMeta').textContent=fpsValue>=50?'SMOOTH / 60 TARGET':fpsValue>=30?'MID PERFORMANCE':'LOW FPS'}const dt=Math.min(clock.getDelta(),.04)*(slow?.25:1);accumulator+=dt;while(accumulator>=1/60){world.step(1/60);accumulator-=1/60}
  for(const o of objects){
   o.bloodCooldown=Math.max(0,o.bloodCooldown-dt);
   o.mesh.position.copy(o.body.position);o.mesh.quaternion.copy(o.body.quaternion);
