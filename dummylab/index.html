@@ -267,15 +267,21 @@ function impactSelected(){
  item.body.wakeUp();
  item.body.applyImpulse(new CANNON.Vec3((Math.random()-.5)*3,7,-10),item.body.position);
 }
+function disposeMeshTree(root){
+ root.traverse(node=>{
+  if(node.geometry)node.geometry.dispose();
+  if(node.material){if(Array.isArray(node.material))node.material.forEach(m=>m.dispose());else node.material.dispose()}
+ });
+}
 function removeSelected(){
  if(!selectedItem)return;
  const item=selectedItem;
  world.constraints.slice().forEach(c=>{if(c.bodyA===item.body||c.bodyB===item.body)world.removeConstraint(c)});
- world.removeBody(item.body);scene.remove(item.mesh);item.mesh.geometry.dispose();if(Array.isArray(item.mesh.material))item.mesh.material.forEach(m=>m.dispose());else item.mesh.material.dispose();
+ world.removeBody(item.body);scene.remove(item.mesh);disposeMeshTree(item.mesh);
  const i=objects.indexOf(item);if(i>=0)objects.splice(i,1);
  selected=null;selectedItem=null;document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}stats();
 }
-function reset(){for(const o of objects){scene.remove(o.mesh);world.removeBody(o.body);o.mesh.geometry.dispose();if(Array.isArray(o.mesh.material))o.mesh.material.forEach(m=>m.dispose());else o.mesh.material.dispose()}objects.length=0;world.constraints.slice().forEach(c=>world.removeConstraint(c));selected=null;selectedItem=null;document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}for(const fx of explosions){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose()}explosions.length=0;dummy(0,0);stats()}
+function reset(){for(const o of objects){scene.remove(o.mesh);world.removeBody(o.body);disposeMeshTree(o.mesh)}objects.length=0;world.constraints.slice().forEach(c=>world.removeConstraint(c));selected=null;selectedItem=null;document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}for(const fx of explosions){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose()}explosions.length=0;dummy(0,0);stats()}
 let fpsValue=0,fpsFrames=0,fpsStamp=performance.now();
 function stats(){document.querySelector('#stats').textContent='RIGID BODIES  '+objects.length+'  //  FPS '+fpsValue}
 document.querySelector('#dummy').onclick=()=>dummy();document.querySelector('#dummyBatch').onclick=()=>{for(let i=0;i<3;i++)dummy((Math.random()-.5)*4,(Math.random()-.5)*4)};document.querySelector('#crate').onclick=()=>prop('crate');document.querySelector('#ball').onclick=()=>prop('ball');document.querySelector('#crateBatch').onclick=()=>{for(let i=0;i<5;i++)prop('crate')};document.querySelector('#blast').onclick=blast;document.querySelector('#kickSelected').onclick=impactSelected;document.querySelector('#deleteSelected').onclick=removeSelected;document.querySelector('#freezeSelected').onclick=toggleFreezeSelected;document.querySelector('#reset').onclick=reset;
