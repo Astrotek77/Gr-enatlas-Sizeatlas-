@@ -118,11 +118,24 @@ const floorBody=new CANNON.Body({mass:0,material:matFloor,shape:new CANNON.Plane
 // Real physics boundaries match the visible arena walls.
 function addArenaWall(x,y,z,sx,sy,sz){const body=new CANNON.Body({mass:0,shape:new CANNON.Box(new CANNON.Vec3(sx/2,sy/2,sz/2)),position:new CANNON.Vec3(x,y,z),material:matFloor});world.addBody(body);}
 addArenaWall(0,3,-17.75,36,6,.5);addArenaWall(-17.75,3,0,.5,6,36);addArenaWall(17.75,3,0,.5,6,36);addArenaWall(0,6.1,0,36,.25,36);
-const floorMat=new THREE.MeshStandardMaterial({color:0x263344,roughness:.82,metalness:.18});
+function makeIndustrialTexture(base='floor'){
+ const c=document.createElement('canvas');c.width=512;c.height=512;const ctx=c.getContext('2d');ctx.fillStyle=base==='floor'?'#343d49':'#202b39';ctx.fillRect(0,0,512,512);
+ const image=ctx.getImageData(0,0,512,512),data=image.data;
+ for(let i=0;i<data.length;i+=4){const n=(Math.random()-.5)*(base==='floor'?30:18);data[i]=Math.max(0,Math.min(255,data[i]+n));data[i+1]=Math.max(0,Math.min(255,data[i+1]+n));data[i+2]=Math.max(0,Math.min(255,data[i+2]+n))}
+ ctx.putImageData(image,0,0);
+ ctx.globalAlpha=.22;ctx.strokeStyle='#9aa8b8';ctx.lineWidth=1;
+ for(let i=0;i<95;i++){const x=Math.random()*512,y=Math.random()*512;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(Math.random()-.5)*35,y+(Math.random()-.5)*4);ctx.stroke()}
+ ctx.globalAlpha=.13;ctx.strokeStyle='#101923';ctx.lineWidth=2;
+ for(let i=0;i<12;i++){const x=Math.random()*512;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,512);ctx.stroke()}
+ const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(base==='floor'?7:3,base==='floor'?7:2);texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return texture;
+}
+const floorTexture=makeIndustrialTexture('floor');
+const wallTexture=makeIndustrialTexture('wall');
+const floorMat=new THREE.MeshStandardMaterial({color:0x263344,map:floorTexture,roughness:.88,metalness:.12});
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(36,36),floorMat);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
 const grid=new THREE.GridHelper(36,72,0x42617e,0x263c55);grid.position.y=.012;grid.material.transparent=true;grid.material.opacity=.26;scene.add(grid);
 // Industrial test chamber: perimeter walls, luminous floor rails and overhead structure.
-const wallMat=new THREE.MeshStandardMaterial({color:0x111d2b,roughness:.72,metalness:.32});
+const wallMat=new THREE.MeshStandardMaterial({color:0x111d2b,map:wallTexture,roughness:.78,metalness:.28});
 function wall(x,y,z,w,h,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);m.position.set(x,y,z);m.receiveShadow=true;m.castShadow=true;scene.add(m);return m;}
 wall(0,3,-18,36,6,.45);wall(-18,3,0,.45,6,36);wall(18,3,0,.45,6,36);
 const railMat=new THREE.MeshStandardMaterial({color:0x168cff,emissive:0x087bff,emissiveIntensity:2.4,metalness:.45,roughness:.25});
