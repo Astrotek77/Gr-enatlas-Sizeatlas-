@@ -79,6 +79,7 @@ button:active{transform:scale(.97);background:#244466}.wide{grid-column:1/-1}
 <button id="spawnJumpPad" class="wide">+ BOOST / JUMP PAD</button>
 <div class="action-row"><button id="spawnAI">+ AI DUMMY</button><button id="spawnHammer">+ SPIN HAMMER</button></div>
 <div class="action-row"><button id="spawnFan">+ TURBO FAN</button><button id="aiToggle">AI: ON</button></div>
+<div class="action-row"><button id="spawnLift">+ ELEVATOR</button><button id="spawnBelt">+ CONVEYOR</button></div>
 <div class="action-row"><button id="spawnTrampoline">+ TRAMPOLINE</button><button id="spawnMagnet">+ MAGNET</button></div>
 <button id="toggleMagnet" class="wide">MAGNET FIELD: OFF</button>
 <div class="control-title">VEHICLE CONTROLS</div>
@@ -386,6 +387,29 @@ function spawnTurboFan(){
  notify('TURBO FAN ONLINE · OBJEKTE WERDEN ANGEWEHT');
 }
 let aiEnabled=true;
+function spawnElevator(){
+ const lift=addPart([0,.28,-6],[2.8,.34,2.8],0x246a91,0,'box');if(!lift)return;
+ lift.body.type=CANNON.Body.KINEMATIC;lift.body.updateMassProperties();lift.liftBase=.28;lift.liftHeight=4.8;lift.liftSpeed=1.05;lift.liftPhase=0;
+ const top=new THREE.Mesh(new THREE.BoxGeometry(2.62,.045,2.62),new THREE.MeshStandardMaterial({color:0x42c8ff,emissive:0x087ca5,emissiveIntensity:1.15,metalness:.5,roughness:.28}));top.position.y=.2;lift.mesh.add(top);
+ for(let i=0;i<4;i++){const led=new THREE.Mesh(new THREE.BoxGeometry(.13,.08,.13),new THREE.MeshBasicMaterial({color:0x9cecff}));led.position.set(i<2?-1.25:1.25,.23,(i%2?-1:1)*1.25);lift.mesh.add(led)}
+ notify('ELEVATOR ONLINE · 4.8 M HUB');
+}
+function spawnConveyor(){
+ const belt=addPart([0,.22,-5],[3.6,.38,5.2],0x26394d,0,'box');if(!belt)return;
+ belt.conveyor=true;belt.beltCooldowns=new WeakMap();belt.beltDirection=-1;
+ const top=new THREE.Mesh(new THREE.BoxGeometry(3.42,.045,5.02),new THREE.MeshStandardMaterial({color:0x172b3b,metalness:.7,roughness:.48}));top.position.y=.22;belt.mesh.add(top);
+ const stripeMat=new THREE.MeshStandardMaterial({color:0x36bfff,emissive:0x0875ad,emissiveIntensity:.75});
+ for(let z=-2;z<=2;z+=.55){const stripe=new THREE.Mesh(new THREE.BoxGeometry(3.25,.055,.045),stripeMat);stripe.position.set(0,.255,z);belt.mesh.add(stripe)}
+ for(const x of [-1.72,1.72]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.09,.2,5.05),new THREE.MeshStandardMaterial({color:0xb6c5d5,metalness:.8,roughness:.3}));rail.position.set(x,.12,0);belt.mesh.add(rail)}
+ belt.body.addEventListener('collide',event=>{
+  const target=event.body;if(!target||target.mass<=0||target.type===CANNON.Body.STATIC)return;
+  const now=performance.now(),last=belt.beltCooldowns.get(target)||0;if(now-last<90)return;
+  belt.beltCooldowns.set(target,now);target.wakeUp();target.applyImpulse(new CANNON.Vec3(0,0,belt.beltDirection*target.mass*1.35));
+ });
+ belt.mesh.userData.conveyorStripes=belt.mesh.children.filter(n=>n.geometry?.type==='BoxGeometry'&&n.material===stripeMat);
+ notify('CONVEYOR ONLINE · FÖRDERRICHTUNG AKTIV');
+}
+
 
 function prop(type){
  if(objects.length>=MAX_OBJECTS){notify('Objekt-Limit erreicht. Lösche zuerst einige Objekte.');return null;}
@@ -474,6 +498,16 @@ function spawnMagnet(x=0,z=-2){
  item.fieldRing=ring;magnetUnits.push(item);notify('MAGNET PLATZIERT · FELD ÜBER BUTTON');return item;
 }
 function updateSpecialProps(dt){
+ for(const item of objects){
+  if(item.liftHeight){
+   item.liftPhase=(item.liftPhase||0)+dt*item.liftSpeed;
+   const wave=(Math.sin(item.liftPhase)+1)*.5,nextY=item.liftBase+wave*item.liftHeight;
+   item.body.velocity.set(0,(nextY-item.body.position.y)/Math.max(dt,.001),0);
+   item.body.position.y=nextY;item.body.aabbNeedsUpdate=true;item.body.updateAABB();
+  }
+  if(item.conveyor){for(const stripe of item.mesh.userData.conveyorStripes||[]){stripe.position.z+=dt*item.beltDirection*2.6;if(stripe.position.z<-2.55)stripe.position.z=2.55;if(stripe.position.z>2.55)stripe.position.z=-2.55}}
+ }
+
  for(const item of objects){
   if(item.hammerArm){item.hammerPhase=(item.hammerPhase||0)+dt*(item.hammerSpeed||2);const angle=Math.sin(item.hammerPhase)*1.12;item.hammerArm.rotation.y=angle;if(item.hammerCollider&&objects.includes(item.hammerCollider)){const c=item.hammerCollider.body;c.position.set(item.body.position.x-Math.sin(angle)*2.25,item.body.position.y,item.body.position.z- Math.cos(angle)*2.25);c.quaternion.setFromAxisAngle(new CANNON.Vec3(0,1,0),angle);c.aabbNeedsUpdate=true;c.updateAABB()}}
   if(item.fanRotor){
@@ -713,6 +747,8 @@ document.querySelector('#spawnBarrel').onclick=()=>spawnExplosiveBarrel();docume
 document.querySelector('#spawnTrampoline').onclick=()=>spawnTrampoline();document.querySelector('#spawnAI').onclick=spawnAIDummy;
 document.querySelector('#spawnHammer').onclick=spawnSpinHammer;
 document.querySelector('#spawnFan').onclick=spawnTurboFan;
+document.querySelector('#spawnLift').onclick=spawnElevator;
+document.querySelector('#spawnBelt').onclick=spawnConveyor;
 document.querySelector('#aiToggle').onclick=()=>{aiEnabled=!aiEnabled;document.querySelector('#aiToggle').textContent='AI: '+(aiEnabled?'ON':'OFF');notify('AI '+(aiEnabled?'AKTIV':'PAUSIERT'))};
 document.querySelector('#spawnMagnet').onclick=()=>spawnMagnet();document.querySelector('#toggleMagnet').onclick=()=>{magnetFieldActive=!magnetFieldActive;document.querySelector('#toggleMagnet').textContent='MAGNET FIELD: '+(magnetFieldActive?'ON':'OFF');notify('MAGNETFELD '+(magnetFieldActive?'AKTIV':'DEAKTIV'))};
 document.querySelector('#weaponToggle').onclick=e=>{equipNextWeapon()};
