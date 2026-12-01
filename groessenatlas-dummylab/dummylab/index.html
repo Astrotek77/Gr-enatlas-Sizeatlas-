@@ -960,7 +960,7 @@ function updateVehicleAndWeapon(dt){
     v.wheelSlip[i]=lateral;
     const normalLoad=Math.max(0,force+Math.max(0,b.mass*9.82/4));
     const lateralForce=Math.max(-normalLoad*1.35,Math.min(normalLoad*1.35,-lateral*b.mass*2.7*grip/4));
-    const brakeForce=(driveInput.brake&&forwardSpeed>1.1)||(driveInput.handbrake&&i>=2);
+    const brakeForce=(driveInput.brake&&Math.abs(forwardSpeed)>1.1)||(driveInput.handbrake&&(i===1||i===3));
     const rolling=brakeForce?Math.max(-normalLoad*.9,Math.min(normalLoad*.9,-longitudinal*b.mass*(driveInput.handbrake?3.2:1.9)/4)): -longitudinal*b.mass*.035/4;
     const contactRel=new CANNON.Vec3(contact.x-b.position.x,contact.y-b.position.y,contact.z-b.position.z);
     b.applyForce(right.clone().scale(lateralForce).add(forward.clone().scale(rolling)),contactRel);
@@ -977,7 +977,7 @@ function updateVehicleAndWeapon(dt){
   }
   // Stabilise yaw and roll without artificially rotating the chassis orientation.
   if(!driveInput.handbrake){b.angularVelocity.x*=Math.max(0,1-dt*.72);b.angularVelocity.z*=Math.max(0,1-dt*1.15)}
-  if(driveInput.handbrake&&Math.abs(v.steer)>.05&&speed>2){b.applyTorque(new CANNON.Vec3(0,v.steer*Math.min(15,speed*1.25),0))}
+  if(driveInput.handbrake&&Math.abs(v.steer)>.05&&speed>2){b.applyTorque(new CANNON.Vec3(0,v.steer*Math.min(18,speed*1.35),0))}
   const brakeGlow=(driveInput.brake||driveInput.handbrake)?3.5:.35;v.brakeLamps.forEach(l=>{l.material.emissiveIntensity=brakeGlow});
   const signalOn=(driveInput.left||driveInput.right)&&Math.sin(performance.now()*.012)>0;
   v.indicators.forEach((lamp,i)=>{const side=i===0?-1:1;lamp.material.emissiveIntensity=((side<0&&driveInput.left)||(side>0&&driveInput.right))&&signalOn?3:.2});
