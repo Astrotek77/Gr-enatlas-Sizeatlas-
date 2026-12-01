@@ -582,7 +582,7 @@ function updateSpecialProps(dt){
  }
 
  for(const item of objects){
-  if(item.hammerArm){item.hammerPhase=(item.hammerPhase||0)+dt*(item.hammerSpeed||2);const angle=Math.sin(item.hammerPhase)*1.12;item.hammerArm.rotation.y=angle;if(item.hammerCollider&&objects.includes(item.hammerCollider)){const c=item.hammerCollider.body;c.position.set(item.body.position.x-Math.sin(angle)*2.25,item.body.position.y,item.body.position.z- Math.cos(angle)*2.25);c.quaternion.setFromAxisAngle(new CANNON.Vec3(0,1,0),angle);c.aabbNeedsUpdate=true;c.updateAABB()}}
+  if(item.hammerArm){if(!item.frozen)item.hammerPhase=(item.hammerPhase||0)+dt*(item.hammerSpeed||2);const angle=Math.sin(item.hammerPhase)*1.12;item.hammerArm.rotation.y=angle;if(item.hammerCollider&&objects.includes(item.hammerCollider)){const c=item.hammerCollider.body;c.position.set(item.body.position.x-Math.sin(angle)*2.25,item.body.position.y,item.body.position.z- Math.cos(angle)*2.25);c.quaternion.setFromAxisAngle(new CANNON.Vec3(0,1,0),angle);c.aabbNeedsUpdate=true;c.updateAABB()}}
   if(item.fanRotor){
    item.fanRotor.rotation.z+=dt*13;
    const origin=item.body.position;
@@ -598,14 +598,23 @@ function updateSpecialProps(dt){
   const groups=new Set(objects.map(o=>o.ragdollGroup).filter(g=>g&&g.ai));
   const targets=vehicles.filter(v=>objects.includes(v.item)&&v.item.body.mass>0).map(v=>v.item.body);
   for(const group of groups){
-   const pelvis=group.items?.[0];if(!pelvis||!objects.includes(pelvis))continue;
+   const pelvis=group.items?.[0];if(!pelvis||!objects.includes(pelvis)||pelvis.frozen)continue;
    group.aiClock=(group.aiClock||0)+dt;group.aiJump=(group.aiJump||0)-dt;
    let target=null,bestDistance=Infinity;
    for(const candidate of targets){const distance=candidate.position.distanceSquared(pelvis.body.position);if(distance<bestDistance){bestDistance=distance;target=candidate}}
    const tx=target?target.position.x:Math.sin(group.aiClock*.7)*3,tz=target?target.position.z:Math.cos(group.aiClock*.7)*3;
    const dx=tx-pelvis.body.position.x,dz=tz-pelvis.body.position.z,len=Math.hypot(dx,dz)||1;
-   if(len>.65){pelvis.body.wakeUp();pelvis.body.applyForce(new CANNON.Vec3(dx/len*17,0,dz/len*17));for(const p of group.items.slice(8,12))if(p&&p.body.mass>0){p.body.wakeUp();p.body.applyForce(new CANNON.Vec3(dx/len*4,0,dz/len*4))}}
-   if(group.aiJump<=0&&pelvis.body.position.y<1.35&&Math.abs(pelvis.body.velocity.y)<.7){pelvis.body.wakeUp();pelvis.body.applyImpulse(new CANNON.Vec3(dx/len*1.2,3.8,dz/len*1.2));group.aiJump=2.4+Math.random()*1.8}
+   if(len>.65){
+    // Velocity-controlled steering prevents AI ragdolls from accelerating forever.
+    const desiredSpeed=target?3.1:1.65,desiredX=dx/len*desiredSpeed,desiredZ=dz/len*desiredSpeed;
+    pelvis.body.wakeUp();
+    const driveX=Math.max(-34,Math.min(34,(desiredX-pelvis.body.velocity.x)*pelvis.body.mass*2.4));
+    const driveZ=Math.max(-34,Math.min(34,(desiredZ-pelvis.body.velocity.z)*pelvis.body.mass*2.4));
+    pelvis.body.applyForce(new CANNON.Vec3(driveX,0,driveZ));
+    for(const p of group.items.slice(8,12))if(p&&p.body.mass>0){p.body.wakeUp();const fx=Math.max(-8,Math.min(8,(desiredX-p.body.velocity.x)*p.body.mass*.35)),fz=Math.max(-8,Math.min(8,(desiredZ-p.body.velocity.z)*p.body.mass*.35));p.body.applyForce(new CANNON.Vec3(fx,0,fz))}
+   }
+   const horizontalSpeed=Math.hypot(pelvis.body.velocity.x,pelvis.body.velocity.z);
+   if(group.aiJump<=0&&pelvis.body.position.y<1.35&&Math.abs(pelvis.body.velocity.y)<.7&&horizontalSpeed<4.2){pelvis.body.wakeUp();pelvis.body.applyImpulse(new CANNON.Vec3(dx/len*1.2,3.8,dz/len*1.2));group.aiJump=2.4+Math.random()*1.8}
   }
  }
 
