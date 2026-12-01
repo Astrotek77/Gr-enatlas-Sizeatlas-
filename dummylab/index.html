@@ -245,10 +245,10 @@ function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
   const mouth=new THREE.Mesh(new THREE.BoxGeometry(.045,.008,.006),new THREE.MeshStandardMaterial({color:0x704b43,roughness:.8}));
   mouth.position.set(0,-.043,.094);head.mesh.add(mouth);
  }
- const addJointCap=(parent,px,py,pz,r,color)=>{
+ function addJointCap(parent,px,py,pz,r,color){
   const cap=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),new THREE.MeshStandardMaterial({color,roughness:.38,metalness:.28}));
   cap.position.set(px,py,pz);cap.castShadow=true;cap.receiveShadow=true;parent.mesh.add(cap);
- };
+ }
  if(torso){
   addJointCap(torso,-.225,.17,0,.105,0x1d527e);addJointCap(torso,.225,.17,0,.105,0x1d527e);
   const plate=new THREE.Mesh(new THREE.BoxGeometry(.22,.15,.018),new THREE.MeshStandardMaterial({color:0x14283d,metalness:.55,roughness:.3}));
