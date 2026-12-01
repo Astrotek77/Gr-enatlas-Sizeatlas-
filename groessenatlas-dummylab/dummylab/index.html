@@ -76,6 +76,7 @@ button:active{transform:scale(.97);background:#244466}.wide{grid-column:1/-1}
 <button id="gravity" class="wide">Gravity: EARTH</button><button id="bloodToggle" class="wide">Blood FX: HIGH</button><button id="skeletonToggle" class="wide">Skeleton View: OFF</button>
 <button id="spawnCar" class="wide">+ VEHICLE / AUTO</button>
 <div class="action-row"><button id="spawnBarrel">+ EXPLOSIVE BARREL</button><button id="spawnRamp">+ STUNT RAMP</button></div>
+<button id="spawnJumpPad" class="wide">+ BOOST / JUMP PAD</button>
 <div class="control-title">VEHICLE CONTROLS</div>
 <div class="touch-grid">
 <button id="carLeft">◀ LEFT</button><button id="carBrake">BRAKE</button><button id="carRight">RIGHT ▶</button><button id="carHandbrake" class="wide">HOLD · HANDBRAKE / DRIFT</button>
@@ -403,8 +404,18 @@ function spawnStuntRamp(x=(Math.random()-.5)*2,z=3){
  item.mesh.position.copy(item.body.position);item.mesh.quaternion.copy(item.body.quaternion);
  notify('STUNT-RAMPE PLATZIERT');return item;
 }
+function spawnJumpPad(x=(Math.random()-.5)*2,z=1){
+ const pad=addPart([x,.19,z],[2.25,.34,2.25],0x123e58,0,'box');if(!pad)return null;
+ pad.jumpPad=true;pad.padCooldown=0;
+ const topMat=new THREE.MeshStandardMaterial({color:0x18b9df,emissive:0x087ca5,emissiveIntensity:1.6,metalness:.45,roughness:.28});
+ const top=new THREE.Mesh(new THREE.BoxGeometry(2.12,.045,2.12),topMat);top.position.y=.19;pad.mesh.add(top);pad.padMaterial=topMat;
+ for(let i=-1;i<=1;i++){const stripe=new THREE.Mesh(new THREE.BoxGeometry(.12,.055,1.8),new THREE.MeshBasicMaterial({color:0x9cf6ff}));stripe.position.set(i*.55,.22,0);pad.mesh.add(stripe)}
+ pad.body.addEventListener('collide',event=>{const target=event.body;if(pad.padCooldown>0||!target||target.mass<=0)return;pad.padCooldown=.8;target.wakeUp();target.applyImpulse(new CANNON.Vec3(0,target.mass*12,0));pad.padMaterial.emissiveIntensity=4;notify('BOOST PAD · LAUNCH!')});
+ notify('BOOST PAD PLATZIERT');return pad;
+}
 function updateSpecialProps(dt){
  for(const item of [...objects]){
+  if(item.jumpPad){item.padCooldown=Math.max(0,item.padCooldown-dt);item.padMaterial.emissiveIntensity=item.padCooldown>0?1.4:1.6+Math.sin(performance.now()*.004)*.35}
   if(!item.explosive)continue;
   if(item.fuse>=0){item.fuse-=dt;if(item.fuseLamp){const pulse=.3+Math.abs(Math.sin(performance.now()*.035))*3.5;item.fuseLamp.material.emissiveIntensity=pulse;item.fuseLamp.scale.setScalar(1+Math.random()*.22)}
    if(item.fuse<=0)detonateBarrel(item);
@@ -596,7 +607,7 @@ function makeCar(x=(Math.random()-.5)*3,z=-3){
 function setDriveButton(id,key){const el=document.querySelector('#'+id);const down=e=>{e.preventDefault();driveInput[key]=true;el.classList.add('active');if(el.setPointerCapture&&e.pointerId!==undefined)try{el.setPointerCapture(e.pointerId)}catch(_){}};const up=e=>{e.preventDefault();driveInput[key]=false;el.classList.remove('active')};el.addEventListener('pointerdown',down);['pointerup','pointercancel','lostpointercapture'].forEach(type=>el.addEventListener(type,up));}
 setDriveButton('carGas','gas');setDriveButton('carNitro','nitro');setDriveButton('carBrake','brake');setDriveButton('carHandbrake','handbrake');setDriveButton('carLeft','left');setDriveButton('carRight','right');
 document.querySelector('#spawnCar').onclick=()=>makeCar();
-document.querySelector('#spawnBarrel').onclick=()=>spawnExplosiveBarrel();document.querySelector('#spawnRamp').onclick=()=>spawnStuntRamp();
+document.querySelector('#spawnBarrel').onclick=()=>spawnExplosiveBarrel();document.querySelector('#spawnRamp').onclick=()=>spawnStuntRamp();document.querySelector('#spawnJumpPad').onclick=()=>spawnJumpPad();
 document.querySelector('#weaponToggle').onclick=e=>{equipNextWeapon()};
 document.querySelector('#reloadWeapon').onclick=reloadWeapon;
 document.querySelector('#fireWeapon').onclick=fireWeapon;
