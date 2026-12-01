@@ -10,7 +10,7 @@
 header{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--line);background:#0b1423}
 h1{font-size:17px;letter-spacing:.08em;margin:0}h1 span{color:var(--blue)}a{color:var(--blue);text-decoration:none}
 #scene{height:calc(100dvh - 58px);width:100%;display:block;touch-action:none}
-.hud{position:fixed;top:72px;left:12px;width:min(270px,calc(100vw - 24px));background:#0b1423ed;border:1px solid var(--line);border-radius:12px;padding:12px;backdrop-filter:blur(12px);box-shadow:0 12px 40px #0008}
+.hud{position:fixed;top:72px;left:12px;width:min(270px,calc(100vw - 24px));max-height:calc(100dvh - 84px);overflow-y:auto;overscroll-behavior:contain;background:#0b1423ed;border:1px solid var(--line);border-radius:12px;padding:12px;backdrop-filter:blur(12px);box-shadow:0 12px 40px #0008}
 .hud strong{display:block;font-size:12px;letter-spacing:.12em;color:var(--blue);margin-bottom:8px}
 .menu-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
 .menu-tabs button{background:#0d192a;border-color:#263955;color:#91a5bd}
