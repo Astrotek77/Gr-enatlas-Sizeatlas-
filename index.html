@@ -1859,22 +1859,25 @@ if(location.hash==='#alles') showTab('all',true);
 
 
 <script>
-/* DUMMYLAB secret unlock: tap the Größenatlas title five times */
+/* DUMMYLAB: five rapid taps on the title; isolated from existing site easter eggs */
 (()=>{
   const title=document.querySelector('.top h1');
   if(!title) return;
-  let taps=0, resetTimer;
-  title.style.cursor='default';
-  title.addEventListener('click',()=>{
+  let taps=0, timer=0;
+  title.style.cursor='pointer';
+  title.setAttribute('aria-label','Größenatlas');
+  title.addEventListener('click',(event)=>{
+    event.preventDefault();
+    event.stopPropagation();
     taps++;
-    clearTimeout(resetTimer);
-    if(taps>=5){
+    clearTimeout(timer);
+    if(taps===5){
       taps=0;
-      window.location.href='./dummylab/';
+      window.location.assign(window.location.origin+'/dummylab/');
       return;
     }
-    resetTimer=setTimeout(()=>{taps=0;},2200);
-  });
+    timer=setTimeout(()=>{taps=0;},3000);
+  },true);
 })();
 </script>
 
