@@ -385,7 +385,7 @@ canvas.addEventListener('pointerdown',e=>{
 canvas.addEventListener('pointermove',e=>{
  if(activePointers.has(e.pointerId))activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(activePointers.size===2){const p=[...activePointers.values()],dist=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(pinchStart>0){cameraRadius*=pinchStart/dist;pinchStart=dist;updateCamera()}return}
- if(selected){setPointer(e);if(raycaster.ray.intersectPlane(dragPlane,dragPoint)){const target=new CANNON.Vec3(dragPoint.x,Math.max(.5,dragPoint.y),dragPoint.z);const body=selected.body;if(body.mass>0){const error=target.vsub(body.position);const force=error.scale(95*body.mass).vsub(body.velocity.scale(17*body.mass));const maxForce=220*body.mass;if(force.length()>maxForce)force.normalize().scale(maxForce);body.wakeUp();body.applyForce(force)}}}
+ if(selected){setPointer(e);if(raycaster.ray.intersectPlane(dragPlane,dragPoint)){const target=new CANNON.Vec3(dragPoint.x,Math.max(.5,dragPoint.y),dragPoint.z);const body=selected.body;if(body.mass>0){const error=target.vsub(body.position);const force=error.scale(95*body.mass).vsub(body.velocity.scale(17*body.mass));const maxForce=220*body.mass;const forceLength=force.length();if(forceLength>maxForce)force.scale(maxForce/forceLength,force);body.wakeUp();body.applyForce(force)}}}
  else if(orbiting){const dx=e.clientX-lastX,dy=e.clientY-lastY;orbitTheta-=dx*.008;orbitPhi+=dy*.008;lastX=e.clientX;lastY=e.clientY;updateCamera()}
 });
 function endPointer(e){activePointers.delete(e.pointerId);if(activePointers.size<2)pinchStart=0;selected=null;orbiting=false}
