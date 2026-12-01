@@ -304,13 +304,13 @@ canvas.addEventListener('pointerdown',e=>{
  activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(activePointers.size===2){const p=[...activePointers.values()];pinchStart=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);orbiting=false;selected=null;return}
  setPointer(e);const hits=raycaster.intersectObjects(objects.map(o=>o.mesh));
- if(hits.length){selected=objects.find(o=>o.mesh===hits[0].object);selectedItem=selected;selectedItems=selected.ragdollGroup?.items||[selected];document.querySelector('#freezeSelected').textContent=selectedItem.frozen?'Unfreeze selected':'Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose()}selectionBox=new THREE.BoxHelper(selected.mesh,0x55c8ff);scene.add(selectionBox);canvas.setPointerCapture(e.pointerId);selected.body.wakeUp()}
+ if(hits.length){selected=objects.find(o=>o.mesh===hits[0].object);selectedItem=selected;selectedItems=selected.ragdollGroup?.items||[selected];document.querySelector('#freezeSelected').textContent=selectedItem.frozen?'Unfreeze selected':'Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose()}selectionBox=new THREE.Box3Helper(new THREE.Box3(),0x55c8ff);scene.add(selectionBox);canvas.setPointerCapture(e.pointerId);selected.body.wakeUp()}
  else{orbiting=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)}
 });
 canvas.addEventListener('pointermove',e=>{
  if(activePointers.has(e.pointerId))activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(activePointers.size===2){const p=[...activePointers.values()],dist=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(pinchStart>0){cameraRadius*=pinchStart/dist;pinchStart=dist;updateCamera()}return}
- if(selected){setPointer(e);if(raycaster.ray.intersectPlane(dragPlane,dragPoint)){const target=new CANNON.Vec3(dragPoint.x,Math.max(.5,dragPoint.y),dragPoint.z);const impulse=target.vsub(selected.body.position).scale(12);selected.body.applyImpulse(impulse,selected.body.position)}}
+ if(selected){setPointer(e);if(raycaster.ray.intersectPlane(dragPlane,dragPoint)){const target=new CANNON.Vec3(dragPoint.x,Math.max(.5,dragPoint.y),dragPoint.z);const delta=target.vsub(selected.body.position);const targets=selectedItems.length?selectedItems:[selected];for(const item of targets){item.body.wakeUp();item.body.applyImpulse(delta.scale(12*item.body.mass),item.body.position)}}}
  else if(orbiting){const dx=e.clientX-lastX,dy=e.clientY-lastY;orbitTheta-=dx*.008;orbitPhi+=dy*.008;lastX=e.clientX;lastY=e.clientY;updateCamera()}
 });
 function endPointer(e){activePointers.delete(e.pointerId);if(activePointers.size<2)pinchStart=0;selected=null;orbiting=false}
@@ -324,7 +324,7 @@ function animate(){requestAnimationFrame(animate);const now=performance.now();fp
   if(o.flashTimer>0){o.flashTimer-=dt;o.mesh.material.emissive.setHex(0xff5a12);o.mesh.material.emissiveIntensity=Math.max(0,(o.flashTimer/.22)*1.8)}
   else if(o.mesh.material.emissiveIntensity!==0){o.mesh.material.emissive.setHex(0x000000);o.mesh.material.emissiveIntensity=0}
  }
- if(selectionBox&&selectedItem){selectionBox.setFromObject(selectedItem.mesh)}
+ if(selectionBox&&selectedItem){selectionBox.box.makeEmpty();for(const item of (selectedItems.length?selectedItems:[selectedItem]))selectionBox.box.expandByObject(item.mesh)}
  for(let i=explosions.length-1;i>=0;i--){const fx=explosions[i];fx.life-=dt;const attr=fx.points.geometry.attributes.position;for(let j=0;j<fx.velocities.length;j++){const v=fx.velocities[j];v.y-=9*dt;attr.array[j*3]+=v.x*dt;attr.array[j*3+1]+=v.y*dt;attr.array[j*3+2]+=v.z*dt}attr.needsUpdate=true;fx.points.material.opacity=Math.max(0,fx.life/fx.maxLife);const progress=1-fx.life/fx.maxLife;fx.ring.scale.setScalar(1+progress*48);fx.ring.material.opacity=Math.max(0,.8*(1-progress));if(fx.life<=0){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose();explosions.splice(i,1)}}
  renderer.render(scene,camera)}
 function resize(){const w=innerWidth,h=innerHeight-58;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
