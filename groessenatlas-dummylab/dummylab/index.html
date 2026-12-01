@@ -52,7 +52,8 @@ button:active{transform:scale(.97);background:#244466}.wide{grid-column:1/-1}
 <strong>PHYSICS CONTROL</strong>
 <div class="grid">
 <button id="dummy">+ Dummy</button><button id="crate">+ Crate</button>
-<button id="ball">+ Ball</button><button id="blast">BLAST</button>
+<button id="ball">+ Ball</button><button id="crateBatch">+ 5 Crates</button>
+<button id="blast">BLAST</button><button id="deleteSelected">Delete selected</button>
 <button id="slow">Slow motion: OFF</button><button id="reset">Reset</button>
 <button id="throw">Throw object</button><button id="cameraReset">Camera reset</button>
 </div>
@@ -121,7 +122,7 @@ const ceiling=new THREE.Mesh(new THREE.BoxGeometry(36,.22,36),new THREE.MeshStan
 for(let i=-2;i<=2;i++){const lamp=new THREE.Mesh(new THREE.BoxGeometry(5,.035,.16),new THREE.MeshBasicMaterial({color:0x5ac7ff}));lamp.position.set(i*6,6.06,-5);scene.add(lamp);}
 // Subtle concentric test-zone markings.
 for(let r=2;r<=10;r+=2){const ring=new THREE.Mesh(new THREE.RingGeometry(r-.012,r+.012,96),new THREE.MeshBasicMaterial({color:0x4a7196,transparent:true,opacity:.2,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.018;scene.add(ring);}
-const objects=[];let slow=false,selected=null,dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-1.5),dragPoint=new THREE.Vector3();
+const objects=[];const MAX_OBJECTS=140;let slow=false,selected=null,selectionBox=null,dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-1.5),dragPoint=new THREE.Vector3();
 const qualityPresets={
  ultraLow:{pixel:0.65,shadow:false,shadowSize:256,exposure:.92,fog:false,ambient:.65,sun:.95,rim:.45,fill:7,warm:4},
  low:{pixel:.85,shadow:true,shadowSize:512,exposure:1,fog:false,ambient:.8,sun:1.35,rim:.8,fill:10,warm:6},
@@ -165,7 +166,9 @@ document.querySelectorAll('.quality-option').forEach(btn=>btn.addEventListener('
  applyQuality(name);
 }));
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+const explosions=[];
 function addPart(pos,size,color,mass=1,shape='box'){
+ if(objects.length>=MAX_OBJECTS)return null;
  const material=new THREE.MeshStandardMaterial({color,roughness:shape==='sphere'?.28:.68,metalness:shape==='sphere'?.22:.18});
  let geo,phys;if(shape==='sphere'){geo=new THREE.SphereGeometry(size.x,32,24);phys=new CANNON.Sphere(size.x)}
  else{geo=new THREE.BoxGeometry(size.x,size.y,size.z,3,3,3);phys=new CANNON.Box(new CANNON.Vec3(size.x/2,size.y/2,size.z/2))}
@@ -175,18 +178,35 @@ function addPart(pos,size,color,mass=1,shape='box'){
 }
 function joint(a,b,pivot){const c=new CANNON.PointToPointConstraint(a.body,b.body,new CANNON.Vec3(...pivot),new CANNON.Vec3(...pivot));world.addConstraint(c)}
 function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
+ if(objects.length+7>MAX_OBJECTS)return [];
  const parts=[];const add=(y,w,h,d,c,m,shape='box')=>{const p=addPart([x,y,z],[w,h,d],c,m,shape);parts.push(p);return p};
  const pelvis=add(1.05,.42,.3,.25,0x246ca8,3),torso=add(1.55,.48,.65,.28,0x328dcc,4),head=add(2.12,.19,.19,.19,0xd7b59b,1,'sphere');
  const la=add(1.55,.18,.52,.18,0x246ca8,1),ra=add(1.55,.18,.52,.18,0x246ca8,1),ll=add(.55,.2,.62,.22,0x194f83,2),rl=add(.55,.2,.62,.22,0x194f83,2);
  joint(pelvis,torso,[0,1.3,0]);joint(torso,head,[0,1.9,0]);joint(torso,la,[-.3,1.55,0]);joint(torso,ra,[.3,1.55,0]);joint(pelvis,ll,[-.13,.85,0]);joint(pelvis,rl,[.13,.85,0]);
  return parts;
 }
-function prop(type){if(objects.length>120)return;const x=(Math.random()-.5)*3,z=(Math.random()-.5)*3;if(type==='ball')addPart([x,3,z],[.38,.38,.38],0xff8a35,2,'sphere');else addPart([x,3,z],[.8,.8,.8],0xc18a48,5)}
-function blast(){const center=new CANNON.Vec3(0,0,0);for(const o of objects){const d=o.body.position.vsub(center);const len=d.length();if(len<7){d.y+=2;d.normalize();o.body.applyImpulse(d.scale(22*(1-len/7)),o.body.position)}}}
+function prop(type){if(objects.length>=MAX_OBJECTS)return;const x=(Math.random()-.5)*3,z=(Math.random()-.5)*3;if(type==='ball')addPart([x,3,z],[.38,.38,.38],0xff8a35,2,'sphere');else addPart([x,3,z],[.8,.8,.8],0xc18a48,5)}
+function explosionVisual(center){
+ const count=currentQuality==='ultraLow'?18:currentQuality==='low'?30:currentQuality==='medium'?48:72;
+ const positions=new Float32Array(count*3),velocities=[];
+ for(let i=0;i<count;i++){const dir=new THREE.Vector3(Math.random()*2-1,Math.random()*2-1,Math.random()*2-1).normalize();const speed=2+Math.random()*7;velocities.push(dir.multiplyScalar(speed));positions[i*3]=center.x;positions[i*3+1]=center.y;positions[i*3+2]=center.z}
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
+ const material=new THREE.PointsMaterial({color:0xffa34d,size:.12,transparent:true,opacity:.95,depthWrite:false});
+ const points=new THREE.Points(geometry,material);scene.add(points);explosions.push({points,velocities,life:1.1,maxLife:1.1});
+}
+function blast(){const center=new CANNON.Vec3(0,0,0);explosionVisual(new THREE.Vector3(0,.7,0));for(const o of objects){const d=o.body.position.vsub(center);const len=d.length();if(len<7){d.y+=2;d.normalize();o.body.applyImpulse(d.scale(22*(1-len/7)),o.body.position)}}}
+function removeSelected(){
+ if(!selected)return;
+ const item=selected;
+ world.constraints.slice().forEach(c=>{if(c.bodyA===item.body||c.bodyB===item.body)world.removeConstraint(c)});
+ world.removeBody(item.body);scene.remove(item.mesh);item.mesh.geometry.dispose();if(Array.isArray(item.mesh.material))item.mesh.material.forEach(m=>m.dispose());else item.mesh.material.dispose();
+ const i=objects.indexOf(item);if(i>=0)objects.splice(i,1);
+ selected=null;if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}stats();
+}
 function reset(){for(const o of objects){scene.remove(o.mesh);world.removeBody(o.body)}objects.length=0;world.constraints.slice().forEach(c=>world.removeConstraint(c));dummy(0,0);stats()}
 let fpsValue=0,fpsFrames=0,fpsStamp=performance.now();
 function stats(){document.querySelector('#stats').textContent='RIGID BODIES  '+objects.length+'  //  FPS '+fpsValue}
-document.querySelector('#dummy').onclick=()=>dummy();document.querySelector('#crate').onclick=()=>prop('crate');document.querySelector('#ball').onclick=()=>prop('ball');document.querySelector('#blast').onclick=blast;document.querySelector('#reset').onclick=reset;
+document.querySelector('#dummy').onclick=()=>dummy();document.querySelector('#crate').onclick=()=>prop('crate');document.querySelector('#ball').onclick=()=>prop('ball');document.querySelector('#crateBatch').onclick=()=>{for(let i=0;i<5;i++)prop('crate')};document.querySelector('#blast').onclick=blast;document.querySelector('#deleteSelected').onclick=removeSelected;document.querySelector('#reset').onclick=reset;
 document.querySelector('#slow').onclick=e=>{slow=!slow;e.target.textContent='Slow motion: '+(slow?'ON':'OFF')};document.querySelector('#throw').onclick=()=>{const o=objects.at(-1);if(o)o.body.applyImpulse(new CANNON.Vec3(0,4,-18),o.body.position)};
 function setPointer(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera)}
 let orbiting=false,lastX=0,lastY=0,orbitTheta=Math.atan2(camera.position.x,camera.position.z),orbitPhi=Math.acos(camera.position.y/ camera.position.length()),cameraRadius=camera.position.length(),activePointers=new Map(),pinchStart=0;
@@ -196,7 +216,7 @@ canvas.addEventListener('pointerdown',e=>{
  activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(activePointers.size===2){const p=[...activePointers.values()];pinchStart=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);orbiting=false;selected=null;return}
  setPointer(e);const hits=raycaster.intersectObjects(objects.map(o=>o.mesh));
- if(hits.length){selected=objects.find(o=>o.mesh===hits[0].object);canvas.setPointerCapture(e.pointerId);selected.body.wakeUp()}
+ if(hits.length){selected=objects.find(o=>o.mesh===hits[0].object);if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose()}selectionBox=new THREE.BoxHelper(selected.mesh,0x55c8ff);scene.add(selectionBox);canvas.setPointerCapture(e.pointerId);selected.body.wakeUp()}
  else{orbiting=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)}
 });
 canvas.addEventListener('pointermove',e=>{
@@ -212,6 +232,8 @@ canvas.addEventListener('wheel',e=>{cameraRadius*=e.deltaY>0?1.08:.92;updateCame
 const clock=new THREE.Clock();let accumulator=0;
 function animate(){requestAnimationFrame(animate);const now=performance.now();fpsFrames++;if(now-fpsStamp>=1000){fpsValue=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;stats()}const dt=Math.min(clock.getDelta(),.04)*(slow?.25:1);accumulator+=dt;while(accumulator>=1/60){world.step(1/60);accumulator-=1/60}
  for(const o of objects){o.mesh.position.copy(o.body.position);o.mesh.quaternion.copy(o.body.quaternion)}
+ if(selectionBox&&selected){selectionBox.update()}
+ for(let i=explosions.length-1;i>=0;i--){const fx=explosions[i];fx.life-=dt;const attr=fx.points.geometry.attributes.position;for(let j=0;j<fx.velocities.length;j++){const v=fx.velocities[j];v.y-=9*dt;attr.array[j*3]+=v.x*dt;attr.array[j*3+1]+=v.y*dt;attr.array[j*3+2]+=v.z*dt}attr.needsUpdate=true;fx.points.material.opacity=Math.max(0,fx.life/fx.maxLife);if(fx.life<=0){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();explosions.splice(i,1)}}
  renderer.render(scene,camera)}
 function resize(){const w=innerWidth,h=innerHeight-58;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
 addEventListener('resize',resize);
