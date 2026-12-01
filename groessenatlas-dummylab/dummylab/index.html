@@ -938,7 +938,8 @@ canvas.addEventListener('pointermove',e=>{
  if(selected){setPointer(e);if(raycaster.ray.intersectPlane(dragPlane,dragPoint)){const target=new CANNON.Vec3(dragPoint.x,Math.max(.5,dragPoint.y),dragPoint.z);const body=selected.body;if(body.mass>0){const error=target.vsub(body.position);const force=error.scale(95*body.mass).vsub(body.velocity.scale(17*body.mass));const maxForce=220*body.mass;const forceLength=force.length();if(forceLength>maxForce)force.scale(maxForce/forceLength,force);body.wakeUp();body.applyForce(force)}}}
  else if(orbiting){const dx=e.clientX-lastX,dy=e.clientY-lastY;orbitTheta-=dx*.008;orbitPhi+=dy*.008;lastX=e.clientX;lastY=e.clientY;updateCamera()}
 });
-function endPointer(e){activePointers.delete(e.pointerId);if(activePointers.size<2)pinchStart=0;selected=null;orbfunction validateRagdollBody(item){
+function endPointer(e){activePointers.delete(e.pointerId);if(activePointers.size<2)pinchStart=0;selected=null;orbiting=false}
+function validateRagdollBody(item){
  const b=item.body,p=b.position,v=b.velocity,q=b.quaternion;
  const values=[p.x,p.y,p.z,v.x,v.y,v.z,b.angularVelocity.x,b.angularVelocity.y,b.angularVelocity.z,q.x,q.y,q.z,q.w,b.force.x,b.force.y,b.force.z,b.torque.x,b.torque.y,b.torque.z];
  if(b.vlambda)values.push(b.vlambda.x,b.vlambda.y,b.vlambda.z);if(b.wlambda)values.push(b.wlambda.x,b.wlambda.y,b.wlambda.z);
@@ -958,8 +959,6 @@ function endPointer(e){activePointers.delete(e.pointerId);if(activePointers.size
   if(body.type===CANNON.Body.DYNAMIC)body.wakeUp();
  }
  const now=performance.now();if(now-lastPhysicsRecovery>1800){lastPhysicsRecovery=now;notify('PHYSICS SAFETY · kompletter Dummy stabilisiert')}
-}mbda?.set(0,0,0);b.aabbNeedsUpdate=true;b.updateAABB();b.updateBoundingRadius();b.wakeUp();
- const now=performance.now();if(now-lastPhysicsRecovery>1800){lastPhysicsRecovery=now;notify('PHYSICS SAFETY · instabiler Dummy-Körper zurückgesetzt')}
 }
 const clock=new THREE.Clock();let accumulator=0;
 function animate(){requestAnimationFrame(animate);const now=performance.now();fpsFrames++;if(now-fpsStamp>=500){fpsValue=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;stats();lowFpsStreak=fpsValue<25?lowFpsStreak+1:0;if(lowFpsStreak>=3&&now-lastPerfHint>12000&&currentQuality!=='ultraLow'){lastPerfHint=now;notify('FPS niedrig – im Grafik-Menü MEDIUM oder LOW wählen.')};const shown=Math.min(60,fpsValue);document.querySelector('#fpsValue').textContent=fpsValue;const fill=document.querySelector('#fpsFill');fill.style.width=(shown/60*100)+'%';fill.style.background=fpsValue>=50?'#48d597':fpsValue>=30?'#f2bd4b':'#ff5364';document.querySelector('#fpsMeta').textContent=(1000/Math.max(1,fpsValue)).toFixed(1)+' MS / '+(fpsValue>=50?'SMOOTH':fpsValue>=30?'MID':'LOW')}const dt=Math.min(clock.getDelta(),.04)*(slow?.25:1);updateVehicleAndWeapon(dt);updateSpecialProps(dt);accumulator+=dt;while(accumulator>=physicsStep){updateAIDummies(physicsStep);world.step(physicsStep);accumulator-=physicsStep}
