@@ -372,7 +372,7 @@ function applyVehicleImpact(event,vehicle){
  vehicle.zoneDeformation[zone]=Math.max(vehicle.zoneDeformation[zone],state[zone]*cfg.maxDeformation);
  vehicle.damage=clampNumber((state.front*.24+state.rear*.19+state.left*.17+state.right*.17+state.roof*.13+state.underbody*.10),0,1);
  if((zone==='front'||zone==='left'||zone==='right')&&event.normalSpeed>6){
-  const wheel=zone==='front'?(event.point.x<vehicle.item.body.position.x?0:2):(zone==='left'?0:2);
+  const localHit=vehicle.item.body.pointToLocalFrame(event.point);const wheel=zone==='front'? (localHit.x<0?0:2):zone==='rear'?(localHit.x<0?1:3):(zone==='left'?(localHit.z>0?1:0):(localHit.z>0?3:2));
   vehicle.tireHealth[wheel]=Math.max(8,vehicle.tireHealth[wheel]-delta*42);
  }
  vehicle.lastDamageZone=zone;vehicle.lastImpactTime=event.timestamp;
@@ -1191,7 +1191,7 @@ function makeCar(x=(Math.random()-.5)*3,z=-3,profileName='sport'){
  vehicleByBody.set(item.body,vehicle);
  vehicles.push(vehicle);activeVehicle=vehicle;selectedItem=item;selectedItems=[item];
  document.querySelector('#weaponStatus').textContent='AUTO READY · GAS HALTEN';
- notify('AUTO ERZEUGT · GAS HALTEN ZUM FAHREN');return vehicle;
+ notify(profile.name+' VEHICLE ERZEUGT · GAS HALTEN ZUM FAHREN');return vehicle;
 }
 function setDriveButton(id,key){const el=document.querySelector('#'+id);const down=e=>{e.preventDefault();driveInput[key]=true;el.classList.add('active');if(el.setPointerCapture&&e.pointerId!==undefined)try{el.setPointerCapture(e.pointerId)}catch(_){}};const up=e=>{e.preventDefault();driveInput[key]=false;el.classList.remove('active')};el.addEventListener('pointerdown',down);['pointerup','pointercancel','lostpointercapture'].forEach(type=>el.addEventListener(type,up));}
 setDriveButton('carGas','gas');setDriveButton('carNitro','nitro');setDriveButton('carBrake','brake');setDriveButton('carHandbrake','handbrake');setDriveButton('carLeft','left');setDriveButton('carRight','right');
