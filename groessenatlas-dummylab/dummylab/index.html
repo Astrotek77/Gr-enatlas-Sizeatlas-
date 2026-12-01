@@ -254,6 +254,7 @@ function notify(message){
 canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();notify('Grafik-Kontext verloren – bitte Seite neu laden.')});
 canvas.addEventListener('webglcontextrestored',()=>notify('Grafik-Kontext wiederhergestellt.'));
 function addPart(pos,size,color,mass=1,shape='box'){
+ if(!Array.isArray(pos)||pos.length!==3||!pos.every(value=>Number.isFinite(value))||!Number.isFinite(mass)||mass<0){notify('Ungültige Physik-Position oder Masse – Spawn abgebrochen.');return null;}
  const dimensions=Array.isArray(size)?{x:size[0],y:size[1],z:size[2]}:size;
  if(!dimensions||![dimensions.x,dimensions.y,dimensions.z].every(value=>Number.isFinite(value)&&value>0)){notify('Ungültige Objektmaße – Spawn abgebrochen.');return null;}
  if(objects.length>=MAX_OBJECTS){notify('Objekt-Limit erreicht. Lösche zuerst einige Objekte.');return null;}
@@ -944,8 +945,10 @@ canvas.addEventListener('wheel',e=>{cameraRadius*=e.deltaY>0?1.08:.92;updateCame
 let lastPhysicsRecovery=0;
 function validateRagdollBody(item){
  const b=item.body,p=b.position,v=b.velocity,q=b.quaternion;
- const values=[p.x,p.y,p.z,v.x,v.y,v.z,b.angularVelocity.x,b.angularVelocity.y,b.angularVelocity.z,q.x,q.y,q.z,q.w];
- const valid=values.every(Number.isFinite)&&Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<250;
+ const values=[p.x,p.y,p.z,v.x,v.y,v.z,b.angularVelocity.x,b.angularVelocity.y,b.angularVelocity.z,q.x,q.y,q.z,q.w,b.force.x,b.force.y,b.force.z,b.torque.x,b.torque.y,b.torque.z];
+ if(b.vlambda)values.push(b.vlambda.x,b.vlambda.y,b.vlambda.z);if(b.wlambda)values.push(b.wlambda.x,b.wlambda.y,b.wlambda.z);
+ const quaternionLengthSq=q.x*q.x+q.y*q.y+q.z*q.z+q.w*q.w;
+ const valid=values.every(Number.isFinite)&&quaternionLengthSq>1e-8&&Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<250;
  if(valid)return;
  b.position.copy(item.spawnPosition||new CANNON.Vec3(0,2,0));b.quaternion.set(0,0,0,1);
  b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0);b.force.set(0,0,0);b.torque.set(0,0,0);
