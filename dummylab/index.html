@@ -178,6 +178,30 @@ const ceiling=new THREE.Mesh(new THREE.BoxGeometry(36,.22,36),new THREE.MeshStan
 for(let i=-2;i<=2;i++){const lamp=new THREE.Mesh(new THREE.BoxGeometry(5,.035,.16),new THREE.MeshBasicMaterial({color:0x5ac7ff}));lamp.position.set(i*6,6.06,-5);scene.add(lamp);}
 // Subtle concentric test-zone markings.
 for(let r=2;r<=10;r+=2){const ring=new THREE.Mesh(new THREE.RingGeometry(r-.012,r+.012,96),new THREE.MeshBasicMaterial({color:0x4a7196,transparent:true,opacity:.2,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.018;scene.add(ring);}
+// ULTRA HIGH-only chamber detail: structural trusses, wall ribs, warning rails and extra bounce lights.
+const ultraDetailGroup=new THREE.Group();ultraDetailGroup.visible=false;scene.add(ultraDetailGroup);
+const detailMetal=new THREE.MeshStandardMaterial({color:0x26394d,metalness:.86,roughness:.24});
+const detailDark=new THREE.MeshStandardMaterial({color:0x101b29,metalness:.72,roughness:.38});
+const detailGlow=new THREE.MeshStandardMaterial({color:0x38aaff,emissive:0x087dff,emissiveIntensity:2.8,metalness:.35,roughness:.22});
+for(let z=-15;z<=15;z+=5){
+ const beam=new THREE.Mesh(new THREE.BoxGeometry(35,.12,.16),detailMetal);beam.position.set(0,5.88,z);beam.castShadow=true;ultraDetailGroup.add(beam);
+ const under=new THREE.Mesh(new THREE.BoxGeometry(30,.035,.055),detailGlow);under.position.set(0,5.79,z);ultraDetailGroup.add(under);
+}
+for(const x of [-17.55,17.55])for(let z=-15;z<=15;z+=3){
+ const rib=new THREE.Mesh(new THREE.BoxGeometry(.12,5.7,.16),detailMetal);rib.position.set(x,3,z);rib.castShadow=true;ultraDetailGroup.add(rib);
+ const foot=new THREE.Mesh(new THREE.BoxGeometry(.2,.08,.42),detailGlow);foot.position.set(x+(x<0?.09:-.09),.12,z);ultraDetailGroup.add(foot);
+}
+for(const z of [-17.55,17.55])for(let x=-15;x<=15;x+=3){
+ const rib=new THREE.Mesh(new THREE.BoxGeometry(.16,5.7,.12),detailMetal);rib.position.set(x,3,z);rib.castShadow=true;ultraDetailGroup.add(rib);
+}
+for(const x of [-12,-4,4,12]){
+ const housing=new THREE.Mesh(new THREE.BoxGeometry(1.35,.16,.48),detailDark);housing.position.set(x,5.72,1);housing.castShadow=true;ultraDetailGroup.add(housing);
+ const lens=new THREE.Mesh(new THREE.BoxGeometry(1.05,.025,.28),detailGlow);lens.position.set(x,5.62,1);ultraDetailGroup.add(lens);
+}
+const ultraBounceLights=[];
+for(const [x,z,color] of [[-11,-8,0x55aaff],[11,-8,0x55aaff],[-11,8,0xffa45b],[11,8,0xffa45b]]){
+ const light=new THREE.PointLight(color,0,17,2);light.position.set(x,4.7,z);ultraDetailGroup.add(light);ultraBounceLights.push(light);
+}
 const objects=[];const magnetUnits=[];let magnetFieldActive=false;const MAX_OBJECTS=140;const gravityModes=[{label:'EARTH',value:-9.82},{label:'MOON',value:-1.62},{label:'HEAVY',value:-19.62},{label:'ZERO-G',value:0}];let gravityIndex=0,slow=false,selected=null,selectedItem=null,selectedItems=[],selectionBox=null,toastTimer=null,dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-1.5),dragPoint=new THREE.Vector3();
 const qualityPresets={
  ultraLow:{pixel:0.65,shadow:false,shadowSize:256,exposure:.92,fog:false,ambient:.65,sun:.95,rim:.45,fill:7,warm:4},
@@ -225,6 +249,9 @@ function applyQuality(name){
  ambient.intensity=q.ambient;sun.intensity=q.sun;rim.intensity=q.rim;fill.intensity=q.fill;warm.intensity=q.warm;
  renderer.toneMappingExposure=q.exposure;
  scene.fog=q.fog?new THREE.Fog(0x080d18,18,42):null;
+ ultraDetailGroup.visible=name==='ultraHigh';
+ ultraBounceLights.forEach((light,i)=>{light.intensity=name==='ultraHigh'?(i<2?17:13):0});
+ renderer.shadowMap.type=name==='ultraHigh'?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
  document.querySelectorAll('.quality-option').forEach(btn=>btn.classList.toggle('selected',btn.dataset.quality===name));
  const label={ultraLow:'ULTRA LOW',low:'LOW',medium:'MEDIUM',high:'HIGH',ultraHigh:'ULTRA HIGH'}[name];
  document.querySelector('#qualityStatus').textContent='Aktuelle Qualität: '+label;
@@ -952,11 +979,18 @@ canvas.addEventListener('pointerdown',e=>{
 });
 canvas.addEventListener('pointermove',e=>{
  if(activePointers.has(e.pointerId))activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(activePointers.size===2){const p=[...activePointers.values()],dist=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(pinchStart>0){cameraRadius*=pinchStart/dist;pinchStart=dist;updateCamera()}return}
+ if(activePointers.size===2){const p=[...activePointers.values()],dist=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(pinchStart>0&&dist>1){cameraRadius*=pinchStart/dist;pinchStart=dist;updateCamera()}return}
  if(selected){setPointer(e);if(raycaster.ray.intersectPlane(dragPlane,dragPoint)){const target=new CANNON.Vec3(dragPoint.x,Math.max(.5,dragPoint.y),dragPoint.z);const body=selected.body;if(body.mass>0){const error=target.vsub(body.position);const force=error.scale(95*body.mass).vsub(body.velocity.scale(17*body.mass));const maxForce=220*body.mass;const forceLength=force.length();if(forceLength>maxForce)force.scale(maxForce/forceLength,force);body.wakeUp();body.applyForce(force)}}}
  else if(orbiting){const dx=e.clientX-lastX,dy=e.clientY-lastY;orbitTheta-=dx*.008;orbitPhi+=dy*.008;lastX=e.clientX;lastY=e.clientY;updateCamera()}
 });
-function endPointer(e){activePointers.delete(e.pointerId);if(activePointers.size<2)pinchStart=0;selected=null;orbiting=false}
+function endPointer(e){
+ activePointers.delete(e.pointerId);
+ if(activePointers.size<2)pinchStart=0;
+ if(activePointers.size===0){selected=null;orbiting=false}
+}
+canvas.addEventListener('pointerup',endPointer);
+canvas.addEventListener('pointercancel',endPointer);
+canvas.addEventListener('lostpointercapture',endPointer);
 function validateRagdollBody(item){
  const b=item.body,p=b.position,v=b.velocity,q=b.quaternion;
  const values=[p.x,p.y,p.z,v.x,v.y,v.z,b.angularVelocity.x,b.angularVelocity.y,b.angularVelocity.z,q.x,q.y,q.z,q.w,b.force.x,b.force.y,b.force.z,b.torque.x,b.torque.y,b.torque.z];
@@ -1003,7 +1037,7 @@ function animate(){requestAnimationFrame(animate);const now=performance.now();fp
  for(let i=explosions.length-1;i>=0;i--){const fx=explosions[i];fx.life-=dt;const attr=fx.points.geometry.attributes.position;for(let j=0;j<fx.velocities.length;j++){const v=fx.velocities[j];v.y-=9*dt;attr.array[j*3]+=v.x*dt;attr.array[j*3+1]+=v.y*dt;attr.array[j*3+2]+=v.z*dt}attr.needsUpdate=true;fx.points.material.opacity=Math.max(0,fx.life/fx.maxLife);const progress=1-fx.life/fx.maxLife;fx.ring.scale.setScalar(1+progress*48);fx.ring.material.opacity=Math.max(0,.8*(1-progress));if(fx.life<=0){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose();explosions.splice(i,1)}}
  if(shakeTime>0){shakeTime=Math.max(0,shakeTime-dt);const strength=shakeStrength*(shakeTime/.32);camera.position.copy(cameraBasePosition);camera.position.x+=(Math.random()-.5)*strength;camera.position.y+=(Math.random()-.5)*strength;camera.position.z+=(Math.random()-.5)*strength;camera.lookAt(0,1.3,0);if(shakeTime===0)shakeStrength=0}else{camera.position.copy(cameraBasePosition);camera.lookAt(0,1.3,0)}
  renderer.render(scene,camera)}
-function resize(){const w=innerWidth,h=innerHeight-58;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
+function resize(){const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight-58);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
 addEventListener('resize',resize);
 let savedQuality='high';try{const stored=localStorage.getItem('dummylab-quality');if(stored&&qualityPresets[stored])savedQuality=stored}catch(_){}
 applyQuality(savedQuality);dummy(0,0);makeCar(0,-3);animate();
