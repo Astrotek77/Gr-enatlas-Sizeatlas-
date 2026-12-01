@@ -560,6 +560,30 @@ function spawnMagnet(x=0,z=-2){
  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.018,6,64),new THREE.MeshBasicMaterial({color:0x37bfff,transparent:true,opacity:.38}));ring.rotation.x=Math.PI/2;ring.position.y=-.55;item.mesh.add(ring);
  item.fieldRing=ring;magnetUnits.push(item);notify('MAGNET PLATZIERT · FELD ÜBER BUTTON');return item;
 }
+function updateAIDummies(dt){
+ if(!aiEnabled)return;
+ const groups=new Set(objects.map(o=>o.ragdollGroup).filter(g=>g&&g.ai));
+ const targets=vehicles.filter(v=>objects.includes(v.item)&&v.item.body.mass>0).map(v=>v.item.body);
+ for(const group of groups){
+  const pelvis=group.items?.[0];if(!pelvis||!objects.includes(pelvis)||pelvis.frozen)continue;
+  group.aiClock=(group.aiClock||0)+dt;group.aiJump=(group.aiJump||0)-dt;
+  let target=null,bestDistance=Infinity;
+  for(const candidate of targets){const distance=candidate.position.distanceSquared(pelvis.body.position);if(distance<bestDistance){bestDistance=distance;target=candidate}}
+  const tx=target?target.position.x:Math.sin(group.aiClock*.7)*3,tz=target?target.position.z:Math.cos(group.aiClock*.7)*3;
+  const dx=tx-pelvis.body.position.x,dz=tz-pelvis.body.position.z,len=Math.hypot(dx,dz)||1;
+  if(len>.65){
+   // Apply steering every fixed physics tick, not once per rendered frame.
+   const desiredSpeed=target?3.1:1.65,desiredX=dx/len*desiredSpeed,desiredZ=dz/len*desiredSpeed;
+   pelvis.body.wakeUp();
+   const driveX=Math.max(-34,Math.min(34,(desiredX-pelvis.body.velocity.x)*pelvis.body.mass*2.4));
+   const driveZ=Math.max(-34,Math.min(34,(desiredZ-pelvis.body.velocity.z)*pelvis.body.mass*2.4));
+   pelvis.body.applyForce(new CANNON.Vec3(driveX,0,driveZ));
+   for(const p of group.items.slice(8,12))if(p&&p.body.mass>0){p.body.wakeUp();const fx=Math.max(-8,Math.min(8,(desiredX-p.body.velocity.x)*p.body.mass*.35)),fz=Math.max(-8,Math.min(8,(desiredZ-p.body.velocity.z)*p.body.mass*.35));p.body.applyForce(new CANNON.Vec3(fx,0,fz))}
+  }
+  const horizontalSpeed=Math.hypot(pelvis.body.velocity.x,pelvis.body.velocity.z);
+  if(group.aiJump<=0&&pelvis.body.position.y<1.35&&Math.abs(pelvis.body.velocity.y)<.7&&horizontalSpeed<4.2){pelvis.body.wakeUp();pelvis.body.applyImpulse(new CANNON.Vec3(dx/len*1.2,3.8,dz/len*1.2));group.aiJump=2.4+Math.random()*1.8}
+ }
+}
 function updateSpecialProps(dt){
  for(const item of objects){
   if(item.wreckingChain){
@@ -596,30 +620,6 @@ function updateSpecialProps(dt){
    }
   }
  }
- if(aiEnabled){
-  const groups=new Set(objects.map(o=>o.ragdollGroup).filter(g=>g&&g.ai));
-  const targets=vehicles.filter(v=>objects.includes(v.item)&&v.item.body.mass>0).map(v=>v.item.body);
-  for(const group of groups){
-   const pelvis=group.items?.[0];if(!pelvis||!objects.includes(pelvis)||pelvis.frozen)continue;
-   group.aiClock=(group.aiClock||0)+dt;group.aiJump=(group.aiJump||0)-dt;
-   let target=null,bestDistance=Infinity;
-   for(const candidate of targets){const distance=candidate.position.distanceSquared(pelvis.body.position);if(distance<bestDistance){bestDistance=distance;target=candidate}}
-   const tx=target?target.position.x:Math.sin(group.aiClock*.7)*3,tz=target?target.position.z:Math.cos(group.aiClock*.7)*3;
-   const dx=tx-pelvis.body.position.x,dz=tz-pelvis.body.position.z,len=Math.hypot(dx,dz)||1;
-   if(len>.65){
-    // Velocity-controlled steering prevents AI ragdolls from accelerating forever.
-    const desiredSpeed=target?3.1:1.65,desiredX=dx/len*desiredSpeed,desiredZ=dz/len*desiredSpeed;
-    pelvis.body.wakeUp();
-    const driveX=Math.max(-34,Math.min(34,(desiredX-pelvis.body.velocity.x)*pelvis.body.mass*2.4));
-    const driveZ=Math.max(-34,Math.min(34,(desiredZ-pelvis.body.velocity.z)*pelvis.body.mass*2.4));
-    pelvis.body.applyForce(new CANNON.Vec3(driveX,0,driveZ));
-    for(const p of group.items.slice(8,12))if(p&&p.body.mass>0){p.body.wakeUp();const fx=Math.max(-8,Math.min(8,(desiredX-p.body.velocity.x)*p.body.mass*.35)),fz=Math.max(-8,Math.min(8,(desiredZ-p.body.velocity.z)*p.body.mass*.35));p.body.applyForce(new CANNON.Vec3(fx,0,fz))}
-   }
-   const horizontalSpeed=Math.hypot(pelvis.body.velocity.x,pelvis.body.velocity.z);
-   if(group.aiJump<=0&&pelvis.body.position.y<1.35&&Math.abs(pelvis.body.velocity.y)<.7&&horizontalSpeed<4.2){pelvis.body.wakeUp();pelvis.body.applyImpulse(new CANNON.Vec3(dx/len*1.2,3.8,dz/len*1.2));group.aiJump=2.4+Math.random()*1.8}
-  }
- }
-
  for(const item of [...objects]){
   if(item.trampoline){item.padGlow.emissiveIntensity=1.1+Math.sin(performance.now()*.006)*.35}
   if(item.magnet){item.coils.forEach((coil,i)=>{coil.rotation.y+=dt*(magnetFieldActive?2.8:0.65)*(i%2?-1:1)});item.fieldRing.visible=magnetFieldActive}
@@ -942,7 +942,7 @@ canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointer
 canvas.addEventListener('wheel',e=>{cameraRadius*=e.deltaY>0?1.08:.92;updateCamera()},{passive:true});
 
 const clock=new THREE.Clock();let accumulator=0;
-function animate(){requestAnimationFrame(animate);const now=performance.now();fpsFrames++;if(now-fpsStamp>=500){fpsValue=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;stats();lowFpsStreak=fpsValue<25?lowFpsStreak+1:0;if(lowFpsStreak>=3&&now-lastPerfHint>12000&&currentQuality!=='ultraLow'){lastPerfHint=now;notify('FPS niedrig – im Grafik-Menü MEDIUM oder LOW wählen.')};const shown=Math.min(60,fpsValue);document.querySelector('#fpsValue').textContent=fpsValue;const fill=document.querySelector('#fpsFill');fill.style.width=(shown/60*100)+'%';fill.style.background=fpsValue>=50?'#48d597':fpsValue>=30?'#f2bd4b':'#ff5364';document.querySelector('#fpsMeta').textContent=(1000/Math.max(1,fpsValue)).toFixed(1)+' MS / '+(fpsValue>=50?'SMOOTH':fpsValue>=30?'MID':'LOW')}const dt=Math.min(clock.getDelta(),.04)*(slow?.25:1);updateVehicleAndWeapon(dt);updateSpecialProps(dt);accumulator+=dt;while(accumulator>=physicsStep){world.step(physicsStep);accumulator-=physicsStep}
+function animate(){requestAnimationFrame(animate);const now=performance.now();fpsFrames++;if(now-fpsStamp>=500){fpsValue=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;stats();lowFpsStreak=fpsValue<25?lowFpsStreak+1:0;if(lowFpsStreak>=3&&now-lastPerfHint>12000&&currentQuality!=='ultraLow'){lastPerfHint=now;notify('FPS niedrig – im Grafik-Menü MEDIUM oder LOW wählen.')};const shown=Math.min(60,fpsValue);document.querySelector('#fpsValue').textContent=fpsValue;const fill=document.querySelector('#fpsFill');fill.style.width=(shown/60*100)+'%';fill.style.background=fpsValue>=50?'#48d597':fpsValue>=30?'#f2bd4b':'#ff5364';document.querySelector('#fpsMeta').textContent=(1000/Math.max(1,fpsValue)).toFixed(1)+' MS / '+(fpsValue>=50?'SMOOTH':fpsValue>=30?'MID':'LOW')}const dt=Math.min(clock.getDelta(),.04)*(slow?.25:1);updateVehicleAndWeapon(dt);updateSpecialProps(dt);accumulator+=dt;while(accumulator>=physicsStep){updateAIDummies(physicsStep);world.step(physicsStep);accumulator-=physicsStep}
  for(const o of objects){
   o.bloodCooldown=Math.max(0,o.bloodCooldown-dt);o.smearCooldown=Math.max(0,o.smearCooldown-dt);if(o.ragdollGroup&&bloodLevel>0&&o.body.position.y<.38&&o.body.velocity.length()>1.5&&o.smearCooldown<=0){o.smearCooldown=.24;bloodSmear(o)}
   o.mesh.position.copy(o.body.position);o.mesh.quaternion.copy(o.body.quaternion);
