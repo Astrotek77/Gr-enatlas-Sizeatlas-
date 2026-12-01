@@ -189,8 +189,10 @@ function addPart(pos,size,color,mass=1,shape='box'){
   body.addShape(new CANNON.Sphere(radius),new CANNON.Vec3(0,segment/2,0));
   body.addShape(new CANNON.Sphere(radius),new CANNON.Vec3(0,-segment/2,0));
  }else body.addShape(phys);
- body.allowSleep=true;world.addBody(body);
- const item={mesh,body,originalMass:mass,frozen:false};objects.push(item);return item;
+ body.allowSleep=true;
+ const item={mesh,body,originalMass:mass,frozen:false,flashTimer:0};
+ body.addEventListener('collide',()=>{if(body.velocity.length()>3.2)item.flashTimer=.22});
+ world.addBody(body);objects.push(item);return item;
 }
 function joint(a,b,worldPoint){
  const wp=new CANNON.Vec3(...worldPoint);
@@ -203,7 +205,7 @@ function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
  const parts=[],ragdollGroup={};
  const add=(px,y,pz,w,h,d,c,m,shape='capsule')=>{const p=addPart([x+px,y,z+pz],[w,h,d],c,m,shape);if(p){p.ragdollGroup=ragdollGroup;parts.push(p)}return p};
  const pelvis=add(0,1.12,0,.42,.3,.27,0x245d91,3,'box');
- const torso=add(0,1.57,0,.48,.68,.3,0x328dcc,4,'capsule');
+ const torso=add(0,1.57,0,.48,.68,.3,0x328dcc,4,'box');
  const neck=add(0,1.99,0,.15,.19,.15,0xc59f83,.45);
  const head=add(0,2.22,0,.2,.2,.2,0xd7b59b,1,'sphere');
  const leftUpperArm=add(-.36,1.61,0,.17,.43,.17,0x2879b7,1);
@@ -317,7 +319,11 @@ canvas.addEventListener('wheel',e=>{cameraRadius*=e.deltaY>0?1.08:.92;updateCame
 
 const clock=new THREE.Clock();let accumulator=0;
 function animate(){requestAnimationFrame(animate);const now=performance.now();fpsFrames++;if(now-fpsStamp>=1000){fpsValue=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;stats()}const dt=Math.min(clock.getDelta(),.04)*(slow?.25:1);accumulator+=dt;while(accumulator>=1/60){world.step(1/60);accumulator-=1/60}
- for(const o of objects){o.mesh.position.copy(o.body.position);o.mesh.quaternion.copy(o.body.quaternion)}
+ for(const o of objects){
+  o.mesh.position.copy(o.body.position);o.mesh.quaternion.copy(o.body.quaternion);
+  if(o.flashTimer>0){o.flashTimer-=dt;o.mesh.material.emissive.setHex(0xff5a12);o.mesh.material.emissiveIntensity=Math.max(0,(o.flashTimer/.22)*1.8)}
+  else if(o.mesh.material.emissiveIntensity!==0){o.mesh.material.emissive.setHex(0x000000);o.mesh.material.emissiveIntensity=0}
+ }
  if(selectionBox&&selectedItem){selectionBox.setFromObject(selectedItem.mesh)}
  for(let i=explosions.length-1;i>=0;i--){const fx=explosions[i];fx.life-=dt;const attr=fx.points.geometry.attributes.position;for(let j=0;j<fx.velocities.length;j++){const v=fx.velocities[j];v.y-=9*dt;attr.array[j*3]+=v.x*dt;attr.array[j*3+1]+=v.y*dt;attr.array[j*3+2]+=v.z*dt}attr.needsUpdate=true;fx.points.material.opacity=Math.max(0,fx.life/fx.maxLife);const progress=1-fx.life/fx.maxLife;fx.ring.scale.setScalar(1+progress*48);fx.ring.material.opacity=Math.max(0,.8*(1-progress));if(fx.life<=0){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose();explosions.splice(i,1)}}
  renderer.render(scene,camera)}
