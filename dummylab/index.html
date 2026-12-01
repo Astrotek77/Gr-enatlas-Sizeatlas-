@@ -312,7 +312,7 @@ function hingeJoint(a,b,worldPoint,worldAxis=[1,0,0],bendLimit=2.1){
 }
 function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
  if(objects.length+16>MAX_OBJECTS){notify('Nicht genug freie Plätze für einen weiteren Dummy.');return [];}
- const parts=[],ragdollGroup={items:parts,extraBones:[],constraints:[],lastImpactWake:0};
+ const parts=[],ragdollGroup={items:parts,extraBones:[],constraints:[],lastImpactWake:0,frozen:false};
  const physics=ragdollProfiles[currentQuality]||ragdollProfiles.high;
  const outfitPalettes=[
   {torso:0x328dcc,arms:0x2879b7,legs:0x194f83,boots:0x101d30,armor:0xe2a52d},
@@ -668,14 +668,23 @@ function bloodSmear(item){if(bloodLevel===0||bloodSmears.length>=30)return;const
 function blast(){shakeTime=.32;shakeStrength=.14;const center=new CANNON.Vec3(0,0,0);explosionVisual(new THREE.Vector3(0,.7,0));for(const o of objects){const d=o.body.position.vsub(center);const len=d.length();if(len<7){d.y+=2;d.normalize();o.body.wakeUp();o.body.applyImpulse(d.scale(22*(1-len/7)));if(o.ragdollGroup&&len<6)bloodBurst(new THREE.Vector3(o.body.position.x,Math.max(.1,o.body.position.y),o.body.position.z),7,o)}}notify('BLAST ausgelöst');}
 function toggleFreezeSelected(){
  if(!selectedItem){notify('Tippe zuerst einen Dummy oder Gegenstand an.');return}
- const targets=selectedItems.length?selectedItems:[selectedItem],freeze=!selectedItem.frozen;
+ const targets=[],seen=new Set(),queue=selectedItems.length?[...selectedItems]:[selectedItem];
+ while(queue.length){
+  const item=queue.pop();if(!item||seen.has(item))continue;seen.add(item);targets.push(item);
+  if(item.ragdollGroup)for(const member of item.ragdollGroup.items)queue.push(member);
+ }
+ const freeze=!(selectedItem.ragdollGroup?.frozen??selectedItem.frozen);
+ const groups=new Set();
  for(const item of targets){
+  if(item.ragdollGroup){groups.add(item.ragdollGroup);item.ragdollGroup.frozen=freeze}
   item.frozen=freeze;
-  if(freeze){item.body.mass=0;item.body.type=CANNON.Body.STATIC;item.body.velocity.set(0,0,0);item.body.angularVelocity.set(0,0,0)}
+  if(freeze){item.body.mass=0;item.body.type=CANNON.Body.STATIC;item.body.velocity.set(0,0,0);item.body.angularVelocity.set(0,0,0);item.body.force.set(0,0,0);item.body.torque.set(0,0,0)}
   else{item.body.mass=item.originalMass;item.body.type=CANNON.Body.DYNAMIC}
-  item.body.updateMassProperties();item.body.wakeUp();
+  item.body.updateMassProperties();
+  if(!freeze)item.body.wakeUp();
  }
  document.querySelector('#freezeSelected').textContent=freeze?'Unfreeze selected':'Freeze selected';
+ notify(groups.size?(freeze?'GANZER DUMMY EINGEFROREN':'GANZER DUMMY AKTIVIERT'):(freeze?'Objekt eingefroren':'Objekt aktiviert'));
 }
 function impactSelected(){
  shakeTime=.16;shakeStrength=.055;
@@ -693,7 +702,12 @@ function removeSelected(){
  if(!selectedItem){notify('Wähle zuerst ein Objekt zum Löschen aus.');return}
  // Remove hidden machine colliders and anchors together with their visible parent.
  const targets=[],seen=new Set(),queue=selectedItems.length?[...selectedItems]:[selectedItem];
- while(queue.length){const item=queue.pop();if(!item||seen.has(item))continue;seen.add(item);targets.push(item);for(const linked of item.linkedParts||[])queue.push(linked)}
+ while(queue.length){
+  const item=queue.pop();if(!item||seen.has(item))continue;seen.add(item);targets.push(item);
+  for(const linked of item.linkedParts||[])queue.push(linked);
+  // A ragdoll is one physical actor: deleting any limb removes all of its bodies and joints.
+  if(item.ragdollGroup)for(const member of item.ragdollGroup.items)queue.push(member);
+ }
  const bodies=new Set(targets.map(item=>item.body));
  world.constraints.slice().forEach(c=>{if(bodies.has(c.bodyA)||bodies.has(c.bodyB))world.removeConstraint(c)});
  for(const item of targets){
