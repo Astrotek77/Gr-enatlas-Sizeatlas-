@@ -161,6 +161,7 @@ function applyQuality(name){
  try{localStorage.setItem('dummylab-quality',name)}catch(_){}
 
  renderer.setSize(innerWidth,innerHeight-58);
+ const anisotropy={ultraLow:1,low:2,medium:4,high:8,ultraHigh:16}[name]||1;floorTexture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),anisotropy);wallTexture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),anisotropy);floorTexture.needsUpdate=true;wallTexture.needsUpdate=true;
  renderer.shadowMap.enabled=q.shadow;
  sun.castShadow=q.shadow;
  sun.shadow.map?.dispose();sun.shadow.map=null;
@@ -305,11 +306,11 @@ function explosionVisual(center){
  explosions.push({points,ring,velocities,life:1.1,maxLife:1.1});
 }
 function bloodBurst(center,impact=5){
- if(!bloodEnabled||bloodEffects.length>20)return;
+ if(!bloodEnabled||bloodEffects.length>=20)return;
  const count=Math.min(currentQuality==='ultraLow'?12:currentQuality==='low'?18:currentQuality==='medium'?28:40,Math.round(10+impact*3));const positions=new Float32Array(count*3),velocities=[];
  for(let i=0;i<count;i++){const dir=new THREE.Vector3((Math.random()-.5)*2,Math.random()*1.25+.15,(Math.random()-.5)*2).normalize();const speed=.8+Math.random()*(.7+impact*.22);velocities.push(dir.multiplyScalar(speed));positions[i*3]=center.x;positions[i*3+1]=center.y;positions[i*3+2]=center.z}
  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));const material=new THREE.PointsMaterial({color:0x9b1024,size:.065,transparent:true,opacity:.94,depthWrite:false,sizeAttenuation:true});const points=new THREE.Points(geometry,material);scene.add(points);bloodEffects.push({points,velocities,life:1.05,maxLife:1.05});
- if(center.y<1.25){for(let i=0;i<(currentQuality==='ultraLow'?1:2);i++){const radius=.09+Math.random()*.13;const stain=new THREE.Mesh(new THREE.CircleGeometry(radius,18),new THREE.MeshBasicMaterial({color:0x590b18,transparent:true,opacity:.62,depthWrite:false,side:THREE.DoubleSide}));stain.rotation.x=-Math.PI/2;stain.rotation.z=Math.random()*Math.PI;stain.position.set(center.x+(Math.random()-.5)*.34,.026,center.z+(Math.random()-.5)*.34);scene.add(stain);bloodSplats.push({mesh:stain,life:8,maxLife:8})}}
+ if(center.y<1.25){for(let i=0;i<(currentQuality==='ultraLow'?1:2);i++){if(bloodSplats.length>=40){const oldest=bloodSplats.shift();scene.remove(oldest.mesh);oldest.mesh.geometry.dispose();oldest.mesh.material.dispose()}const radius=.09+Math.random()*.13;const stain=new THREE.Mesh(new THREE.CircleGeometry(radius,18),new THREE.MeshBasicMaterial({color:0x590b18,transparent:true,opacity:.62,depthWrite:false,side:THREE.DoubleSide}));stain.rotation.x=-Math.PI/2;stain.rotation.z=Math.random()*Math.PI;stain.position.set(center.x+(Math.random()-.5)*.34,.026,center.z+(Math.random()-.5)*.34);scene.add(stain);bloodSplats.push({mesh:stain,life:8,maxLife:8})}}
 }
 function blast(){const center=new CANNON.Vec3(0,0,0);explosionVisual(new THREE.Vector3(0,.7,0));for(const o of objects){const d=o.body.position.vsub(center);const len=d.length();if(len<7){d.y+=2;d.normalize();o.body.wakeUp();o.body.applyImpulse(d.scale(22*(1-len/7)),o.body.position);if(o.ragdollGroup&&len<6)bloodBurst(new THREE.Vector3(o.body.position.x,Math.max(.1,o.body.position.y),o.body.position.z),7)}}notify('BLAST ausgelöst');}
 function toggleFreezeSelected(){
