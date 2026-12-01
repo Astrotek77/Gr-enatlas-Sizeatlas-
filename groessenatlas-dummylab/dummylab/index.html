@@ -224,6 +224,13 @@ function joint(a,b,worldPoint){
  const c=new CANNON.PointToPointConstraint(a.body,b.body,pivotA,pivotB,100000);
  c.collideConnected=false;world.addConstraint(c);return c;
 }
+function hingeJoint(a,b,worldPoint,worldAxis=[1,0,0]){
+ const wp=new CANNON.Vec3(...worldPoint),axis=new CANNON.Vec3(...worldAxis);
+ const pivotA=a.body.pointToLocalFrame(wp),pivotB=b.body.pointToLocalFrame(wp);
+ const axisA=a.body.quaternion.inverse().vmult(axis),axisB=b.body.quaternion.inverse().vmult(axis);
+ const c=new CANNON.HingeConstraint(a.body,b.body,{pivotA,pivotB,axisA,axisB,maxForce:6500,collideConnected:false});
+ world.addConstraint(c);return c;
+}
 function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
  if(objects.length+14>MAX_OBJECTS){notify('Nicht genug freie Plätze für einen weiteren Dummy.');return [];}
  const parts=[],ragdollGroup={items:parts};
@@ -243,12 +250,13 @@ function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
  const leftFoot=add(-.13,.12,.1,.2,.16,.34,0x101d30,.6,'box');
  const rightFoot=add(.13,.12,.1,.2,.16,.34,0x101d30,.6,'box');
  const link=(a,b,px,py,pz)=>{if(a&&b)joint(a,b,[x+px,py,z+pz])};
+  const hinge=(a,b,px,py,pz)=>{if(a&&b)hingeJoint(a,b,[x+px,py,z+pz],[1,0,0])};
  link(pelvis,torso,0,1.25,0);
  link(torso,neck,0,1.91,0);link(neck,head,0,2.12,0);
  link(torso,leftUpperArm,-.32,1.76,0);link(torso,rightUpperArm,.32,1.76,0);
- link(leftUpperArm,leftForearm,-.38,1.415,0);link(rightUpperArm,rightForearm,.38,1.415,0);
+ hinge(leftUpperArm,leftForearm,-.38,1.415,0);hinge(rightUpperArm,rightForearm,.38,1.415,0);
  link(pelvis,leftThigh,-.13,.94,0);link(pelvis,rightThigh,.13,.94,0);
- link(leftThigh,leftShin,-.13,.55,0);link(rightThigh,rightShin,.13,.55,0);
+ hinge(leftThigh,leftShin,-.13,.55,0);hinge(rightThigh,rightShin,.13,.55,0);
  link(leftShin,leftFoot,-.13,.16,.04);link(rightShin,rightFoot,.13,.16,.04);
  // Small attached face and chest details make the mannequin readable from the camera.
  if(pelvis){addJointCap(pelvis,-.15,.02,0,.105,0x173f68);addJointCap(pelvis,.15,.02,0,.105,0x173f68)}
