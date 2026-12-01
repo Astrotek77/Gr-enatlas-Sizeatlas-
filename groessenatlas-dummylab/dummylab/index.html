@@ -498,7 +498,7 @@ function applyVehicleSweepSafety(){
   const direction=body.velocity.clone();direction.normalize();
   const forward=new CANNON.Vec3(0,0,-1),right=new CANNON.Vec3(1,0,0);body.quaternion.vmult(forward,forward);body.quaternion.vmult(right,right);
   const projectedRadius=1.525*Math.abs(direction.dot(forward))+.875*Math.abs(direction.dot(right))+.08;
-  const start=body.position.vadd(direction.scale(projectedRadius),new CANNON.Vec3()),end=start.vadd(direction.scale(speed*physicsStep+.28),new CANNON.Vec3()),result=vehicle.sweepResult;result.reset();
+  const start=body.position.vadd(direction.clone().scale(projectedRadius),new CANNON.Vec3()),end=start.vadd(direction.clone().scale(speed*physicsStep+.28),new CANNON.Vec3()),result=vehicle.sweepResult;result.reset();
   if(world.raycastClosest(start,end,{skipBackfaces:true},result)&&result.hasHit&&result.body&&result.body.mass===0){
    const allowed=Math.max(0,result.distance-.12),planned=speed*physicsStep;
    if(allowed<planned)body.velocity.scale(clampNumber(allowed/Math.max(.001,planned),0,1),body.velocity);
