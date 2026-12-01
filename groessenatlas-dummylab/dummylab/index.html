@@ -205,10 +205,7 @@ function applyRagdollQuality(){
    member.body.linearDamping=profile.linearDamping;member.body.angularDamping=profile.angularDamping;
    member.body.sleepSpeedLimit=profile.sleepSpeed;member.body.sleepTimeLimit=profile.sleepTime;member.body.wakeUp();
   }
-  for(const constraint of group.constraints||[]){
-   const force=constraint._ragdollKind==='hinge'?profile.hingeForce:profile.jointForce;
-   for(const equation of constraint.equations){equation.maxForce=force;equation.minForce=-force;}
-  }
+  for(const constraint of group.constraints||[])setRagdollConstraintForce(constraint,profile);
  }
 }
 let currentQuality='high';
@@ -282,22 +279,33 @@ function addPart(pos,size,color,mass=1,shape='box'){
  body.addEventListener('collide',event=>{const normalImpact=Math.abs(event.contact?.getImpactVelocityAlongNormal?.()||0);const speed=Math.max(body.velocity.length(),normalImpact);if(speed>3.2)item.flashTimer=.22;if(item.ragdollGroup&&speed>4.5&&item.bloodCooldown<=0){item.bloodCooldown=.38;shakeTime=Math.max(shakeTime,.12);shakeStrength=Math.max(shakeStrength,Math.min(.07,speed*.006));bloodBurst(new THREE.Vector3(body.position.x,Math.max(.05,body.position.y),body.position.z),Math.min(9,speed),item)}});
  world.addBody(body);objects.push(item);return item;
 }
-// Strong anchors keep the mannequin connected under heavy impacts.
-function joint(a,b,worldPoint){
- const wp=new CANNON.Vec3(...worldPoint);
- const pivotA=a.body.pointToLocalFrame(wp),pivotB=b.body.pointToLocalFrame(wp);
- const c=new CANNON.PointToPointConstraint(a.body,pivotA,b.body,pivotB,100000);
- c.collideConnected=false;c._ragdollKind='joint';
- const group=a.ragdollGroup||b.ragdollGroup;if(group){group.constraints.push(c);}
+// Anatomical ragdoll joints: cone/twist limits prevent rubber-like limbs.
+function registerRagdollConstraint(c,a,b,kind){
+ c.collideConnected=false;c._ragdollKind=kind;
+ const group=a.ragdollGroup||b.ragdollGroup;if(group)group.constraints.push(c);
  world.addConstraint(c);return c;
 }
-function hingeJoint(a,b,worldPoint,worldAxis=[1,0,0]){
+function setRagdollConstraintForce(constraint,profile){
+ const force=constraint._ragdollKind==='hinge'?profile.hingeForce:profile.jointForce;
+ for(let i=0;i<constraint.equations.length;i++){
+  const equation=constraint.equations[i];
+  if(constraint._ragdollKind==='cone'&&i>=3){equation.maxForce=0;equation.minForce=-force;}
+  else{equation.maxForce=force;equation.minForce=-force;}
+ }
+}
+function joint(a,b,worldPoint,angle=.55,twistAngle=.35,axis=[0,1,0]){
+ const wp=new CANNON.Vec3(...worldPoint),worldAxis=new CANNON.Vec3(...axis);
+ const pivotA=a.body.pointToLocalFrame(wp),pivotB=b.body.pointToLocalFrame(wp);
+ const axisA=a.body.quaternion.inverse().vmult(worldAxis),axisB=b.body.quaternion.inverse().vmult(worldAxis);
+ const c=new CANNON.ConeTwistConstraint(a.body,b.body,{pivotA,pivotB,axisA,axisB,angle,twistAngle,maxForce:100000,collideConnected:false});
+ return registerRagdollConstraint(c,a,b,'cone');
+}
+function hingeJoint(a,b,worldPoint,worldAxis=[1,0,0],bendLimit=2.1){
  const wp=new CANNON.Vec3(...worldPoint),axis=new CANNON.Vec3(...worldAxis);
  const pivotA=a.body.pointToLocalFrame(wp),pivotB=b.body.pointToLocalFrame(wp);
- const axisA=a.body.quaternion.inverse().vmult(axis),axisB=b.body.quaternion.inverse().vmult(axis);
- const c=new CANNON.HingeConstraint(a.body,b.body,{pivotA,pivotB,axisA,axisB,maxForce:6500,collideConnected:false});
- c._ragdollKind='hinge';const group=a.ragdollGroup||b.ragdollGroup;if(group){group.constraints.push(c);}
- world.addConstraint(c);return c;
+ const axisA=a.body.quaternion.inverse().vmul(axis),axisB=b.body.quaternion.inverse().vmul(axis);
+ const c=new CANNON.ConeTwistConstraint(a.body,b.body,{pivotA,pivotB,axisA,axisB,angle:.12,twistAngle:bendLimit,maxForce:6500,collideConnected:false});
+ return registerRagdollConstraint(c,a,b,'cone');
 }
 function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
  if(objects.length+14>MAX_OBJECTS){notify('Nicht genug freie Plätze für einen weiteren Dummy.');return [];}
@@ -325,17 +333,17 @@ function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
  const rightShin=add(.13,.34,0,.18,.42,.19,0x163f6c,1.3);
  const leftFoot=add(-.13,.12,.1,.2,.16,.34,outfit.boots,.6,'box');
  const rightFoot=add(.13,.12,.1,.2,.16,.34,0x101d30,.6,'box');
- const link=(a,b,px,py,pz)=>{if(a&&b)joint(a,b,[x+px,py,z+pz])};
-  const hinge=(a,b,px,py,pz)=>{if(a&&b)hingeJoint(a,b,[x+px,py,z+pz],[1,0,0])};
- link(pelvis,torso,0,1.25,0);
- link(torso,neck,0,1.91,0);link(neck,head,0,2.12,0);
- link(torso,leftUpperArm,-.26,1.76,0);link(torso,rightUpperArm,.26,1.76,0);
- hinge(leftUpperArm,leftForearm,-.38,1.415,0);hinge(rightUpperArm,rightForearm,.38,1.415,0);
- link(pelvis,leftThigh,-.13,.94,0);link(pelvis,rightThigh,.13,.94,0);
- hinge(leftThigh,leftShin,-.13,.55,0);hinge(rightThigh,rightShin,.13,.55,0);
- link(leftShin,leftFoot,-.13,.16,.04);link(rightShin,rightFoot,.13,.16,.04);
+ const link=(a,b,px,py,pz,angle=.55,twist=.35)=>{if(a&&b)joint(a,b,[x+px,py,z+pz],angle,twist,[0,1,0])};
+ const hinge=(a,b,px,py,pz,bend=2.1)=>{if(a&&b)hingeJoint(a,b,[x+px,py,z+pz],[1,0,0],bend)};
+ link(pelvis,torso,0,1.25,0,.32,.22);
+ link(torso,neck,0,1.91,0,.38,.28);link(neck,head,0,2.12,0,.32,.25);
+ link(torso,leftUpperArm,-.26,1.76,0,1.12,.8);link(torso,rightUpperArm,.26,1.76,0,1.12,.8);
+ hinge(leftUpperArm,leftForearm,-.38,1.415,0,2.25);hinge(rightUpperArm,rightForearm,.38,1.415,0,2.25);
+ link(pelvis,leftThigh,-.13,.94,0,.82,.55);link(pelvis,rightThigh,.13,.94,0,.82,.55);
+ hinge(leftThigh,leftShin,-.13,.55,0,2.05);hinge(rightThigh,rightShin,.13,.55,0,2.05);
+ link(leftShin,leftFoot,-.13,.16,.04,.45,.32);link(rightShin,rightFoot,.13,.16,.04,.45,.32);
  // Apply the active profile to newly-created joints without waiting for a quality switch.
- for(const constraint of ragdollGroup.constraints){const force=constraint._ragdollKind==='hinge'?physics.hingeForce:physics.jointForce;for(const equation of constraint.equations){equation.maxForce=force;equation.minForce=-force;}}
+ for(const constraint of ragdollGroup.constraints)setRagdollConstraintForce(constraint,physics);
   const makeBone=(parent,geometry,pos,rot=[0,0,0])=>{const bone=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0xd7d0b8,roughness:.82,metalness:.04}));bone.position.set(...pos);bone.rotation.set(...rot);bone.visible=skeletonView;bone.castShadow=true;parent.mesh.add(bone);ragdollGroup.extraBones.push(bone)};
   if(torso){makeBone(torso,new THREE.CylinderGeometry(.025,.03,.5,8),[0,0,.025]);for(const y of [-.2,-.08,.04,.16])for(const side of [-1,1])makeBone(torso,new THREE.CylinderGeometry(.01,.01,.23,6),[side*.08,y,.045],[0,0,side*.5])}
   if(pelvis)makeBone(pelvis,new THREE.CylinderGeometry(.018,.018,.34,8),[0,0,.02],[0,0,Math.PI/2]);
@@ -583,11 +591,12 @@ function updateSpecialProps(dt){
   for(const group of groups){
    const pelvis=group.items?.[0];if(!pelvis||!objects.includes(pelvis))continue;
    group.aiClock=(group.aiClock||0)+dt;group.aiJump=(group.aiJump||0)-dt;
-   let target=targets.sort((a,b)=>a.position.distanceSquared(pelvis.body.position)-b.position.distanceSquared(pelvis.body.position))[0];
+   let target=null,bestDistance=Infinity;
+   for(const candidate of targets){const distance=candidate.position.distanceSquared(pelvis.body.position);if(distance<bestDistance){bestDistance=distance;target=candidate}}
    const tx=target?target.position.x:Math.sin(group.aiClock*.7)*3,tz=target?target.position.z:Math.cos(group.aiClock*.7)*3;
    const dx=tx-pelvis.body.position.x,dz=tz-pelvis.body.position.z,len=Math.hypot(dx,dz)||1;
    if(len>.65){pelvis.body.wakeUp();pelvis.body.applyForce(new CANNON.Vec3(dx/len*17,0,dz/len*17));for(const p of group.items.slice(8,12))if(p&&p.body.mass>0)p.body.applyForce(new CANNON.Vec3(dx/len*4,0,dz/len*4))}
-   if(group.aiJump<=0&&pelvis.body.position.y<.3){pelvis.body.applyImpulse(new CANNON.Vec3(dx/len*1.2,3.8,dz/len*1.2));group.aiJump=2.4+Math.random()*1.8}
+   if(group.aiJump<=0&&pelvis.body.position.y<1.35&&Math.abs(pelvis.body.velocity.y)<.7){pelvis.body.wakeUp();pelvis.body.applyImpulse(new CANNON.Vec3(dx/len*1.2,3.8,dz/len*1.2));group.aiJump=2.4+Math.random()*1.8}
   }
  }
 
