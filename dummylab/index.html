@@ -197,7 +197,7 @@ document.querySelectorAll('.quality-option').forEach(btn=>btn.addEventListener('
 }));
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 const explosions=[],bloodEffects=[],bloodSplats=[],bloodMarks=[],bloodSmears=[];let bloodLevel=2;
-try{const savedBlood=Number(localStorage.getItem('dummylab-blood-level'));if(Number.isInteger(savedBlood)&&savedBlood>=0&&savedBlood<=2)bloodLevel=savedBlood}catch(_){}
+try{const savedBlood=localStorage.getItem('dummylab-blood-level');const parsedBlood=Number(savedBlood);if(savedBlood!==null&&Number.isInteger(parsedBlood)&&parsedBlood>=0&&parsedBlood<=2)bloodLevel=parsedBlood}catch(_){}
 function notify(message){
  const el=document.querySelector('#toast');if(!el)return;el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1900);
 }
