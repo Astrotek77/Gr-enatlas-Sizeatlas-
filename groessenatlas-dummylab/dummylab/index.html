@@ -10,8 +10,27 @@
 header{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--line);background:#0b1423}
 h1{font-size:17px;letter-spacing:.08em;margin:0}h1 span{color:var(--blue)}a{color:var(--blue);text-decoration:none}
 #scene{height:calc(100dvh - 58px);width:100%;display:block;touch-action:none}
-.hud{position:fixed;top:72px;left:12px;width:min(250px,calc(100vw - 24px));background:#0b1423eF;border:1px solid var(--line);border-radius:12px;padding:12px;backdrop-filter:blur(12px)}
+.hud{position:fixed;top:72px;left:12px;width:min(270px,calc(100vw - 24px));background:#0b1423ed;border:1px solid var(--line);border-radius:12px;padding:12px;backdrop-filter:blur(12px);box-shadow:0 12px 40px #0008}
 .hud strong{display:block;font-size:12px;letter-spacing:.12em;color:var(--blue);margin-bottom:8px}
+.menu-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.menu-tabs button{background:#0d192a;border-color:#263955;color:#91a5bd}
+.menu-tabs button.active{background:#15375a;border-color:#48a8ff;color:#fff}
+.menu-page[hidden]{display:none}
+#graphicsMenu{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;padding:18px;background:#02060bd9;backdrop-filter:blur(9px)}
+#graphicsMenu.open{display:flex}
+.settings-card{width:min(440px,100%);max-height:min(86dvh,720px);overflow:auto;background:linear-gradient(145deg,#13243a,#080e19);border:1px solid #315071;border-radius:18px;padding:18px;box-shadow:0 25px 90px #000b}
+.settings-card h2{margin:0 0 5px;font-size:20px}
+.settings-sub{color:var(--muted);font-size:12px;margin:0 0 15px}
+.quality-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.quality-option{text-align:left;min-height:54px}
+.quality-option span{display:block;font-size:10px;color:#a8bdd5;font-weight:400;margin-top:3px}
+.quality-option.selected{border-color:#48a8ff;background:#12365b;box-shadow:inset 0 0 0 1px #48a8ff}
+.warning{margin:14px 0;padding:12px;border:1px solid #a96a2b;background:#38230f;border-radius:10px;color:#ffd9a8;font-size:12px;line-height:1.45}
+.warning b{display:block;color:#ffbd69;margin-bottom:4px}
+.settings-actions{display:flex;gap:8px;margin-top:14px}
+.settings-actions button{flex:1}
+#qualityStatus{font-size:11px;color:#a9c5e0;margin-top:12px}
+@media(max-width:420px){.hud{top:66px;left:8px;width:min(250px,calc(100vw - 16px));padding:10px}.grid button{padding:9px 5px;font-size:12px}}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 button{border:1px solid #35516f;background:#17283e;color:var(--text);border-radius:8px;padding:10px 8px;font-weight:600}
 button:active{transform:scale(.97);background:#244466}.wide{grid-column:1/-1}
@@ -25,6 +44,11 @@ button:active{transform:scale(.97);background:#244466}.wide{grid-column:1/-1}
 <header><h1><span>◆</span> DUMMYLAB <span>WEB</span></h1><a href="../">← Größenatlas</a></header>
 <canvas id="scene"></canvas>
 <section class="hud">
+<div class="menu-tabs">
+<button id="playTab" class="active">PLAY MENU</button>
+<button id="graphicsTab">GRAPHICS ⚙</button>
+</div>
+<div id="playMenu" class="menu-page">
 <strong>PHYSICS CONTROL</strong>
 <div class="grid">
 <button id="dummy">+ Dummy</button><button id="crate">+ Crate</button>
@@ -33,14 +57,37 @@ button:active{transform:scale(.97);background:#244466}.wide{grid-column:1/-1}
 <button class="wide" id="throw">Throw object</button>
 </div>
 <div id="stats">INITIALIZING…</div>
-<div class="tip">Touch and drag an object to grab it. Tap the floor to push nearby objects. Runs in your browser.</div>
+<div class="tip">Objekte antippen und ziehen. Tippe auf den Boden, um nahe Objekte wegzustoßen.</div>
+</div>
+<div id="graphicsPage" class="menu-page" hidden>
+<strong>GRAFIK-EINSTELLUNGEN</strong>
+<div class="tip">Öffne das separate Grafik-Menü, um die Leistung anzupassen.</div>
+<button class="wide" id="openGraphics">Grafik-Menü öffnen ⚙</button>
+<div id="qualitySummary" class="tip">Aktuell: HIGH</div>
+</div>
 </section>
+<div id="graphicsMenu" role="dialog" aria-modal="true" aria-labelledby="graphicsTitle">
+<div class="settings-card">
+<h2 id="graphicsTitle">GRAPHICS SETTINGS</h2>
+<p class="settings-sub">Passe die gesamte 3D-Darstellung an dein Gerät an.</p>
+<div class="quality-list">
+<button class="quality-option" data-quality="ultraLow">ULTRA LOW<span>Maximale Performance</span></button>
+<button class="quality-option" data-quality="low">LOW<span>Sehr flüssig</span></button>
+<button class="quality-option" data-quality="medium">MEDIUM<span>Ausgewogen</span></button>
+<button class="quality-option selected" data-quality="high">HIGH<span>Gute Grafik + Leistung</span></button>
+<button class="quality-option wide" data-quality="ultraHigh">ULTRA HIGH ⚠️<span>Extrem hohe Grafikdetails</span></button>
+</div>
+<div class="warning"><b>⚠️ WARNUNG – ULTRA HIGH</b>Nur für leistungsstarke Flaggschiff-Handys gedacht. Diese Einstellung kann GPU und Prozessor stark belasten, das Handy erhitzen, den Akku schneller leeren und Ruckler verursachen. Bei Hitze sofort auf HIGH oder MEDIUM wechseln.</div>
+<div id="qualityStatus">Aktuelle Qualität: HIGH</div>
+<div class="settings-actions"><button id="closeGraphics">Zurück</button><button id="applyRecommended">Empfohlen: HIGH</button></div>
+</div>
+</div>
 <script type="module">
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 const canvas=document.querySelector('#scene');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight-58);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight-58);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate=true;renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
@@ -72,6 +119,45 @@ for(let i=-2;i<=2;i++){const lamp=new THREE.Mesh(new THREE.BoxGeometry(5,.035,.1
 // Subtle concentric test-zone markings.
 for(let r=2;r<=10;r+=2){const ring=new THREE.Mesh(new THREE.RingGeometry(r-.012,r+.012,96),new THREE.MeshBasicMaterial({color:0x4a7196,transparent:true,opacity:.2,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.018;scene.add(ring);}
 const objects=[];let slow=false,selected=null,dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-1.5),dragPoint=new THREE.Vector3();
+const qualityPresets={
+ ultraLow:{pixel:0.65,shadow:false,shadowSize:256,exposure:.92,fog:false,ambient:.65,sun:.95,rim:.45,fill:7,warm:4},
+ low:{pixel:.85,shadow:true,shadowSize:512,exposure:1,fog:false,ambient:.8,sun:1.35,rim:.8,fill:10,warm:6},
+ medium:{pixel:1.1,shadow:true,shadowSize:1024,exposure:1.05,fog:true,ambient:1,sun:2,rim:1.2,fill:15,warm:9},
+ high:{pixel:1.5,shadow:true,shadowSize:2048,exposure:1.12,fog:true,ambient:1.25,sun:3.2,rim:2.1,fill:24,warm:18},
+ ultraHigh:{pixel:2.25,shadow:true,shadowSize:4096,exposure:1.18,fog:true,ambient:1.45,sun:3.8,rim:2.7,fill:30,warm:22}
+};
+let currentQuality='high';
+function applyQuality(name){
+ const q=qualityPresets[name];if(!q)return;
+ currentQuality=name;
+ renderer.setPixelRatio(Math.min(devicePixelRatio,q.pixel));
+ renderer.setSize(innerWidth,innerHeight-58);
+ renderer.shadowMap.enabled=q.shadow;
+ sun.castShadow=q.shadow;
+ sun.shadow.map?.dispose();sun.shadow.map=null;
+ sun.shadow.mapSize.set(q.shadowSize,q.shadowSize);
+ ambient.intensity=q.ambient;sun.intensity=q.sun;rim.intensity=q.rim;fill.intensity=q.fill;warm.intensity=q.warm;
+ renderer.toneMappingExposure=q.exposure;
+ scene.fog=q.fog?new THREE.Fog(0x080d18,18,42):null;
+ document.querySelectorAll('.quality-option').forEach(btn=>btn.classList.toggle('selected',btn.dataset.quality===name));
+ const label={ultraLow:'ULTRA LOW',low:'LOW',medium:'MEDIUM',high:'HIGH',ultraHigh:'ULTRA HIGH'}[name];
+ document.querySelector('#qualityStatus').textContent='Aktuelle Qualität: '+label;
+ document.querySelector('#qualitySummary').textContent='Aktuell: '+label;
+}
+const graphicsMenu=document.querySelector('#graphicsMenu');
+function openGraphics(){graphicsMenu.classList.add('open')}
+function closeGraphics(){graphicsMenu.classList.remove('open')}
+document.querySelector('#playTab').onclick=()=>{document.querySelector('#playMenu').hidden=false;document.querySelector('#graphicsPage').hidden=true;document.querySelector('#playTab').classList.add('active');document.querySelector('#graphicsTab').classList.remove('active')};
+document.querySelector('#graphicsTab').onclick=()=>{document.querySelector('#playMenu').hidden=true;document.querySelector('#graphicsPage').hidden=false;document.querySelector('#graphicsTab').classList.add('active');document.querySelector('#playTab').classList.remove('active')};
+document.querySelector('#openGraphics').onclick=openGraphics;
+document.querySelector('#closeGraphics').onclick=closeGraphics;
+document.querySelector('#applyRecommended').onclick=()=>{applyQuality('high');closeGraphics()};
+graphicsMenu.addEventListener('click',e=>{if(e.target===graphicsMenu)closeGraphics()});
+document.querySelectorAll('.quality-option').forEach(btn=>btn.addEventListener('click',()=>{
+ const name=btn.dataset.quality;
+ if(name==='ultraHigh'&&!window.confirm('WARNUNG: ULTRA HIGH ist nur für leistungsstarke Flaggschiff-Handys gedacht. Dein Gerät kann heiß werden und stark ruckeln. Trotzdem aktivieren?'))return;
+ applyQuality(name);
+}));
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 function addPart(pos,size,color,mass=1,shape='box'){
  const material=new THREE.MeshStandardMaterial({color,roughness:shape==='sphere'?.28:.68,metalness:shape==='sphere'?.22:.18});
@@ -104,6 +190,6 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  for(const o of objects){o.mesh.position.copy(o.body.position);o.mesh.quaternion.copy(o.body.quaternion)}
  renderer.render(scene,camera)}
 function resize(){const w=innerWidth,h=innerHeight-58;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
-addEventListener('resize',resize);dummy(0,0);animate();
+addEventListener('resize',resize);applyQuality('high');dummy(0,0);animate();
 </script>
 </body></html>
