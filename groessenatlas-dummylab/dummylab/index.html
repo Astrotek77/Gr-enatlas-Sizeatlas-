@@ -250,7 +250,26 @@ function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
  }
  return parts;
 }
-function prop(type){if(objects.length>=MAX_OBJECTS)return;const x=(Math.random()-.5)*3,z=(Math.random()-.5)*3;if(type==='ball')addPart([x,3,z],[.38,.38,.38],0xff8a35,2,'sphere');else addPart([x,3,z],[.8,.8,.8],0xc18a48,5)}
+function prop(type){
+ if(objects.length>=MAX_OBJECTS)return null;
+ const x=(Math.random()-.5)*3,z=(Math.random()-.5)*3;
+ if(type==='ball'){
+  const item=addPart([x,3,z],[.38,.38,.38],0xff8a35,2,'sphere');
+  if(item){const bandMat=new THREE.MeshStandardMaterial({color:0x172b43,metalness:.7,roughness:.24});for(const rot of [0,Math.PI/2]){const band=new THREE.Mesh(new THREE.TorusGeometry(.385,.018,8,40),bandMat);band.rotation.x=rot;item.mesh.add(band)}}
+  return item;
+ }
+ const item=addPart([x,3,z],[.8,.8,.8],0xc18a48,5);
+ if(item){
+  const metal=new THREE.MeshStandardMaterial({color:0x26384b,metalness:.78,roughness:.3});
+  const addBar=(w,h,d,px,py,pz,rz=0)=>{const bar=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),metal);bar.position.set(px,py,pz);bar.rotation.z=rz;bar.castShadow=true;item.mesh.add(bar)};
+  for(const px of [-.37,.37])for(const pz of [-.37,.37])addBar(.045,.8,.045,px,0,pz);
+  for(const py of [-.37,.37])for(const pz of [-.37,.37])addBar(.8,.045,.045,0,py,pz);
+  for(const py of [-.37,.37])for(const px of [-.37,.37])addBar(.045,.045,.8,px,py,0);
+  addBar(.035,1.02,.025,0,0,.407,Math.PI/4);addBar(.035,1.02,.025,0,0,.407,-Math.PI/4);
+  addBar(.035,1.02,.025,0,0,-.407,Math.PI/4);addBar(.035,1.02,.025,0,0,-.407,-Math.PI/4);
+ }
+ return item;
+}
 function explosionVisual(center){
  const count=currentQuality==='ultraLow'?18:currentQuality==='low'?30:currentQuality==='medium'?48:72;
  const positions=new Float32Array(count*3),velocities=[];
