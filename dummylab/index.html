@@ -203,25 +203,26 @@ function notify(message){
 canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();notify('Grafik-Kontext verloren – bitte Seite neu laden.')});
 canvas.addEventListener('webglcontextrestored',()=>notify('Grafik-Kontext wiederhergestellt.'));
 function addPart(pos,size,color,mass=1,shape='box'){
+ const dimensions=Array.isArray(size)?{x:size[0],y:size[1],z:size[2]}:size;
  if(objects.length>=MAX_OBJECTS){notify('Objekt-Limit erreicht. Lösche zuerst einige Objekte.');return null;}
  const material=new THREE.MeshStandardMaterial({color,roughness:shape==='sphere'?.3:shape==='capsule'?.48:.68,metalness:shape==='sphere'?.12:.16});
  let geo,phys;
- if(shape==='sphere'){geo=new THREE.SphereGeometry(size.x,28,20);phys=new CANNON.Sphere(size.x)}
+ if(shape==='sphere'){geo=new THREE.SphereGeometry(dimensions.x,28,20);phys=new CANNON.Sphere(dimensions.x)}
  else if(shape==='capsule'){
-  const radius=Math.min(size.x,size.z)/2,segment=Math.max(.04,size.y-2*radius);
+  const radius=Math.min(dimensions.x,dimensions.z)/2,segment=Math.max(.04,dimensions.y-2*radius);
   geo=new THREE.CapsuleGeometry(radius,segment,5,12);
   phys=new CANNON.Cylinder(radius,radius,segment,12);
- }else{geo=new THREE.BoxGeometry(size.x,size.y,size.z,3,3,3);phys=new CANNON.Box(new CANNON.Vec3(size.x/2,size.y/2,size.z/2))}
+ }else{geo=new THREE.BoxGeometry(dimensions.x,dimensions.y,dimensions.z,3,3,3);phys=new CANNON.Box(new CANNON.Vec3(dimensions.x/2,dimensions.y/2,dimensions.z/2))}
  const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
  const body=new CANNON.Body({mass,material:matBody,position:new CANNON.Vec3(...pos),linearDamping:.16,angularDamping:.28});
  if(shape==='capsule'){
-  const radius=Math.min(size.x,size.z)/2,segment=Math.max(.04,size.y-2*radius);
+  const radius=Math.min(dimensions.x,dimensions.z)/2,segment=Math.max(.04,dimensions.y-2*radius);
   body.addShape(phys);
   body.addShape(new CANNON.Sphere(radius),new CANNON.Vec3(0,segment/2,0));
   body.addShape(new CANNON.Sphere(radius),new CANNON.Vec3(0,-segment/2,0));
  }else body.addShape(phys);
  body.allowSleep=true;
- const item={mesh,body,size,shape,originalMass:mass,frozen:false,flashTimer:0,bloodCooldown:0};
+ const item={mesh,body,size:[dimensions.x,dimensions.y,dimensions.z],shape,originalMass:mass,frozen:false,flashTimer:0,bloodCooldown:0};
  body.addEventListener('collide',event=>{const normalImpact=Math.abs(event.contact?.getImpactVelocityAlongNormal?.()||0);const speed=Math.max(body.velocity.length(),normalImpact);if(speed>3.2)item.flashTimer=.22;if(item.ragdollGroup&&speed>4.5&&item.bloodCooldown<=0){item.bloodCooldown=.38;bloodBurst(new THREE.Vector3(body.position.x,Math.max(.05,body.position.y),body.position.z),Math.min(9,speed),item)}});
  world.addBody(body);objects.push(item);return item;
 }
