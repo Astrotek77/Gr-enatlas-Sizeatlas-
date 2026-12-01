@@ -188,11 +188,11 @@ const qualityPresets={
 };
 // Ragdoll simulation is quality-scaled independently from rendering.
 const ragdollProfiles={
- ultraLow:{iterations:6,tolerance:.012,step:1/60,linearDamping:.32,angularDamping:.52,jointForce:4200,hingeForce:1800,sleepSpeed:.22,sleepTime:.7},
- low:{iterations:10,tolerance:.006,step:1/60,linearDamping:.25,angularDamping:.42,jointForce:9000,hingeForce:3600,sleepSpeed:.18,sleepTime:.65},
- medium:{iterations:16,tolerance:.002,step:1/60,linearDamping:.18,angularDamping:.3,jointForce:24000,hingeForce:7200,sleepSpeed:.13,sleepTime:.55},
- high:{iterations:24,tolerance:.0008,step:1/90,linearDamping:.12,angularDamping:.2,jointForce:55000,hingeForce:12000,sleepSpeed:.09,sleepTime:.45},
- ultraHigh:{iterations:40,tolerance:.00025,step:1/120,linearDamping:.075,angularDamping:.13,jointForce:110000,hingeForce:22000,sleepSpeed:.055,sleepTime:.35}
+ ultraLow:{iterations:6,tolerance:.012,step:1/60,stiffness:4500000,relaxation:5.2,linearDamping:.32,angularDamping:.52,jointForce:4200,hingeForce:1800,sleepSpeed:.22,sleepTime:.7},
+ low:{iterations:10,tolerance:.006,step:1/60,stiffness:6000000,relaxation:4.8,linearDamping:.25,angularDamping:.42,jointForce:9000,hingeForce:3600,sleepSpeed:.18,sleepTime:.65},
+ medium:{iterations:16,tolerance:.002,step:1/60,stiffness:8000000,relaxation:4.4,linearDamping:.18,angularDamping:.3,jointForce:24000,hingeForce:7200,sleepSpeed:.13,sleepTime:.55},
+ high:{iterations:24,tolerance:.0008,step:1/90,stiffness:10000000,relaxation:4,linearDamping:.12,angularDamping:.2,jointForce:55000,hingeForce:12000,sleepSpeed:.09,sleepTime:.45},
+ ultraHigh:{iterations:40,tolerance:.00025,step:1/120,stiffness:12000000,relaxation:3.8,linearDamping:.075,angularDamping:.13,jointForce:110000,hingeForce:22000,sleepSpeed:.055,sleepTime:.35}
 };
 let physicsStep=1/60;
 function applyRagdollQuality(){
@@ -289,6 +289,8 @@ function setRagdollConstraintForce(constraint,profile){
  const force=constraint._ragdollKind==='hinge'?profile.hingeForce:profile.jointForce;
  for(let i=0;i<constraint.equations.length;i++){
   const equation=constraint.equations[i];
+  // cannon-es defaults SPOOK coefficients to 1/60; align them with the active fixed step.
+  if(typeof equation.setSpookParams==='function')equation.setSpookParams(profile.stiffness||10000000,profile.relaxation||4,profile.step||physicsStep);
   if(constraint._ragdollKind==='cone'&&i>=3){equation.maxForce=0;equation.minForce=-force;}
   else{equation.maxForce=force;equation.minForce=-force;}
  }
