@@ -1131,12 +1131,12 @@ if(mode==='coast'){
 }
 if(mode==='neon'){
  scene.background.set(0x070b18);scene.fog.color.set(0x10172b);scene.fog.near=14;scene.fog.far=58;sun.color.setHex(0x7897ff);sun.intensity=.72;ambient.color.setHex(0x34446e);ambient.intensity=.38;tplane(0x202633);
- const asphalt=new THREE.MeshPhysicalMaterial({color:0x202936,roughness:.22,metalness:.18,clearcoat:1,clearcoatRoughness:.12}),cyan=new THREE.MeshBasicMaterial({color:0x22dfff}),pink=new THREE.MeshBasicMaterial({color:0xff3bbd}),buildingMat=new THREE.MeshStandardMaterial({color:0x171d2d,roughness:.72,metalness:.28}),windowMat=new THREE.MeshBasicMaterial({color:0x3aa9d8});
+ const asphalt=new THREE.MeshPhysicalMaterial({color:0x202936,roughness:.22,metalness:.18,clearcoat:1,clearcoatRoughness:.12}),cyan=new THREE.MeshBasicMaterial({color:0x22dfff}),pink=new THREE.MeshBasicMaterial({color:0xff3bbd}),curbMat=new THREE.MeshStandardMaterial({color:0x3e4c60,metalness:.65,roughness:.38}),buildingMat=new THREE.MeshStandardMaterial({color:0x171d2d,roughness:.72,metalness:.28}),windowMat=new THREE.MeshBasicMaterial({color:0x3aa9d8}),signCyan=new THREE.MeshStandardMaterial({color:0x22dfff,emissive:0x087d9a,emissiveIntensity:1.6}),signPink=new THREE.MeshStandardMaterial({color:0xff3bbd,emissive:0x8c145d,emissiveIntensity:1.6});
  const road=tmesh(new THREE.BoxGeometry(13,.16,34),asphalt,0,.03,0);const roadBody=new CANNON.Body({mass:0,material:matFloor,shape:new CANNON.Box(new CANNON.Vec3(6.5,.08,17)),position:new CANNON.Vec3(0,.03,0)});world.addBody(roadBody);terrainGroup.userData.colliders.push(roadBody);
- for(const x of [-5.7,5.7]){const line=tmesh(new THREE.BoxGeometry(.07,.025,33),cyan,x,.13,0);const curb=tmesh(new THREE.BoxGeometry(.22,.45,34),railMat,x*1.35,.2,0)}
+ for(const x of [-5.7,5.7]){const line=tmesh(new THREE.BoxGeometry(.07,.025,33),cyan,x,.13,0);const curb=tmesh(new THREE.BoxGeometry(.22,.45,34),curbMat,x*1.35,.2,0)}
  for(let side of [-1,1])for(let i=0;i<5;i++){const x=side*(9+Math.random()*2),z=-14+i*7,h=5+Math.random()*8,w=3+Math.random()*2;const block=tmesh(new THREE.BoxGeometry(w,h,5),buildingMat,x,h/2-.1,z);const collider=new CANNON.Body({mass:0,material:matFloor,shape:new CANNON.Box(new CANNON.Vec3(w/2,h/2,2.5)),position:new CANNON.Vec3(x,h/2-.1,z)});world.addBody(collider);terrainGroup.userData.colliders.push(collider);
   for(let row=0;row<Math.floor(h/1.5);row++)for(let col=0;col<2;col++){const win=tmesh(new THREE.BoxGeometry(.48,.42,.035),windowMat,x+(col-.5)*.95,.9+row*1.35,z-2.53);win.material=windowMat}
-  const sign=tmesh(new THREE.BoxGeometry(w+.4,.18,.1),side<0?cyan:pink,x,h*.72,z-2.58);sign.material.emissive=new THREE.Color(side<0?0x087d9a:0x8c145d);sign.material.emissiveIntensity=1.6;
+  tmesh(new THREE.BoxGeometry(w+.4,.18,.1),side<0?signCyan:signPink,x,h*.72,z-2.58);
  }
  for(let z=-14;z<=14;z+=7){const dash=tmesh(new THREE.BoxGeometry(.12,.025,2.2),new THREE.MeshBasicMaterial({color:0xd9e7f2}),0,.14,z)}
  notify('NEON RAIN CITY · WET ASPHALT & LIGHT DISTRICTS');
