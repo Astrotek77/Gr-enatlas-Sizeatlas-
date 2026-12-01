@@ -77,7 +77,7 @@ button:active{transform:scale(.97);background:#244466}.wide{grid-column:1/-1}
 <button id="spawnCar" class="wide">+ VEHICLE / AUTO</button>
 <div class="control-title">VEHICLE CONTROLS</div>
 <div class="touch-grid">
-<button id="carLeft">◀ LEFT</button><button id="carBrake">BRAKE</button><button id="carRight">RIGHT ▶</button>
+<button id="carLeft">◀ LEFT</button><button id="carBrake">BRAKE</button><button id="carRight">RIGHT ▶</button><button id="carHandbrake" class="wide">HOLD · HANDBRAKE / DRIFT</button>
 <button id="carGas" class="wide">HOLD TO DRIVE · GAS</button><button id="carNitro" class="wide">HOLD · NITRO BOOST</button>
 </div>
 <div class="control-title">WEAPONS & MELEE</div>
@@ -419,7 +419,7 @@ function removeSelected(){
  for(const item of targets){if(activeVehicle&&activeVehicle.item===item){activeVehicle=null;vehicles.splice(vehicles.findIndex(v=>v.item===item),1)}world.removeBody(item.body);scene.remove(item.mesh);disposeMeshTree(item.mesh);const i=objects.indexOf(item);if(i>=0)objects.splice(i,1)}
  selected=null;selectedItem=null;selectedItems=[];document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}stats();
 }
-function reset(){vehicles.length=0;activeVehicle=null;driveInput.gas=driveInput.brake=driveInput.left=driveInput.right=driveInput.nitro=false;for(const o of objects){scene.remove(o.mesh);world.removeBody(o.body);disposeMeshTree(o.mesh)}objects.length=0;world.constraints.slice().forEach(c=>world.removeConstraint(c));selected=null;selectedItem=null;selectedItems=[];document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}for(const fx of explosions){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose()}explosions.length=0;for(const flash of impactLights)scene.remove(flash.light);impactLights.length=0;for(const tracer of sniperTracers){scene.remove(tracer.mesh);tracer.mesh.geometry.dispose();tracer.mesh.material.dispose()}sniperTracers.length=0;for(const fx of bloodEffects){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose()}bloodEffects.length=0;for(const stain of bloodSplats){scene.remove(stain.mesh);stain.mesh.geometry.dispose();stain.mesh.material.dispose()}bloodSplats.length=0;bloodMarks.length=0;for(const smear of bloodSmears){scene.remove(smear.mesh);smear.mesh.geometry.dispose();smear.mesh.material.dispose()}bloodSmears.length=0;dummy(0,0);makeCar(0,-3);stats()}
+function reset(){vehicles.length=0;activeVehicle=null;driveInput.gas=driveInput.brake=driveInput.left=driveInput.right=driveInput.nitro=driveInput.handbrake=false;for(const o of objects){scene.remove(o.mesh);world.removeBody(o.body);disposeMeshTree(o.mesh)}objects.length=0;world.constraints.slice().forEach(c=>world.removeConstraint(c));selected=null;selectedItem=null;selectedItems=[];document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}for(const fx of explosions){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose()}explosions.length=0;for(const flash of impactLights)scene.remove(flash.light);impactLights.length=0;for(const tracer of sniperTracers){scene.remove(tracer.mesh);tracer.mesh.geometry.dispose();tracer.mesh.material.dispose()}sniperTracers.length=0;for(const fx of bloodEffects){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose()}bloodEffects.length=0;for(const stain of bloodSplats){scene.remove(stain.mesh);stain.mesh.geometry.dispose();stain.mesh.material.dispose()}bloodSplats.length=0;bloodMarks.length=0;for(const smear of bloodSmears){scene.remove(smear.mesh);smear.mesh.geometry.dispose();smear.mesh.material.dispose()}bloodSmears.length=0;dummy(0,0);makeCar(0,-3);stats()}
 let fpsValue=0,fpsFrames=0,fpsStamp=performance.now(),lowFpsStreak=0,lastPerfHint=0;
 function stats(){const groups=new Set(objects.map(o=>o.ragdollGroup).filter(Boolean));document.querySelector('#stats').textContent='BODIES '+objects.length+' // DUMMIES '+groups.size+' // JOINTS '+world.constraints.length+' // FPS '+fpsValue+' // GFX '+currentQuality.toUpperCase()+' // SOLVER '+world.solver.iterations+' // DRAW '+renderer.info.render.calls}
 document.querySelector('#dummy').onclick=()=>dummy();document.querySelector('#dummyBatch').onclick=()=>{for(const [x,z] of [[-2.5,-1.5],[0,2],[2.5,-1.5]])dummy(x+(Math.random()-.5)*.35,z+(Math.random()-.5)*.35)};document.querySelector('#crate').onclick=()=>prop('crate');document.querySelector('#ball').onclick=()=>prop('ball');document.querySelector('#crateBatch').onclick=()=>{for(let i=0;i<5;i++)prop('crate')};document.querySelector('#blast').onclick=blast;document.querySelector('#kickSelected').onclick=impactSelected;document.querySelector('#deleteSelected').onclick=removeSelected;document.querySelector('#freezeSelected').onclick=toggleFreezeSelected;document.querySelector('#reset').onclick=reset;
@@ -431,7 +431,7 @@ document.querySelector('#skeletonToggle').onclick=e=>{skeletonView=!skeletonView
 // --- VEHICLES, WEAPON ANIMATIONS & CHARGED MELEE ---
 const vehicles=[];
 let activeVehicle=null;
-const driveInput={gas:false,brake:false,left:false,right:false,nitro:false};
+const driveInput={gas:false,brake:false,left:false,right:false,nitro:false,handbrake:false};
 let equippedWeapon='bat',ammo=12,reloading=false,reloadTime=0,weaponKick=0,sniperCycle=0;
 let meleeCharging=false,meleeCharge=0,meleeSwing=0,meleeHitDone=false;
 const sniperTracers=[];
@@ -550,7 +550,7 @@ function makeCar(x=(Math.random()-.5)*3,z=-3){
  notify('AUTO ERZEUGT · GAS HALTEN ZUM FAHREN');return vehicle;
 }
 function setDriveButton(id,key){const el=document.querySelector('#'+id);const down=e=>{e.preventDefault();driveInput[key]=true;el.classList.add('active');if(el.setPointerCapture&&e.pointerId!==undefined)try{el.setPointerCapture(e.pointerId)}catch(_){}};const up=e=>{e.preventDefault();driveInput[key]=false;el.classList.remove('active')};el.addEventListener('pointerdown',down);['pointerup','pointercancel','lostpointercapture'].forEach(type=>el.addEventListener(type,up));}
-setDriveButton('carGas','gas');setDriveButton('carNitro','nitro');setDriveButton('carBrake','brake');setDriveButton('carLeft','left');setDriveButton('carRight','right');
+setDriveButton('carGas','gas');setDriveButton('carNitro','nitro');setDriveButton('carBrake','brake');setDriveButton('carHandbrake','handbrake');setDriveButton('carLeft','left');setDriveButton('carRight','right');
 document.querySelector('#spawnCar').onclick=()=>makeCar();
 document.querySelector('#weaponToggle').onclick=e=>{equipNextWeapon()};
 document.querySelector('#reloadWeapon').onclick=reloadWeapon;
@@ -558,8 +558,8 @@ document.querySelector('#fireWeapon').onclick=fireWeapon;
 const swingButton=document.querySelector('#swingWeapon');
 swingButton.addEventListener('pointerdown',e=>{e.preventDefault();try{swingButton.setPointerCapture(e.pointerId)}catch(_){}startMeleeCharge();});
 ['pointerup','pointercancel','lostpointercapture'].forEach(type=>swingButton.addEventListener(type,e=>{e.preventDefault();releaseMeleeCharge()}));
-document.addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();if(k==='w'||k==='arrowup')driveInput.gas=true;if(k==='s'||k==='arrowdown')driveInput.brake=true;if(k==='a'||k==='arrowleft')driveInput.left=true;if(k==='d'||k==='arrowright')driveInput.right=true;if(k==='r')reloadWeapon();if(k==='f')fireWeapon();if(k===' ')startMeleeCharge()});
-document.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='w'||k==='arrowup')driveInput.gas=false;if(k==='s'||k==='arrowdown')driveInput.brake=false;if(k==='a'||k==='arrowleft')driveInput.left=false;if(k==='d'||k==='arrowright')driveInput.right=false;if(k===' ')releaseMeleeCharge()});
+document.addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();if(k==='w'||k==='arrowup')driveInput.gas=true;if(k==='s'||k==='arrowdown')driveInput.brake=true;if(k==='a'||k==='arrowleft')driveInput.left=true;if(k==='d'||k==='arrowright')driveInput.right=true;if(k==='shift')driveInput.handbrake=true;if(k==='r')reloadWeapon();if(k==='f')fireWeapon();if(k===' ')startMeleeCharge()});
+document.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='w'||k==='arrowup')driveInput.gas=false;if(k==='s'||k==='arrowdown')driveInput.brake=false;if(k==='a'||k==='arrowleft')driveInput.left=false;if(k==='d'||k==='arrowright')driveInput.right=false;if(k==='shift')driveInput.handbrake=false;if(k===' ')releaseMeleeCharge()});
 function updateVehicleAndWeapon(dt){
  if(activeVehicle&&vehicles.includes(activeVehicle)){
   const v=activeVehicle,b=v.item.body;
@@ -573,7 +573,13 @@ function updateVehicleAndWeapon(dt){
   v.nitroFlames.forEach((flame,i)=>{flame.visible=boosting;flame.scale.setScalar(boosting?.85+Math.random()*.45:0.01)});
   const nitroButton=document.querySelector('#carNitro');if(nitroButton)nitroButton.textContent='NITRO '+Math.round(v.nitro)+'% · HOLD';
   if(driveInput.brake){b.velocity.scale(Math.max(0,1-dt*3.8),b.velocity);b.angularVelocity.scale(.82,b.angularVelocity)}
-  const brakeGlow=driveInput.brake?3.5:0.35;
+  if(driveInput.handbrake){
+   const horizontal=new CANNON.Vec3(b.velocity.x,0,b.velocity.z);
+   horizontal.scale(Math.max(0,1-dt*2.7),horizontal);b.velocity.x=horizontal.x;b.velocity.z=horizontal.z;
+   if(Math.abs(steerTarget)>.05&&speed>2)b.applyTorque(new CANNON.Vec3(0,steerTarget*Math.min(9,speed)*.85,0));
+   b.angularVelocity.scale(.985,b.angularVelocity);
+  }
+  const brakeGlow=(driveInput.brake||driveInput.handbrake)?3.5:0.35;
   v.brakeLamps.forEach(l=>{l.material.emissiveIntensity=brakeGlow});
   const signalOn=(driveInput.left||driveInput.right)&&Math.sin(performance.now()*.012)>0;
   v.indicators.forEach((lamp,i)=>{const side=i===0?-1:1;lamp.material.emissiveIntensity=((side<0&&driveInput.left)||(side>0&&driveInput.right))&&signalOn?3:.2});
