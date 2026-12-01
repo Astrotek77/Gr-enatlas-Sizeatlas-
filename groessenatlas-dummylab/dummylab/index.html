@@ -74,7 +74,7 @@ button:active{transform:scale(.97);background:#244466}.wide{grid-column:1/-1}
 <button id="slow">Slow motion: OFF</button><button id="reset">Reset</button>
 <button id="throw">Throw object</button><button id="cameraReset">Camera reset</button>
 <button id="gravity" class="wide">Gravity: EARTH</button><button id="weatherToggle" class="wide">WEATHER: CLEAR</button><button id="bloodToggle" class="wide">Blood FX: HIGH</button><button id="skeletonToggle" class="wide">Skeleton View: OFF</button>
-<button id="spawnCar" class="wide">+ VEHICLE / AUTO</button><div class="control-title wide">TEST MAPS</div><div class="action-row wide"><button id="mapArena">INDUSTRIAL</button><button id="mapBeach">BEACH</button></div><div class="action-row wide"><button id="mapMountain">MOUNTAIN</button><button id="mapSnow">SNOW</button></div><div class="action-row wide"><button id="mapForest">FOREST LAKE</button><button id="mapFarm">FARM / AGRAR</button></div><div class="action-row wide"><button id="mapSpace">✦ SPACE STATION</button><span class="tip">LOW-G · ORBITAL TEST ZONE</span></div><div id="terrainStatus" class="wide tip">SURFACE: CONCRETE</div>
+<button id="spawnCar" class="wide">+ SPORT CAR</button><div class="action-row wide"><button id="spawnHeavyCar">+ HEAVY VEHICLE</button><button id="spawnOffroadCar">+ OFFROAD</button></div><div class="control-title wide">TEST MAPS</div><div class="action-row wide"><button id="mapArena">INDUSTRIAL</button><button id="mapBeach">BEACH</button></div><div class="action-row wide"><button id="mapMountain">MOUNTAIN</button><button id="mapSnow">SNOW</button></div><div class="action-row wide"><button id="mapForest">FOREST LAKE</button><button id="mapFarm">FARM / AGRAR</button></div><div class="action-row wide"><button id="mapSpace">✦ SPACE STATION</button><span class="tip">LOW-G · ORBITAL TEST ZONE</span></div><div id="terrainStatus" class="wide tip">SURFACE: CONCRETE</div>
 <div class="action-row"><button id="spawnBarrel">+ EXPLOSIVE BARREL</button><button id="spawnRamp">+ STUNT RAMP</button></div>
 <button id="spawnJumpPad" class="wide">+ BOOST / JUMP PAD</button>
 <div class="action-row"><button id="spawnAI">+ AI DUMMY</button><button id="spawnHammer">+ SPIN HAMMER</button></div>
@@ -367,7 +367,7 @@ function applyVehicleImpact(event,vehicle){
  const cfg=vehicle.zoneConfig[zone],state=vehicle.zoneDamage;
  const directional=clampNumber(event.normalSpeed/Math.max(1,event.relativeVelocity.length()),.22,1);
  const absorption=clampNumber(1-cfg.stiffness*.28,.42,.9);
- const delta=clampNumber(event.impactEnergy/cfg.resistance*.115*directional*absorption,0,.22);
+ const delta=clampNumber(event.impactEnergy/(cfg.resistance*vehicle.profile.structureStrength)*.115*directional*absorption,0,.22);
  state[zone]=clampNumber(state[zone]+delta,0,1);
  vehicle.zoneDeformation[zone]=Math.max(vehicle.zoneDeformation[zone],state[zone]*cfg.maxDeformation);
  vehicle.damage=clampNumber((state.front*.24+state.rear*.19+state.left*.17+state.right*.17+state.roof*.13+state.underbody*.10),0,1);
@@ -1139,11 +1139,18 @@ function terrainCell(x,z){const ix=Math.round(x/.55),iz=Math.round(z/.55),key=ix
 function addSandRut(x,z,amount){const p=terrainCell(x,z);p.depth=Math.min(.48,p.depth+amount);if(!p.mesh&&p.depth>.025){p.mesh=new THREE.Mesh(new THREE.CircleGeometry(.25,16),new THREE.MeshStandardMaterial({color:0x92784f,roughness:1,transparent:true,opacity:.48}));p.mesh.rotation.x=-Math.PI/2;p.mesh.position.set(p.x,.025-p.depth*.12,p.z);scene.add(p.mesh)}if(p.mesh){p.mesh.scale.setScalar(1+p.depth*1.6);p.mesh.position.y=.025-p.depth*.12}}
 function waterPhysics(v,dt){const b=v.item.body,depth=Math.max(0,Math.min(1.3,1.05-b.position.y)),inWater=terrainMode==='beach'?b.position.x>0:terrainMode==='forest'?b.position.x>2.5&&b.position.x<17.5:false;if(depth<=0||!inWater)return;const sub=Math.min(1,depth/1.05);b.applyForce(new CANNON.Vec3(0,b.mass*9.82*sub*.92,0),new CANNON.Vec3());const drag=Math.max(.88,1-dt*(.9+sub*1.8));b.velocity.x*=drag;b.velocity.z*=drag;b.velocity.y*=Math.max(.9,1-dt*.55);if(Math.hypot(b.velocity.x,b.velocity.z)>4&&performance.now()-lastWaterSplash>260){lastWaterSplash=performance.now();for(let i=0;i<5;i++){const d=tmesh(new THREE.SphereGeometry(.035,6,5),new THREE.MeshBasicMaterial({color:0xbceeff,transparent:true,opacity:.8}),b.position.x,.12,b.position.z);terrainGroup.userData.splashes??=[];terrainGroup.userData.splashes.push({mesh:d,v:new THREE.Vector3((Math.random()-.5)*3,1+Math.random()*2,(Math.random()-.5)*3),life:.55})}}}
 
-function makeCar(x=(Math.random()-.5)*3,z=-3){
- const item=addPart([x,.72,z],[1.75,.58,3.05],0x1767ad,8,'box');if(!item)return;
- item.mesh.material.color.setHex(0x1767ad);
+const VEHICLE_PROFILES={
+ sport:{name:'SPORT',mass:8,centerOfMassOffset:-.075,grip:1.12,suspensionStiffness:1,suspensionDamping:1,steering:1.12,structureStrength:.92,color:0x1767ad,paint:0x1689d8},
+ heavy:{name:'HEAVY',mass:12.5,centerOfMassOffset:-.14,grip:.96,suspensionStiffness:1.34,suspensionDamping:1.22,steering:.82,structureStrength:1.42,color:0x59636e,paint:0x75818d},
+ offroad:{name:'OFFROAD',mass:9.6,centerOfMassOffset:-.11,grip:1.04,suspensionStiffness:.92,suspensionDamping:1.3,steering:.9,structureStrength:1.12,color:0x55713b,paint:0x718e4c}
+};
+function makeCar(x=(Math.random()-.5)*3,z=-3,profileName='sport'){
+ const profile=VEHICLE_PROFILES[profileName]||VEHICLE_PROFILES.sport;
+ const item=addPart([x,.72,z],[1.75,.58,3.05],profile.color,profile.mass,'box');if(!item)return;
+ item.body.shapeOffsets[0].y=profile.centerOfMassOffset;item.body.updateMassProperties();item.body.updateInertiaWorld(true);item.body.updateAABB();
+ item.mesh.material.color.setHex(profile.color);
  const carGroup=new THREE.Group();item.mesh.add(carGroup);
- const paint=new THREE.MeshPhysicalMaterial({color:0x1689d8,metalness:.72,roughness:.22,clearcoat:.9,clearcoatRoughness:.16});
+ const paint=new THREE.MeshPhysicalMaterial({color:profile.paint,metalness:.72,roughness:.22,clearcoat:.9,clearcoatRoughness:.16});
  const glass=new THREE.MeshStandardMaterial({color:0x071827,metalness:.55,roughness:.16,transparent:true,opacity:.88});
  const trim=new THREE.MeshStandardMaterial({color:0x111923,metalness:.55,roughness:.48});
  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.34,.66,1.42),glass);cabin.position.set(0,.55,-.12);cabin.castShadow=true;carGroup.add(cabin);
@@ -1180,7 +1187,7 @@ function makeCar(x=(Math.random()-.5)*3,z=-3){
  const rearBumper=new THREE.Mesh(new THREE.BoxGeometry(1.72,.18,.16),bumperMat);rearBumper.position.set(0,-.17,1.52);carGroup.add(rearBumper);
  const spoiler=new THREE.Group();const spoilerWing=new THREE.Mesh(new THREE.BoxGeometry(1.35,.07,.28),paint);spoilerWing.position.y=.38;spoiler.add(spoilerWing);for(const side of [-1,1]){const support=new THREE.Mesh(new THREE.BoxGeometry(.07,.38,.08),trim);support.position.set(side*.42,.18,0);spoiler.add(support)}spoiler.position.set(0,.27,1.18);carGroup.add(spoiler);
  const suspensionAnchors=wheels.map(w=>new CANNON.Vec3(w.position.x,-.16,w.position.z));
- const vehicle={item,carGroup,frontBumper,rearBumper,spoiler,visualDamage:{front:0,rear:0,left:0,right:0,roof:0,underbody:0},zoneConfig:{front:{resistance:1500,stiffness:.92,maxDeformation:.42},rear:{resistance:1650,stiffness:.95,maxDeformation:.34},left:{resistance:1250,stiffness:.82,maxDeformation:.30},right:{resistance:1250,stiffness:.82,maxDeformation:.30},roof:{resistance:2100,stiffness:1.12,maxDeformation:.22},underbody:{resistance:1900,stiffness:1.05,maxDeformation:.18}},zoneDamage:{front:0,rear:0,left:0,right:0,roof:0,underbody:0},zoneDeformation:{front:0,rear:0,left:0,right:0,roof:0,underbody:0},lastSafePosition:item.body.position.clone(),lastSafeQuaternion:item.body.quaternion.clone(),lastRecovery:0,wheels,suspensionAnchors,suspensionOffsets:[0,0,0,0],suspensionCompression:[0,0,0,0],wheelGrounded:[false,false,false,false],wheelSlip:[0,0,0,0],tireHeat:[0,0,0,0],tireHealth:[100,100,100,100],tireWarned:[false,false,false,false],tireBurst:[false,false,false,false],tireBurstLimit:[0,1,2,3].map(()=>90+Math.random()*35),sandSink:[0,0,0,0],snowPack:[0,0,0,0],stuckNotified:false,rayFrom:wheels.map(()=>new CANNON.Vec3()),rayTo:wheels.map(()=>new CANNON.Vec3()),rayResults:wheels.map(()=>new CANNON.RaycastResult()),headlamps,brakeLamps,indicators,nitroFlames,nitro:100,steer:0,speed:0,damage:0,hood,cabin,trunk};
+ const vehicle={item,carGroup,profile,profileName,frontBumper,rearBumper,spoiler,visualDamage:{front:0,rear:0,left:0,right:0,roof:0,underbody:0},zoneConfig:{front:{resistance:1500,stiffness:.92,maxDeformation:.42},rear:{resistance:1650,stiffness:.95,maxDeformation:.34},left:{resistance:1250,stiffness:.82,maxDeformation:.30},right:{resistance:1250,stiffness:.82,maxDeformation:.30},roof:{resistance:2100,stiffness:1.12,maxDeformation:.22},underbody:{resistance:1900,stiffness:1.05,maxDeformation:.18}},zoneDamage:{front:0,rear:0,left:0,right:0,roof:0,underbody:0},zoneDeformation:{front:0,rear:0,left:0,right:0,roof:0,underbody:0},lastSafePosition:item.body.position.clone(),lastSafeQuaternion:item.body.quaternion.clone(),lastRecovery:0,wheels,suspensionAnchors,suspensionOffsets:[0,0,0,0],suspensionCompression:[0,0,0,0],wheelGrounded:[false,false,false,false],wheelSlip:[0,0,0,0],tireHeat:[0,0,0,0],tireHealth:[100,100,100,100],tireWarned:[false,false,false,false],tireBurst:[false,false,false,false],tireBurstLimit:[0,1,2,3].map(()=>90+Math.random()*35),sandSink:[0,0,0,0],snowPack:[0,0,0,0],stuckNotified:false,rayFrom:wheels.map(()=>new CANNON.Vec3()),rayTo:wheels.map(()=>new CANNON.Vec3()),rayResults:wheels.map(()=>new CANNON.RaycastResult()),headlamps,brakeLamps,indicators,nitroFlames,nitro:100,steer:0,speed:0,damage:0,hood,cabin,trunk};
  vehicleByBody.set(item.body,vehicle);
  vehicles.push(vehicle);activeVehicle=vehicle;selectedItem=item;selectedItems=[item];
  document.querySelector('#weaponStatus').textContent='AUTO READY · GAS HALTEN';
@@ -1188,7 +1195,7 @@ function makeCar(x=(Math.random()-.5)*3,z=-3){
 }
 function setDriveButton(id,key){const el=document.querySelector('#'+id);const down=e=>{e.preventDefault();driveInput[key]=true;el.classList.add('active');if(el.setPointerCapture&&e.pointerId!==undefined)try{el.setPointerCapture(e.pointerId)}catch(_){}};const up=e=>{e.preventDefault();driveInput[key]=false;el.classList.remove('active')};el.addEventListener('pointerdown',down);['pointerup','pointercancel','lostpointercapture'].forEach(type=>el.addEventListener(type,up));}
 setDriveButton('carGas','gas');setDriveButton('carNitro','nitro');setDriveButton('carBrake','brake');setDriveButton('carHandbrake','handbrake');setDriveButton('carLeft','left');setDriveButton('carRight','right');
-document.querySelector('#spawnCar').onclick=()=>makeCar();document.querySelector('#weatherToggle').onclick=()=>setWeather(weatherMode==='rain'?'clear':'rain');
+document.querySelector('#spawnCar').onclick=()=>makeCar(undefined,undefined,'sport');document.querySelector('#spawnHeavyCar').onclick=()=>makeCar(undefined,undefined,'heavy');document.querySelector('#spawnOffroadCar').onclick=()=>makeCar(undefined,undefined,'offroad');document.querySelector('#weatherToggle').onclick=()=>setWeather(weatherMode==='rain'?'clear':'rain');
 document.querySelector('#mapArena').onclick=()=>setTerrain('arena');document.querySelector('#mapBeach').onclick=()=>setTerrain('beach');document.querySelector('#mapMountain').onclick=()=>setTerrain('mountain');document.querySelector('#mapSnow').onclick=()=>setTerrain('snow');document.querySelector('#mapForest').onclick=()=>setTerrain('forest');document.querySelector('#mapFarm').onclick=()=>setTerrain('farm');document.querySelector('#mapSpace').onclick=()=>setTerrain('space');
 document.querySelector('#spawnBarrel').onclick=()=>spawnExplosiveBarrel();document.querySelector('#spawnRamp').onclick=()=>spawnStuntRamp();document.querySelector('#spawnJumpPad').onclick=()=>spawnJumpPad();
 document.querySelector('#spawnTrampoline').onclick=()=>spawnTrampoline();document.querySelector('#spawnAI').onclick=spawnAIDummy;
@@ -1223,8 +1230,8 @@ function updateVehicleAndWeapon(dt){
   if(boosting)v.nitro=Math.max(0,v.nitro-dt*34);else v.nitro=Math.min(100,v.nitro+dt*13);
   v.nitroFlames.forEach(flame=>{flame.visible=boosting;flame.scale.setScalar(boosting?.85+Math.random()*.45:.01)});
   const nitroButton=document.querySelector('#carNitro');if(nitroButton)nitroButton.textContent='NITRO '+Math.round(v.nitro)+'% · HOLD';
-  const preset=qualityPresets[currentQuality]||qualityPresets.high,spring=preset.suspension||820,damper=preset.damper||76;
-  const grip=currentQuality==='ultraHigh'?1.25:currentQuality==='high'?1.12:currentQuality==='medium'?1:.86;
+  const preset=qualityPresets[currentQuality]||qualityPresets.high,spring=(preset.suspension||820)*v.profile.suspensionStiffness,damper=(preset.damper||76)*v.profile.suspensionDamping;
+  const grip=(currentQuality==='ultraHigh'?1.25:currentQuality==='high'?1.12:currentQuality==='medium'?1:.86)*v.profile.grip;
   v.wheels.forEach((wheel,i)=>{
    const from=v.rayFrom[i],to=v.rayTo[i],result=v.rayResults[i];
    b.pointToWorldFrame(new CANNON.Vec3(wheel.position.x,-.38,wheel.position.z),from);
@@ -1272,7 +1279,7 @@ function updateVehicleAndWeapon(dt){
   // Speed-sensitive steering torque; tyre lateral grip now creates the actual cornering response.
   if(Math.abs(v.steer)>.015&&speed>.35&&v.wheelGrounded.some(Boolean)){
    const steeringAuthority=Math.min(1,speed/5);
-   b.applyTorque(new CANNON.Vec3(0,v.steer*steeringAuthority*Math.min(125,speed*12)*grip*Math.max(.58,1-v.damage*.28),0));const pull=clampNumber((v.zoneDamage.left-v.zoneDamage.right)*.65,-.42,.42);if(Math.abs(pull)>.015)b.applyTorque(new CANNON.Vec3(0,pull*Math.min(18,speed),0));
+   b.applyTorque(new CANNON.Vec3(0,v.steer*steeringAuthority*Math.min(125,speed*12)*grip*v.profile.steering*Math.max(.58,1-v.damage*.28),0));const pull=clampNumber((v.zoneDamage.left-v.zoneDamage.right)*.65,-.42,.42);if(Math.abs(pull)>.015)b.applyTorque(new CANNON.Vec3(0,pull*Math.min(18,speed),0));
   }
   // Stabilise yaw and roll without artificially rotating the chassis orientation.
   if(!driveInput.handbrake){b.angularVelocity.x*=Math.max(0,1-dt*.72);b.angularVelocity.z*=Math.max(0,1-dt*1.15)}
