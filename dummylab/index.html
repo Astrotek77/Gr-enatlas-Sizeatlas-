@@ -200,8 +200,8 @@ function joint(a,b,worldPoint){
 }
 function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
  if(objects.length+14>MAX_OBJECTS)return [];
- const parts=[];
- const add=(px,y,pz,w,h,d,c,m,shape='capsule')=>{const p=addPart([x+px,y,z+pz],[w,h,d],c,m,shape);if(p)parts.push(p);return p};
+ const parts=[],ragdollGroup={};
+ const add=(px,y,pz,w,h,d,c,m,shape='capsule')=>{const p=addPart([x+px,y,z+pz],[w,h,d],c,m,shape);if(p){p.ragdollGroup=ragdollGroup;parts.push(p)}return p};
  const pelvis=add(0,1.12,0,.42,.3,.27,0x245d91,3,'box');
  const torso=add(0,1.57,0,.48,.68,.3,0x328dcc,4,'capsule');
  const neck=add(0,1.99,0,.15,.19,.15,0xc59f83,.45);
@@ -225,6 +225,9 @@ function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
  link(leftThigh,leftShin,-.13,.55,0);link(rightThigh,rightShin,.13,.55,0);
  link(leftShin,leftFoot,-.13,.16,.04);link(rightShin,rightFoot,.13,.16,.04);
  // Small attached face and chest details make the mannequin readable from the camera.
+ if(pelvis){addJointCap(pelvis,-.15,.02,0,.105,0x173f68);addJointCap(pelvis,.15,.02,0,.105,0x173f68)}
+ if(leftThigh)addJointCap(leftThigh,0,-.22,0,.085,0x245d91);
+ if(rightThigh)addJointCap(rightThigh,0,-.22,0,.085,0x245d91);
  if(head){
   const eyeMat=new THREE.MeshStandardMaterial({color:0x101923,roughness:.22,metalness:.18});
   const eyeGeo=new THREE.SphereGeometry(.018,12,10);
@@ -232,7 +235,12 @@ function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
   const mouth=new THREE.Mesh(new THREE.BoxGeometry(.045,.008,.006),new THREE.MeshStandardMaterial({color:0x704b43,roughness:.8}));
   mouth.position.set(0,-.043,.094);head.mesh.add(mouth);
  }
+ const addJointCap=(parent,px,py,pz,r,color)=>{
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),new THREE.MeshStandardMaterial({color,roughness:.38,metalness:.28}));
+  cap.position.set(px,py,pz);cap.castShadow=true;cap.receiveShadow=true;parent.mesh.add(cap);
+ };
  if(torso){
+  addJointCap(torso,-.225,.17,0,.105,0x1d527e);addJointCap(torso,.225,.17,0,.105,0x1d527e);
   const plate=new THREE.Mesh(new THREE.BoxGeometry(.22,.15,.018),new THREE.MeshStandardMaterial({color:0x14283d,metalness:.55,roughness:.3}));
   plate.position.set(0,.055,.151);torso.mesh.add(plate);
   const stripe=new THREE.Mesh(new THREE.BoxGeometry(.13,.018,.008),new THREE.MeshStandardMaterial({color:0x55c5ff,emissive:0x168cff,emissiveIntensity:1.2}));
@@ -283,7 +291,7 @@ function removeSelected(){
 }
 function reset(){for(const o of objects){scene.remove(o.mesh);world.removeBody(o.body);disposeMeshTree(o.mesh)}objects.length=0;world.constraints.slice().forEach(c=>world.removeConstraint(c));selected=null;selectedItem=null;document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}for(const fx of explosions){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose()}explosions.length=0;dummy(0,0);stats()}
 let fpsValue=0,fpsFrames=0,fpsStamp=performance.now();
-function stats(){document.querySelector('#stats').textContent='RIGID BODIES  '+objects.length+'  //  FPS '+fpsValue}
+function stats(){const groups=new Set(objects.map(o=>o.ragdollGroup).filter(Boolean));document.querySelector('#stats').textContent='RIGID BODIES  '+objects.length+'  //  DUMMIES '+groups.size+'  //  FPS '+fpsValue}
 document.querySelector('#dummy').onclick=()=>dummy();document.querySelector('#dummyBatch').onclick=()=>{for(let i=0;i<3;i++)dummy((Math.random()-.5)*4,(Math.random()-.5)*4)};document.querySelector('#crate').onclick=()=>prop('crate');document.querySelector('#ball').onclick=()=>prop('ball');document.querySelector('#crateBatch').onclick=()=>{for(let i=0;i<5;i++)prop('crate')};document.querySelector('#blast').onclick=blast;document.querySelector('#kickSelected').onclick=impactSelected;document.querySelector('#deleteSelected').onclick=removeSelected;document.querySelector('#freezeSelected').onclick=toggleFreezeSelected;document.querySelector('#reset').onclick=reset;
 document.querySelector('#slow').onclick=e=>{slow=!slow;e.target.textContent='Slow motion: '+(slow?'ON':'OFF')};document.querySelector('#throw').onclick=()=>{const o=selectedItem||objects.at(-1);if(o){o.body.wakeUp();o.body.applyImpulse(new CANNON.Vec3(0,5,-18),o.body.position)}};
 function setPointer(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera)}
