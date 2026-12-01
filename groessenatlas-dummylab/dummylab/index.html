@@ -227,7 +227,7 @@ function addPart(pos,size,color,mass=1,shape='box'){
  }else body.addShape(phys);
  body.allowSleep=true;
  const item={mesh,body,size:[dimensions.x,dimensions.y,dimensions.z],shape,bone,originalMass:mass,frozen:false,flashTimer:0,bloodCooldown:0,smearCooldown:0};
- body.addEventListener('collide',event=>{const normalImpact=Math.abs(event.contact?.getImpactVelocityAlongNormal?.()||0);const speed=Math.max(body.velocity.length(),normalImpact);if(speed>3.2)item.flashTimer=.22;if(item.ragdollGroup&&speed>4.5&&item.bloodCooldown<=0){item.bloodCooldown=.38;bloodBurst(new THREE.Vector3(body.position.x,Math.max(.05,body.position.y),body.position.z),Math.min(9,speed),item)}});
+ body.addEventListener('collide',event=>{const normalImpact=Math.abs(event.contact?.getImpactVelocityAlongNormal?.()||0);const speed=Math.max(body.velocity.length(),normalImpact);if(speed>3.2)item.flashTimer=.22;if(item.ragdollGroup&&speed>4.5&&item.bloodCooldown<=0){item.bloodCooldown=.38;shakeTime=Math.max(shakeTime,.12);shakeStrength=Math.max(shakeStrength,Math.min(.07,speed*.006));bloodBurst(new THREE.Vector3(body.position.x,Math.max(.05,body.position.y),body.position.z),Math.min(9,speed),item)}});
  world.addBody(body);objects.push(item);return item;
 }
 // Strong anchors keep the mannequin connected under heavy impacts.
