@@ -944,7 +944,7 @@ function validateRagdollBody(item){
  const values=[p.x,p.y,p.z,v.x,v.y,v.z,b.angularVelocity.x,b.angularVelocity.y,b.angularVelocity.z,q.x,q.y,q.z,q.w,b.force.x,b.force.y,b.force.z,b.torque.x,b.torque.y,b.torque.z];
  if(b.vlambda)values.push(b.vlambda.x,b.vlambda.y,b.vlambda.z);if(b.wlambda)values.push(b.wlambda.x,b.wlambda.y,b.wlambda.z);
  const quaternionLengthSq=q.x*q.x+q.y*q.y+q.z*q.z+q.w*q.w;
- const valid=values.every(Number.isFinite)&&quaternionLengthSq>1e-8&&Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<250;
+ const valid=values.every(Number.isFinite)&&quaternionLengthSq>=.25&&quaternionLengthSq<=4&&Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<250;
  if(valid)return;
  // Recover the complete linked ragdoll, not one limb: this prevents the remaining joints from being stretched apart.
  const group=item.ragdollGroup,affected=group?.items?.length?group.items:[item];
