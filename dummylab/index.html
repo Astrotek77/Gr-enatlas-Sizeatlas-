@@ -186,6 +186,31 @@ const qualityPresets={
  high:{pixel:1.5,shadow:true,shadowSize:2048,exposure:1.12,fog:true,ambient:1.25,sun:3.2,rim:2.1,fill:24,warm:18},
  ultraHigh:{pixel:2.25,shadow:true,shadowSize:4096,exposure:1.18,fog:true,ambient:1.45,sun:3.8,rim:2.7,fill:30,warm:22,suspension:1150,damper:105,crashFX:true,solver:30}
 };
+// Ragdoll simulation is quality-scaled independently from rendering.
+const ragdollProfiles={
+ ultraLow:{iterations:6,tolerance:.012,linearDamping:.32,angularDamping:.52,jointForce:4200,hingeForce:1800,sleepSpeed:.22,sleepTime:.7},
+ low:{iterations:10,tolerance:.006,linearDamping:.25,angularDamping:.42,jointForce:9000,hingeForce:3600,sleepSpeed:.18,sleepTime:.65},
+ medium:{iterations:16,tolerance:.002,linearDamping:.18,angularDamping:.3,jointForce:24000,hingeForce:7200,sleepSpeed:.13,sleepTime:.55},
+ high:{iterations:24,tolerance:.0008,linearDamping:.12,angularDamping:.2,jointForce:55000,hingeForce:12000,sleepSpeed:.09,sleepTime:.45},
+ ultraHigh:{iterations:40,tolerance:.00025,linearDamping:.075,angularDamping:.13,jointForce:110000,hingeForce:22000,sleepSpeed:.055,sleepTime:.35}
+};
+function applyRagdollQuality(){
+ const profile=ragdollProfiles[currentQuality]||ragdollProfiles.high;
+ world.solver.iterations=profile.iterations;world.solver.tolerance=profile.tolerance;
+ const visited=new Set();
+ for(const item of objects){
+  const group=item.ragdollGroup;if(!group||visited.has(group))continue;visited.add(group);
+  for(const member of group.items){
+   member.body.linearDamping=profile.linearDamping;member.body.angularDamping=profile.angularDamping;
+   member.body.sleepSpeedLimit=profile.sleepSpeed;member.body.sleepTimeLimit=profile.sleepTime;member.body.wakeUp();
+  }
+  for(const constraint of group.constraints||[]){
+   const force=constraint._ragdollKind==='hinge'?profile.hingeForce:profile.jointForce;
+   for(const equation of constraint.equations){equation.maxForce=force;equation.minForce=-force;}
+  }
+ }
+ world.solver.iterations=profile.iterations;world.solver.tolerance=profile.tolerance;
+}
 let currentQuality='high';
 function applyQuality(name){
  const q=qualityPresets[name];if(!q)return;
@@ -195,7 +220,7 @@ function applyQuality(name){
 
  renderer.setSize(innerWidth,innerHeight-58);
  const anisotropy={ultraLow:1,low:2,medium:4,high:8,ultraHigh:16}[name]||1;floorTexture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),anisotropy);wallTexture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),anisotropy);floorTexture.needsUpdate=true;wallTexture.needsUpdate=true;
- world.solver.iterations={ultraLow:8,low:10,medium:14,high:18,ultraHigh:30}[name]||18;world.solver.tolerance={ultraLow:.004,low:.003,medium:.0015,high:.0008,ultraHigh:.0005}[name]||.0008;floorMat.bumpScale={ultraLow:0,low:.008,medium:.018,high:.035,ultraHigh:.055}[name]||0;wallMat.bumpScale={ultraLow:0,low:.006,medium:.012,high:.02,ultraHigh:.035}[name]||0;
+ applyRagdollQuality();floorMat.bumpScale={ultraLow:0,low:.008,medium:.018,high:.035,ultraHigh:.055}[name]||0;wallMat.bumpScale={ultraLow:0,low:.006,medium:.012,high:.02,ultraHigh:.035}[name]||0;
  renderer.shadowMap.enabled=q.shadow;
  sun.castShadow=q.shadow;
  sun.shadow.map?.dispose();sun.shadow.map=null;
@@ -262,18 +287,22 @@ function joint(a,b,worldPoint){
  const wp=new CANNON.Vec3(...worldPoint);
  const pivotA=a.body.pointToLocalFrame(wp),pivotB=b.body.pointToLocalFrame(wp);
  const c=new CANNON.PointToPointConstraint(a.body,pivotA,b.body,pivotB,100000);
- c.collideConnected=false;world.addConstraint(c);return c;
+ c.collideConnected=false;c._ragdollKind='joint';
+ const group=a.ragdollGroup||b.ragdollGroup;if(group){group.constraints.push(c);}
+ world.addConstraint(c);return c;
 }
 function hingeJoint(a,b,worldPoint,worldAxis=[1,0,0]){
  const wp=new CANNON.Vec3(...worldPoint),axis=new CANNON.Vec3(...worldAxis);
  const pivotA=a.body.pointToLocalFrame(wp),pivotB=b.body.pointToLocalFrame(wp);
  const axisA=a.body.quaternion.inverse().vmult(axis),axisB=b.body.quaternion.inverse().vmult(axis);
  const c=new CANNON.HingeConstraint(a.body,b.body,{pivotA,pivotB,axisA,axisB,maxForce:6500,collideConnected:false});
+ c._ragdollKind='hinge';const group=a.ragdollGroup||b.ragdollGroup;if(group){group.constraints.push(c);}
  world.addConstraint(c);return c;
 }
 function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
  if(objects.length+14>MAX_OBJECTS){notify('Nicht genug freie Plätze für einen weiteren Dummy.');return [];}
- const parts=[],ragdollGroup={items:parts,extraBones:[]};
+ const parts=[],ragdollGroup={items:parts,extraBones:[],constraints:[]};
+ const physics=ragdollProfiles[currentQuality]||ragdollProfiles.high;
  const outfitPalettes=[
   {torso:0x328dcc,arms:0x2879b7,legs:0x194f83,boots:0x101d30,armor:0xe2a52d},
   {torso:0x697b42,arms:0x536638,legs:0x394b2d,boots:0x20271d,armor:0x9ca78a},
@@ -281,7 +310,7 @@ function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
   {torso:0x4b5366,arms:0x343d50,legs:0x242d3e,boots:0x111722,armor:0x48b8c9}
  ];
  const outfit=outfitPalettes[Math.floor(Math.random()*outfitPalettes.length)];
- const add=(px,y,pz,w,h,d,c,m,shape='capsule')=>{const p=addPart([x+px,y,z+pz],[w,h,d],c,m,shape);if(p){p.ragdollGroup=ragdollGroup;if(skeletonView){p.mesh.material.transparent=true;p.mesh.material.opacity=.22;p.mesh.material.depthWrite=false}parts.push(p)}return p};
+ const add=(px,y,pz,w,h,d,c,m,shape='capsule')=>{const p=addPart([x+px,y,z+pz],[w,h,d],c,m,shape);if(p){p.ragdollGroup=ragdollGroup;p.body.linearDamping=physics.linearDamping;p.body.angularDamping=physics.angularDamping;p.body.sleepSpeedLimit=physics.sleepSpeed;p.body.sleepTimeLimit=physics.sleepTime;if(skeletonView){p.mesh.material.transparent=true;p.mesh.material.opacity=.22;p.mesh.material.depthWrite=false}parts.push(p)}return p};
  const pelvis=add(0,1.12,0,.42,.3,.27,0x245d91,3,'box');
  const torso=add(0,1.57,0,.48,.68,.3,outfit.torso,4,'box');
  const neck=add(0,1.99,0,.15,.19,.15,0xc59f83,.45);
@@ -305,6 +334,8 @@ function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
  link(pelvis,leftThigh,-.13,.94,0);link(pelvis,rightThigh,.13,.94,0);
  hinge(leftThigh,leftShin,-.13,.55,0);hinge(rightThigh,rightShin,.13,.55,0);
  link(leftShin,leftFoot,-.13,.16,.04);link(rightShin,rightFoot,.13,.16,.04);
+ // Apply the active profile to newly-created joints without waiting for a quality switch.
+ for(const constraint of ragdollGroup.constraints){const force=constraint._ragdollKind==='hinge'?physics.hingeForce:physics.jointForce;for(const equation of constraint.equations){equation.maxForce=force;equation.minForce=-force;}}
   const makeBone=(parent,geometry,pos,rot=[0,0,0])=>{const bone=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0xd7d0b8,roughness:.82,metalness:.04}));bone.position.set(...pos);bone.rotation.set(...rot);bone.visible=skeletonView;bone.castShadow=true;parent.mesh.add(bone);ragdollGroup.extraBones.push(bone)};
   if(torso){makeBone(torso,new THREE.CylinderGeometry(.025,.03,.5,8),[0,0,.025]);for(const y of [-.2,-.08,.04,.16])for(const side of [-1,1])makeBone(torso,new THREE.CylinderGeometry(.01,.01,.23,6),[side*.08,y,.045],[0,0,side*.5])}
   if(pelvis)makeBone(pelvis,new THREE.CylinderGeometry(.018,.018,.34,8),[0,0,.02],[0,0,Math.PI/2]);
