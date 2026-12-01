@@ -53,7 +53,8 @@ button:active{transform:scale(.97);background:#244466}.wide{grid-column:1/-1}
 <div class="grid">
 <button id="dummy">+ Dummy</button><button id="crate">+ Crate</button>
 <button id="ball">+ Ball</button><button id="crateBatch">+ 5 Crates</button>
-<button id="blast">BLAST</button><button id="deleteSelected">Delete selected</button>
+<button id="blast">BLAST</button><button id="freezeSelected">Freeze selected</button>
+<button id="deleteSelected" class="wide">Delete selected</button>
 <button id="slow">Slow motion: OFF</button><button id="reset">Reset</button>
 <button id="throw">Throw object</button><button id="cameraReset">Camera reset</button>
 </div>
@@ -174,7 +175,7 @@ function addPart(pos,size,color,mass=1,shape='box'){
  else{geo=new THREE.BoxGeometry(size.x,size.y,size.z,3,3,3);phys=new CANNON.Box(new CANNON.Vec3(size.x/2,size.y/2,size.z/2))}
  const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
  const body=new CANNON.Body({mass,material:matBody,shape:phys,position:new CANNON.Vec3(...pos),linearDamping:.12,angularDamping:.22});body.allowSleep=true;world.addBody(body);
- const item={mesh,body};objects.push(item);return item;
+ const item={mesh,body,originalMass:mass,frozen:false};objects.push(item);return item;
 }
 function joint(a,b,pivot){const c=new CANNON.PointToPointConstraint(a.body,b.body,new CANNON.Vec3(...pivot),new CANNON.Vec3(...pivot));world.addConstraint(c)}
 function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
@@ -195,18 +196,27 @@ function explosionVisual(center){
  const points=new THREE.Points(geometry,material);scene.add(points);explosions.push({points,velocities,life:1.1,maxLife:1.1});
 }
 function blast(){const center=new CANNON.Vec3(0,0,0);explosionVisual(new THREE.Vector3(0,.7,0));for(const o of objects){const d=o.body.position.vsub(center);const len=d.length();if(len<7){d.y+=2;d.normalize();o.body.applyImpulse(d.scale(22*(1-len/7)),o.body.position)}}}
+function toggleFreezeSelected(){
+ if(!selectedItem)return;
+ const item=selectedItem;
+ item.frozen=!item.frozen;
+ if(item.frozen){item.body.mass=0;item.body.type=CANNON.Body.STATIC;item.body.velocity.set(0,0,0);item.body.angularVelocity.set(0,0,0)}
+ else{item.body.mass=item.originalMass;item.body.type=CANNON.Body.DYNAMIC}
+ item.body.updateMassProperties();item.body.wakeUp();
+ document.querySelector('#freezeSelected').textContent=item.frozen?'Unfreeze selected':'Freeze selected';
+}
 function removeSelected(){
  if(!selectedItem)return;
  const item=selectedItem;
  world.constraints.slice().forEach(c=>{if(c.bodyA===item.body||c.bodyB===item.body)world.removeConstraint(c)});
  world.removeBody(item.body);scene.remove(item.mesh);item.mesh.geometry.dispose();if(Array.isArray(item.mesh.material))item.mesh.material.forEach(m=>m.dispose());else item.mesh.material.dispose();
  const i=objects.indexOf(item);if(i>=0)objects.splice(i,1);
- selected=null;selectedItem=null;if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}stats();
+ selected=null;selectedItem=null;document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}stats();
 }
 function reset(){for(const o of objects){scene.remove(o.mesh);world.removeBody(o.body);o.mesh.geometry.dispose();if(Array.isArray(o.mesh.material))o.mesh.material.forEach(m=>m.dispose());else o.mesh.material.dispose()}objects.length=0;world.constraints.slice().forEach(c=>world.removeConstraint(c));selected=null;selectedItem=null;if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}for(const fx of explosions){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose()}explosions.length=0;dummy(0,0);stats()}
 let fpsValue=0,fpsFrames=0,fpsStamp=performance.now();
 function stats(){document.querySelector('#stats').textContent='RIGID BODIES  '+objects.length+'  //  FPS '+fpsValue}
-document.querySelector('#dummy').onclick=()=>dummy();document.querySelector('#crate').onclick=()=>prop('crate');document.querySelector('#ball').onclick=()=>prop('ball');document.querySelector('#crateBatch').onclick=()=>{for(let i=0;i<5;i++)prop('crate')};document.querySelector('#blast').onclick=blast;document.querySelector('#deleteSelected').onclick=removeSelected;document.querySelector('#reset').onclick=reset;
+document.querySelector('#dummy').onclick=()=>dummy();document.querySelector('#crate').onclick=()=>prop('crate');document.querySelector('#ball').onclick=()=>prop('ball');document.querySelector('#crateBatch').onclick=()=>{for(let i=0;i<5;i++)prop('crate')};document.querySelector('#blast').onclick=blast;document.querySelector('#deleteSelected').onclick=removeSelected;document.querySelector('#freezeSelected').onclick=toggleFreezeSelected;document.querySelector('#reset').onclick=reset;
 document.querySelector('#slow').onclick=e=>{slow=!slow;e.target.textContent='Slow motion: '+(slow?'ON':'OFF')};document.querySelector('#throw').onclick=()=>{const o=objects.at(-1);if(o)o.body.applyImpulse(new CANNON.Vec3(0,4,-18),o.body.position)};
 function setPointer(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera)}
 let orbiting=false,lastX=0,lastY=0,orbitTheta=Math.atan2(camera.position.x,camera.position.z),orbitPhi=Math.acos(camera.position.y/ camera.position.length()),cameraRadius=camera.position.length(),activePointers=new Map(),pinchStart=0;
@@ -216,7 +226,7 @@ canvas.addEventListener('pointerdown',e=>{
  activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(activePointers.size===2){const p=[...activePointers.values()];pinchStart=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);orbiting=false;selected=null;return}
  setPointer(e);const hits=raycaster.intersectObjects(objects.map(o=>o.mesh));
- if(hits.length){selected=objects.find(o=>o.mesh===hits[0].object);selectedItem=selected;if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose()}selectionBox=new THREE.BoxHelper(selected.mesh,0x55c8ff);scene.add(selectionBox);canvas.setPointerCapture(e.pointerId);selected.body.wakeUp()}
+ if(hits.length){selected=objects.find(o=>o.mesh===hits[0].object);selectedItem=selected;document.querySelector('#freezeSelected').textContent=selectedItem.frozen?'Unfreeze selected':'Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose()}selectionBox=new THREE.BoxHelper(selected.mesh,0x55c8ff);scene.add(selectionBox);canvas.setPointerCapture(e.pointerId);selected.body.wakeUp()}
  else{orbiting=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)}
 });
 canvas.addEventListener('pointermove',e=>{
