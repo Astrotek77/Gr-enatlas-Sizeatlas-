@@ -170,20 +170,57 @@ const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 const explosions=[];
 function addPart(pos,size,color,mass=1,shape='box'){
  if(objects.length>=MAX_OBJECTS)return null;
- const material=new THREE.MeshStandardMaterial({color,roughness:shape==='sphere'?.28:.68,metalness:shape==='sphere'?.22:.18});
- let geo,phys;if(shape==='sphere'){geo=new THREE.SphereGeometry(size.x,32,24);phys=new CANNON.Sphere(size.x)}
- else{geo=new THREE.BoxGeometry(size.x,size.y,size.z,3,3,3);phys=new CANNON.Box(new CANNON.Vec3(size.x/2,size.y/2,size.z/2))}
+ const material=new THREE.MeshStandardMaterial({color,roughness:shape==='sphere'?.3:shape==='capsule'?.48:.68,metalness:shape==='sphere'?.12:.16});
+ let geo,phys;
+ if(shape==='sphere'){geo=new THREE.SphereGeometry(size.x,28,20);phys=new CANNON.Sphere(size.x)}
+ else if(shape==='capsule'){
+  const radius=Math.min(size.x,size.z)/2,segment=Math.max(.04,size.y-2*radius);
+  geo=new THREE.CapsuleGeometry(radius,segment,5,12);
+  phys=new CANNON.Cylinder(radius,radius,segment,12);
+ }else{geo=new THREE.BoxGeometry(size.x,size.y,size.z,3,3,3);phys=new CANNON.Box(new CANNON.Vec3(size.x/2,size.y/2,size.z/2))}
  const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
- const body=new CANNON.Body({mass,material:matBody,shape:phys,position:new CANNON.Vec3(...pos),linearDamping:.12,angularDamping:.22});body.allowSleep=true;world.addBody(body);
+ const body=new CANNON.Body({mass,material:matBody,position:new CANNON.Vec3(...pos),linearDamping:.16,angularDamping:.28});
+ if(shape==='capsule'){
+  const radius=Math.min(size.x,size.z)/2,segment=Math.max(.04,size.y-2*radius);
+  body.addShape(phys);
+  body.addShape(new CANNON.Sphere(radius),new CANNON.Vec3(0,segment/2,0));
+  body.addShape(new CANNON.Sphere(radius),new CANNON.Vec3(0,-segment/2,0));
+ }else body.addShape(phys);
+ body.allowSleep=true;world.addBody(body);
  const item={mesh,body,originalMass:mass,frozen:false};objects.push(item);return item;
 }
-function joint(a,b,pivot){const c=new CANNON.PointToPointConstraint(a.body,b.body,new CANNON.Vec3(...pivot),new CANNON.Vec3(...pivot));world.addConstraint(c)}
+function joint(a,b,worldPoint){
+ const wp=new CANNON.Vec3(...worldPoint);
+ const pivotA=a.body.pointToLocalFrame(wp),pivotB=b.body.pointToLocalFrame(wp);
+ const c=new CANNON.PointToPointConstraint(a.body,b.body,pivotA,pivotB,5);
+ c.collideConnected=false;world.addConstraint(c);return c;
+}
 function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
- if(objects.length+7>MAX_OBJECTS)return [];
- const parts=[];const add=(y,w,h,d,c,m,shape='box')=>{const p=addPart([x,y,z],[w,h,d],c,m,shape);parts.push(p);return p};
- const pelvis=add(1.05,.42,.3,.25,0x246ca8,3),torso=add(1.55,.48,.65,.28,0x328dcc,4),head=add(2.12,.19,.19,.19,0xd7b59b,1,'sphere');
- const la=add(1.55,.18,.52,.18,0x246ca8,1),ra=add(1.55,.18,.52,.18,0x246ca8,1),ll=add(.55,.2,.62,.22,0x194f83,2),rl=add(.55,.2,.62,.22,0x194f83,2);
- joint(pelvis,torso,[0,1.3,0]);joint(torso,head,[0,1.9,0]);joint(torso,la,[-.3,1.55,0]);joint(torso,ra,[.3,1.55,0]);joint(pelvis,ll,[-.13,.85,0]);joint(pelvis,rl,[.13,.85,0]);
+ if(objects.length+13>MAX_OBJECTS)return [];
+ const parts=[];
+ const add=(px,y,pz,w,h,d,c,m,shape='capsule')=>{const p=addPart([x+px,y,z+pz],[w,h,d],c,m,shape);if(p)parts.push(p);return p};
+ const pelvis=add(0,1.12,0,.42,.3,.27,0x245d91,3,'box');
+ const torso=add(0,1.57,0,.48,.68,.3,0x328dcc,4,'capsule');
+ const neck=add(0,1.99,0,.15,.19,.15,0xc59f83,.45);
+ const head=add(0,2.22,0,.2,.2,.2,0xd7b59b,1,'sphere');
+ const leftUpperArm=add(-.36,1.61,0,.17,.43,.17,0x2879b7,1);
+ const rightUpperArm=add(.36,1.61,0,.17,.43,.17,0x2879b7,1);
+ const leftForearm=add(-.39,1.22,0,.15,.38,.15,0x246ca8,.8);
+ const rightForearm=add(.39,1.22,0,.15,.38,.15,0x246ca8,.8);
+ const leftThigh=add(-.13,.79,0,.21,.48,.22,0x194f83,1.8);
+ const rightThigh=add(.13,.79,0,.21,.48,.22,0x194f83,1.8);
+ const leftShin=add(-.13,.34,0,.18,.42,.19,0x163f6c,1.3);
+ const rightShin=add(.13,.34,0,.18,.42,.19,0x163f6c,1.3);
+ const leftFoot=add(-.13,.12,.1,.2,.16,.34,0x101d30,.6,'box');
+ const rightFoot=add(.13,.12,.1,.2,.16,.34,0x101d30,.6,'box');
+ const link=(a,b,px,py,pz)=>{if(a&&b)joint(a,b,[x+px,py,z+pz])};
+ link(pelvis,torso,0,1.39,0);
+ link(torso,neck,0,1.91,0);link(neck,head,0,2.12,0);
+ link(torso,leftUpperArm,-.32,1.76,0);link(torso,rightUpperArm,.32,1.76,0);
+ link(leftUpperArm,leftForearm,-.38,1.415,0);link(rightUpperArm,rightForearm,.38,1.415,0);
+ link(pelvis,leftThigh,-.13,.94,0);link(pelvis,rightThigh,.13,.94,0);
+ link(leftThigh,leftShin,-.13,.565,0);link(rightThigh,rightShin,.13,.565,0);
+ link(leftShin,leftFoot,-.13,.19,.04);link(rightShin,rightFoot,.13,.19,.04);
  return parts;
 }
 function prop(type){if(objects.length>=MAX_OBJECTS)return;const x=(Math.random()-.5)*3,z=(Math.random()-.5)*3;if(type==='ball')addPart([x,3,z],[.38,.38,.38],0xff8a35,2,'sphere');else addPart([x,3,z],[.8,.8,.8],0xc18a48,5)}
