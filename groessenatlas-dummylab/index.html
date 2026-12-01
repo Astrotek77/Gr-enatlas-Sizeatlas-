@@ -1,0 +1,1945 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Größenatlas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a measuring instrument. Stage with ruler left, catalog panel right (desktop) or below (phone). */
+:root{
+  --bg:#eef0f5; --surface:#ffffff; --ink:#141a2e; --muted:#596079; --line:#d9dde8;
+  --stage:#e6eaf3; --grid:#cdd4e3; --ruler:#46506e;
+  --accent:#2b54d4; --accent-ink:#ffffff; --accent-soft:#dfe6fb; --warn:#b4472a;
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#090d18; --surface:#111729; --ink:#e6e9f3; --muted:#959cb4; --line:#222a42;
+    --stage:#0d1324; --grid:#1d263f; --ruler:#a2abc6;
+    --accent:#88a4ff; --accent-ink:#0a0e1a; --accent-soft:#1c2650; --warn:#f08a68;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#090d18; --surface:#111729; --ink:#e6e9f3; --muted:#959cb4; --line:#222a42;
+  --stage:#0d1324; --grid:#1d263f; --ruler:#a2abc6;
+  --accent:#88a4ff; --accent-ink:#0a0e1a; --accent-soft:#1c2650; --warn:#f08a68;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.app{max-width:1320px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 48px;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.top h1{font-family:var(--f-display);font-weight:800;font-size:clamp(28px,4.4vw,44px);letter-spacing:-.025em;line-height:1;margin:0}
+
+.top p{margin:6px 0 0;color:var(--muted);max-width:60ch;text-wrap:balance}
+.scale-strip{font-family:var(--f-mono);font-size:11px;color:var(--muted);letter-spacing:.04em}
+
+.presets{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.presets button{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:7px 12px;font-size:13px;font-weight:500;white-space:nowrap}
+.presets button:hover{border-color:var(--accent)}
+.presets button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+.main{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:18px;align-items:start}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+
+.stage{position:relative;height:clamp(380px,62vh,700px);background:var(--stage);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stage canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.readout{position:absolute;top:7px;left:50%;transform:translateX(-50%);font-family:var(--f-mono);font-size:11px;color:var(--muted);pointer-events:none;white-space:nowrap}
+.zoom{position:absolute;right:56px;bottom:64px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:38px;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;padding:0}
+.zoom button:hover{border-color:var(--accent);color:var(--accent)}
+.zoom svg{width:18px;height:18px}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}
+.empty strong{font-family:var(--f-display);font-size:22px;font-weight:600}
+.empty p{margin:0;color:var(--muted);max-width:36ch}
+
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:8px 12px;font-weight:500;font-size:14px;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn:disabled:hover{border-color:var(--line)}
+.btn svg{width:15px;height:15px;flex:none}
+
+.journey{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.journey .track{flex:1;min-width:200px;display:flex;flex-direction:column;gap:2px}
+.journey input{width:100%;accent-color:var(--accent)}
+.journey .ends{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:10.5px;color:var(--muted)}
+
+.info{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.info .hint{color:var(--muted);margin:0;font-size:14px}
+.info-head{display:flex;gap:12px;align-items:center}
+.sw{width:14px;height:14px;border-radius:50%;flex:none}
+.info h3{margin:0;font-family:var(--f-display);font-size:20px;font-weight:600;line-height:1.15}
+.info .cat{margin:2px 0 0;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.dims{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0}
+.dims div{display:flex;flex-direction:column}
+.dims dt{font-size:12px;color:var(--muted)}
+.dims dd{margin:0;font-family:var(--f-mono);font-size:15px;font-variant-numeric:tabular-nums}
+.cmp{margin:0;font-size:14px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+
+.listhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.listhead h2{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:999px;font-size:13px;overflow:hidden;max-width:100%}
+.chip.sel{border-color:var(--accent);background:var(--accent-soft)}
+.chip button{border:0;background:none;padding:5px 4px 5px 10px;display:inline-flex;align-items:center;gap:6px;min-width:0}
+.chip button span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip .x{padding:5px 9px 5px 4px;color:var(--muted)}
+.chip .x:hover{color:var(--warn)}
+.chip .sw{width:9px;height:9px}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+@media (min-width:901px){.panel{position:sticky;top:16px;max-height:calc(100vh - 32px)}}
+.panel h2{margin:0;font-family:var(--f-display);font-size:19px;font-weight:600}
+.search{width:100%;padding:9px 12px;border-radius:7px;border:1px solid var(--line);background:var(--bg)}
+.cats{display:flex;flex-wrap:wrap;gap:5px}
+.cats button{border:1px solid var(--line);background:none;border-radius:5px;padding:4px 9px;font-size:12.5px}
+.cats button.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.results{list-style:none;margin:0;padding:0;overflow:auto;min-height:0;flex:1;border-top:1px solid var(--line)}
+@media (max-width:900px){.results{max-height:440px}}
+.results li button{width:100%;display:grid;grid-template-columns:12px minmax(0,1fr) auto 18px;gap:10px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 4px}
+.results li button:hover{background:var(--accent-soft)}
+.results .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.results .sz{font-family:var(--f-mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.results .ck{color:var(--accent);display:grid;place-items:center}
+.results .ck svg{width:16px;height:16px}
+.results button[aria-pressed="true"] .nm{color:var(--accent);font-weight:600}
+.results .none{padding:14px 4px;color:var(--muted)}
+
+details.custom{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+details.custom summary{cursor:pointer;font-weight:600;font-size:14px}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.form label{min-width:0}
+.form input,.form select{width:100%}
+.form label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.form .full{grid-column:1/-1}
+.form input,.form select{padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-size:14px;min-width:0}
+.form input[type=color]{padding:2px;height:36px}
+.form .err{grid-column:1/-1;color:var(--warn);font-size:13px;margin:0}
+
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--surface);border-radius:8px;padding:10px 14px;display:flex;gap:14px;align-items:center;font-size:14px;z-index:20;max-width:calc(100% - 32px)}
+.toast button{background:none;border:0;color:var(--accent-soft);font-weight:600;text-decoration:underline}
+.top h1 .acc{color:var(--accent)}
+.langsel{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:4px 8px 4px 10px;color:var(--muted)}
+.langsel svg{width:16px;height:16px}
+.langsel select{border:0;background:none;color:var(--ink);font-weight:500;padding:4px 2px}
+.finder{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.finder label{display:block;font-family:var(--f-display);font-weight:800;font-size:clamp(22px,3.4vw,30px);letter-spacing:-.02em;margin-bottom:10px;line-height:1.1}
+.fbox{position:relative;display:flex;gap:8px}
+.fbox input{flex:1;min-width:0;font-size:17px;padding:11px 14px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg)}
+.fbox input:focus{border-color:var(--accent);outline:none}
+.fbox .btn{font-size:16px;padding:10px 18px}
+.sugg{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:15;list-style:none;margin:0;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(10,15,30,.18);max-height:340px;overflow:auto}
+.sugg button{width:100%;display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border:0;background:none;padding:9px 10px;border-radius:7px}
+.sugg button:hover,.sugg button.hl{background:var(--accent-soft)}
+.sugg .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sugg .sz{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.sugg .ai{color:var(--accent);font-weight:600;grid-template-columns:16px minmax(0,1fr)}
+.sugg .ai svg{width:16px;height:16px}
+.fres{display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--line);padding-top:14px}
+.fmsg{margin:0;color:var(--muted)}
+.fmsg.load::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;border-radius:50%;border:2px solid var(--accent);border-right-color:transparent;vertical-align:-1px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.fmsg.load::before{animation:none}}
+.fhead{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.fhead .sw{width:16px;height:16px;margin-top:8px}
+.fhead h3{margin:0;font-family:var(--f-display);font-size:24px;font-weight:600;line-height:1.15}
+.fbig{margin:4px 0 0;font-family:var(--f-mono);font-size:clamp(24px,4vw,32px);color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.1}
+.fsub{margin:4px 0 0;color:var(--muted);font-size:13.5px}
+.fsub .tag{display:inline-block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--accent);color:var(--accent);border-radius:4px;padding:1px 6px;margin-right:6px}
+.fcols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:640px){.fcols{grid-template-columns:1fr}}
+.fcols h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:6px}
+.fcols h4 svg{width:14px;height:14px}
+.fcols ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.fcols li button{width:100%;display:grid;grid-template-columns:10px minmax(0,1fr) auto auto;gap:10px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:8px 4px}
+.fcols li button:hover{background:var(--accent-soft)}
+.fcols .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.fcols .sz{font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+.fcols .rt{font-family:var(--f-mono);font-size:12px;font-weight:500;color:var(--accent);min-width:4.5ch;text-align:right}
+.fcols .sw{width:9px;height:9px}
+.fcols .empty-l{padding:10px 4px;color:var(--muted);font-size:14px}
+.overview{position:absolute;top:26px;left:64px;z-index:2;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--accent);background:var(--surface);color:var(--accent);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.overview svg{width:14px;height:14px}
+.whint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ink);color:var(--surface);border-radius:8px;padding:10px 14px;font-size:14px;text-align:center;max-width:80%;pointer-events:none}
+.addbar{display:flex;flex-direction:column;gap:6px}
+.addbar label{font-weight:600;font-size:14px}
+.addbar .fbox input{font-size:16px;padding:9px 12px}
+.addbar .fbox .btn{font-size:15px;padding:8px 16px}
+@media (max-width:640px){
+ .stage{overflow:visible;margin-bottom:52px}
+ .stage canvas{border-radius:10px}
+ .zoom{right:0;bottom:-50px;flex-direction:row}
+ .overview{left:50px;top:24px;padding:4px 10px;font-size:12px}
+}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 14px;font-weight:600;font-size:15px;color:var(--muted);border-bottom:2.5px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.view{display:flex;flex-direction:column;gap:14px}
+.ladder{display:flex;flex-direction:column;gap:14px}
+.lhead{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.lhead h2{margin:0;font-family:var(--f-display);font-weight:800;font-size:clamp(24px,3.6vw,32px);letter-spacing:-.02em;line-height:1.1}
+.lhead p{margin:0;color:var(--muted);max-width:65ch}
+.lends{display:flex;gap:10px 28px;flex-wrap:wrap}
+.lends div{display:flex;flex-direction:column}
+.lends span{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.lends strong{font-family:var(--f-mono);font-weight:500;color:var(--accent)}
+.lsteps{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.lstep{display:grid;grid-template-columns:92px minmax(0,1fr);border-top:1px solid var(--line)}
+.lstep:first-child{border-top:0}
+.lexp{padding:10px 10px 10px 14px;font-family:var(--f-mono);font-size:12px;color:var(--ruler);border-right:1px solid var(--line);background:var(--stage);display:flex;flex-direction:column;gap:2px;font-variant-numeric:tabular-nums}
+.lexp b{font-weight:500;color:var(--ink);font-size:13px}
+.lstep.lgap .lexp{padding-block:3px}
+.lstep.lgap .lexp b{font-size:11px;color:var(--muted);font-weight:400}
+.lstep.lgap .lexp span{display:none}
+.litems{list-style:none;margin:0;padding:0;min-width:0}
+.litems button{width:100%;display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:4px 10px;align-items:center;text-align:left;border:0;background:none;padding:8px 12px;border-top:1px solid var(--line)}
+.litems li:first-child button{border-top:0}
+.litems button:hover{background:var(--accent-soft)}
+.litems .sw{width:9px;height:9px}
+.litems .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.litems .sz{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);text-align:right;max-width:10em;min-width:0}
+@media (max-width:420px){.lstep{grid-template-columns:74px minmax(0,1fr)}.lexp{padding-left:10px}.lexp span{display:none}.litems button{padding-inline:10px}}
+.litems .bar{grid-column:2/4;height:3px;border-radius:2px;background:var(--grid);position:relative;overflow:hidden}
+.litems .bar i{position:absolute;inset:0 auto 0 0;background:var(--accent);opacity:.55;border-radius:2px}
+.lnone{padding:3px 12px;font-size:11px;color:var(--muted)}
+:root{--pat:rgba(20,26,46,.06);--pat2:rgba(20,26,46,.22);--glow1:rgba(43,84,212,.14);--glow2:rgba(43,84,212,.07)}
+body{background-attachment:fixed}
+body[data-pat="stars"]{background-image:radial-gradient(ellipse 60% 45% at 85% 0%,var(--glow1),transparent 70%),radial-gradient(1.2px 1.2px at 23px 41px,var(--pat2) 50%,transparent 60%),radial-gradient(1px 1px at 137px 89px,var(--pat2) 50%,transparent 60%),radial-gradient(1.6px 1.6px at 211px 173px,var(--pat2) 50%,transparent 60%),radial-gradient(1px 1px at 71px 219px,var(--pat2) 50%,transparent 60%),radial-gradient(1.3px 1.3px at 251px 27px,var(--pat2) 50%,transparent 60%),radial-gradient(1px 1px at 173px 251px,var(--pat2) 50%,transparent 60%);background-size:100% 100%,270px 270px,270px 270px,270px 270px,270px 270px,270px 270px,270px 270px}
+body[data-pat="grid"]{background-image:linear-gradient(var(--pat) 1px,transparent 1px),linear-gradient(90deg,var(--pat) 1px,transparent 1px);background-size:32px 32px}
+body[data-pat="code"]{background-image:radial-gradient(ellipse 70% 40% at 50% 0%,var(--glow1),transparent 70%),repeating-linear-gradient(0deg,var(--pat) 0 1px,transparent 1px 4px),linear-gradient(90deg,var(--pat) 1px,transparent 1px);background-size:100% 100%,100% 4px,48px 100%}
+body[data-pat="dots"]{background-image:radial-gradient(var(--pat2) 1px,transparent 1.6px);background-size:22px 22px}
+body[data-pat="glow"]{background-image:radial-gradient(ellipse 70% 50% at 10% 0%,var(--glow1),transparent 70%),radial-gradient(ellipse 60% 50% at 95% 100%,var(--glow2),transparent 70%)}
+body[data-pat="stripes"]{background-image:repeating-linear-gradient(45deg,var(--pat) 0 14px,transparent 14px 28px)}
+.hdrbtns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hdrbtns .btn svg{width:17px;height:17px}
+.dback{position:fixed;inset:0;background:rgba(5,8,18,.35);z-index:29}
+.dpanel{position:fixed;z-index:30;right:16px;top:16px;width:min(380px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 50px rgba(5,8,18,.35);padding:16px;display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
+@media (max-width:640px){.dpanel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:82vh;border-radius:16px 16px 0 0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}}
+.slots{display:flex;gap:6px;flex-wrap:wrap}
+.slot{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;font-size:13.5px;font-weight:500}
+.slot i{width:18px;height:18px;border-radius:50%;border:1px solid var(--line);display:block}
+.slot.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.slots .btn svg{width:16px;height:16px}
+.dhint{margin:0;font-size:12.5px;color:var(--muted)}
+.pal{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
+.pal button{aspect-ratio:1;border:0;border-radius:4px;padding:0;min-width:0;position:relative}
+.pal button.sb::after,.pal button.sa::after{content:"";position:absolute;inset:-3px;border:2px solid var(--ink);border-radius:6px}
+.pal button.sa::after{border-style:dashed}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dhead h2{margin:0;font-family:var(--f-display);font-size:22px;font-weight:800}
+.dsec{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.dsec h3{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tgrid button{border:1.5px solid var(--line);border-radius:9px;padding:0;overflow:hidden;background:none;text-align:left;display:flex;flex-direction:column;min-width:0}
+.tgrid button.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.tgrid .sw2{height:30px;position:relative;display:block}
+.tgrid .sw2 i{position:absolute;right:7px;bottom:7px;width:12px;height:12px;border-radius:50%}
+.tgrid .tn{font-size:11.5px;padding:4px 7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dcheck{display:flex;gap:8px;align-items:center;font-size:14px}
+.dcheck input{width:18px;height:18px;accent-color:var(--accent)}
+.drow{display:flex;gap:10px;align-items:center}
+.drow input[type=color],.mixrow input[type=color]{width:52px;height:36px;padding:2px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+.drow code,.mixout code{font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+.dsl{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.dsl input{width:100%;accent-color:var(--accent)}
+.huebar{-webkit-appearance:none;appearance:none;height:14px;border-radius:7px;background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);outline-offset:3px}
+.huebar::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid #222;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.huebar::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #222}
+.mixrow{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.mixrow label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.mixrow .plus{font-size:18px;color:var(--muted);padding-bottom:7px}
+.mixout{display:flex;align-items:center;gap:8px;padding-bottom:2px}
+.mixout i{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);display:block}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+
+<div class="app">
+  <header class="top">
+    <div>
+      <h1><span id="b1">Größen</span><span class="acc" id="b2">atlas</span></h1>
+      <p data-t="sub"></p>
+    </div>
+    <div class="hdrbtns">
+    <button class="btn" id="dopen" type="button" aria-haspopup="dialog"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M10 2.5a7.5 7.5 0 1 0 0 15c1 0 1.6-.7 1.6-1.5 0-.5-.2-.8-.5-1.1-.3-.3-.5-.7-.5-1.1 0-.9.7-1.5 1.5-1.5h1.8c2 0 3.6-1.6 3.6-3.6C17.5 5.6 14.1 2.5 10 2.5z"/><circle cx="6.2" cy="9" r="1" fill="currentColor"/><circle cx="8.6" cy="5.9" r="1" fill="currentColor"/><circle cx="12.4" cy="6" r="1" fill="currentColor"/></svg><span data-t="design"></span></button>
+    <label class="langsel"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M2.5 10h15M10 2.5c2.2 2.3 3.2 4.8 3.2 7.5S12.2 15.2 10 17.5C7.8 15.2 6.8 12.7 6.8 10S7.8 4.8 10 2.5z"/></svg>
+      <select id="lang" aria-label="Sprache / Language / Gjuha / Idioma">
+        <option value="de">Deutsch</option><option value="en">English</option><option value="sq">Shqip</option><option value="es">Español</option>
+      </select>
+    </label>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-cmp" aria-controls="view-cmp" aria-selected="true" data-t="tabCmp"></button>
+    <button role="tab" id="tab-all" aria-controls="view-all" aria-selected="false" data-t="tabAll"></button>
+  </div>
+
+  <section class="ladder" id="view-all" role="tabpanel" hidden>
+    <div class="lhead">
+      <h2 data-t="tabAll"></h2>
+      <p id="lintro"></p>
+      <div class="lends"><div><span data-t="smallest"></span><strong id="lmin"></strong></div><div><span data-t="largest"></span><strong id="lmax"></strong></div></div>
+    </div>
+    <div class="cats" id="lcats"></div>
+    <ol class="lsteps" id="lsteps"></ol>
+  </section>
+
+  <div class="view" id="view-cmp" role="tabpanel">
+  <section class="finder" aria-labelledby="flabel">
+    <form id="ffind" autocomplete="off">
+      <label for="find" id="flabel" data-t="findTitle"></label>
+      <div class="fbox">
+        <input id="find" type="search" enterkeyhint="search" data-tp="findPh" aria-autocomplete="list" aria-controls="sugg">
+        <button class="btn primary" type="submit" data-t="findBtn"></button>
+        <ul id="sugg" class="sugg" role="listbox" hidden></ul>
+      </div>
+    </form>
+    <div id="fres" class="fres" hidden aria-live="polite"></div>
+  </section>
+
+  <nav class="presets" id="presets" aria-label="Presets"></nav>
+
+  <div class="main">
+    <section class="col">
+      <form class="addbar" id="addf" autocomplete="off">
+        <label for="addq" data-t="addLabel"></label>
+        <div class="fbox">
+          <input id="addq" type="search" enterkeyhint="search" data-tp="addPh" aria-autocomplete="list" aria-controls="addsugg">
+          <button class="btn primary" type="submit" data-t="findBtn"></button>
+          <ul id="addsugg" class="sugg" role="listbox" hidden></ul>
+        </div>
+        <p class="fmsg" id="addmsg" hidden aria-live="polite"></p>
+      </form>
+      <div class="stage" id="stage">
+        <canvas id="cv" tabindex="0"></canvas>
+        <div class="readout" id="readout"></div>
+        <button class="overview" id="overview" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg><span data-t="zfit"></span></button>
+        <div class="whint" id="whint" hidden data-t="whint"></div>
+        <div class="zoom">
+          <button id="zin" data-ta="zin"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg></button>
+          <button id="zout" data-ta="zout"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10h12"/></svg></button>
+          <button id="zfit" data-ta="zfit"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button>
+        </div>
+        <div class="empty" id="empty" hidden>
+          <strong data-t="emptyT"></strong>
+          <p data-t="emptyP"></p>
+          <button class="btn primary" id="addme" data-t="addMe"></button>
+        </div>
+      </div>
+
+      <div class="journey">
+        <button class="btn primary" id="play"></button>
+        <div class="track">
+          <input type="range" id="slider" min="-35.5" max="27.5" step="0.01" aria-label="Scale">
+          <div class="ends"><span data-t="planck"></span><span id="sval"></span><span data-t="universe"></span></div>
+        </div>
+      </div>
+
+      <div class="info" id="info"></div>
+
+      <div class="listhead">
+        <h2 id="count"></h2>
+        <div class="acts">
+          <button class="btn" id="sortbtn"></button>
+          <button class="btn" id="clear" data-t="clear"></button>
+        </div>
+      </div>
+      <div class="chips" id="chips"></div>
+    </section>
+
+    <aside class="panel">
+      <h2 data-t="addTitle"></h2>
+      <input class="search" id="q" type="search" data-tp="searchPh" autocomplete="off">
+      <div class="cats" id="cats"></div>
+      <ul class="results" id="results"></ul>
+      <details class="custom" id="customBox">
+        <summary data-t="custom"></summary>
+        <form class="form" id="cform">
+          <label class="full"><span data-t="fName"></span><input id="cname" maxlength="40"></label>
+          <label><span data-t="fSize"></span><input id="cval" type="number" inputmode="decimal" step="any" min="0" value="175"></label>
+          <label><span data-t="fUnit"></span><select id="cunit">
+            <option value="0.001">mm</option><option value="0.01" selected>cm</option><option value="1">m</option><option value="1000">km</option>
+            <option value="0.3048" data-t="uFt"></option><option value="0.0254" data-t="uIn"></option>
+            <option value="149597870700" data-t="uAu"></option><option value="9460730472580800" data-t="uLy"></option>
+          </select></label>
+          <label><span data-t="fShape"></span><select id="cshape"><option value="person" data-t="shPerson"></option><option value="sphere" data-t="shSphere"></option><option value="box" data-t="shBox"></option><option value="tree" data-t="shTree"></option></select></label>
+          <label><span data-t="fColor"></span><input id="ccol" type="color" value="#2f8f6a"></label>
+          <p class="err" id="cerr" hidden></p>
+          <button class="btn primary full" type="submit" data-t="fSubmit"></button>
+        </form>
+      </details>
+    </aside>
+  </div>
+</div>
+  </div>
+<div class="dback" id="dback" hidden></div>
+<section class="dpanel" id="dpanel" role="dialog" aria-modal="false" aria-labelledby="dtitle" hidden>
+  <div class="dhead"><h2 id="dtitle" data-t="design"></h2><button class="btn" id="dclose" type="button" data-t="dClose"></button></div>
+  <div class="dsec"><h3 data-t="dTheme"></h3><div class="tgrid" id="tgrid"></div>
+    <label class="dcheck"><input type="checkbox" id="dauto"><span data-t="dAuto"></span></label></div>
+  <div class="dsec"><h3 data-t="dGrid"></h3>
+    <div class="slots"><button type="button" class="slot on" id="slotbg"><i></i><span data-t="dBg"></span></button><button type="button" class="slot" id="slotacc"><i></i><span data-t="dAccent"></span></button>
+      <button type="button" class="btn" id="dice"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="14" height="14" rx="3"/><circle cx="7" cy="7" r="1.1" fill="currentColor"/><circle cx="13" cy="13" r="1.1" fill="currentColor"/><circle cx="10" cy="10" r="1.1" fill="currentColor"/></svg><span data-t="dDice"></span></button></div>
+    <p class="dhint" data-t="dGridHint"></p>
+    <div class="pal" id="pal"></div></div>
+  <div class="dsec"><h3 data-t="dBg"></h3>
+    <div class="drow"><input type="color" id="cbg" aria-label="bg"><code id="cbgx"></code></div>
+    <label class="dsl"><span data-t="dHue"></span><input type="range" id="bgh" min="0" max="360" class="huebar"></label>
+    <label class="dsl"><span data-t="dLight"></span><input type="range" id="bgl" min="2" max="98" class="huebar"></label></div>
+  <div class="dsec"><h3 data-t="dAccent"></h3>
+    <div class="drow"><input type="color" id="cacc" aria-label="accent"><code id="caccx"></code></div>
+    <label class="dsl"><span data-t="dHue"></span><input type="range" id="ach" min="0" max="360" class="huebar"></label>
+    <label class="dsl"><span data-t="dSat"></span><input type="range" id="acs" min="0" max="100" class="huebar"></label></div>
+  <div class="dsec"><h3 data-t="dPat"></h3><div class="cats" id="pgrid"></div></div>
+  <div class="dsec"><h3 data-t="dMotion"></h3><label class="dcheck"><input type="checkbox" id="danim"><span data-t="dAnim"></span></label></div>
+  <div class="dsec"><h3 data-t="dMix"></h3>
+    <div class="mixrow"><label><span data-t="dMixA"></span><input type="color" id="mixa" value="#ff3b6b"></label><span class="plus">+</span><label><span data-t="dMixB"></span><input type="color" id="mixb" value="#2bb7ff"></label><span class="plus">=</span><div class="mixout" id="mixout"><i></i><code></code></div></div>
+    <label class="dsl"><span data-t="dMixRatio"></span><input type="range" id="mixr" min="0" max="100" value="50" class="huebar"></label>
+    <div class="acts"><button class="btn" id="mixbg" type="button" data-t="dUseBg"></button><button class="btn" id="mixacc" type="button" data-t="dUseAcc"></button></div></div>
+  <div class="dsec"><button class="btn" id="dreset" type="button" data-t="dReset"></button></div>
+</section>
+<div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="toastUndo" data-t="undo"></button></div>
+
+<script>
+(()=>{
+const KM=1e3, AU=1.495978707e11, LY=9.4607304725808e15, SD=1.3927e9;
+const CATS=[['alle','Alle'],['mensch','Menschen'],['alltag','Alltag'],['tier','Tiere'],['urzeit','Urzeit'],['pflanze','Pflanzen'],['bau','Bauwerke'],['fahr','Fahrzeuge'],['tech','Technik'],['mikro','Mikrowelt'],['erde','Erde'],['sonne','Sonnensystem'],['stern','Sterne'],['kosmos','Universum']];
+const CATN=Object.fromEntries(CATS);
+const DB=[], DBM={};
+function A(cat,id,name,h,w,shape,color,o){const it={cat,id,name,h,w:(w==null?h:w),shape,color,o:o||{}};DB.push(it);DBM[id]=it;}
+
+/* Menschen */
+A('mensch','baby','Baby (neugeboren)',.5,.15,'person','#c9a227');
+A('mensch','dangi','Kleinster Mensch (C. B. Dangi)',.546,.16,'person','#2f9e8f');
+A('mensch','kind','Kind (6 Jahre)',1.16,.33,'person','#e08a1e');
+A('mensch','frau','Frau (Durchschnitt)',1.65,.46,'person','#d0457a');
+A('mensch','mann','Mann (Durchschnitt)',1.78,.5,'person','#3b6fd8');
+A('mensch','nba','Basketballprofi',2.06,.58,'person','#c4502b');
+A('mensch','wadlow','Größter Mensch (R. Wadlow)',2.72,.76,'person','#6b4fc7');
+/* Tiere */
+A('tier','baertierchen','Bärtierchen',.00015,.0005,'rod','#b58f6a');
+A('tier','floh','Floh',.0015,.0025,'insect','#8a5a32');
+A('tier','ameise','Ameise',.0015,.005,'insect','#6a4430');
+A('tier','marienkaefer','Marienkäfer',.004,.007,'insect','#d23a2a');
+A('tier','biene','Honigbiene',.006,.013,'insect','#d9a21b');
+A('tier','kolibri','Bienenelfe (kleinster Vogel)',.03,.055,'bird','#3aa37a');
+A('tier','maus','Hausmaus',.04,.08,'quad','#8d8a86');
+A('tier','goldfisch','Goldfisch',.04,.1,'fish','#ee7a1e');
+A('tier','hamster','Hamster',.06,.13,'quad','#c48a4a');
+A('tier','chihuahua','Chihuahua',.2,.3,'quad','#c99b62');
+A('tier','katze','Hauskatze',.25,.46,'quad','#d07a2c');
+A('tier','labrador','Labrador',.57,.9,'quad','#c9a24a');
+A('tier','pinguin','Kaiserpinguin',1.15,.45,'bird','#4a5163');
+A('tier','kuh','Kuh',1.45,2.5,'quad','#7b5a44');
+A('tier','eisbaer','Eisbär',1.5,2.6,'quad','#b8c4cc');
+A('tier','hai','Weißer Hai',1.6,6,'fish','#6f7f92');
+A('tier','pferd','Pferd',1.65,2.4,'quad','#8b5a2b');
+A('tier','gorilla','Gorilla (aufrecht)',1.7,.6,'person','#5a4e44');
+A('tier','nashorn','Breitmaulnashorn',1.8,3.9,'quad','#8a8a8a');
+A('tier','strauss','Strauß',2.7,1.8,'bird','#6b584a');
+A('tier','elefant','Afrikanischer Elefant',3.3,6,'quad','#7d7f86',{trunk:1});
+A('tier','pottwal','Pottwal',4,18,'fish','#566170');
+A('tier','blauwal','Blauwal',4.5,30,'fish','#3f6fa0');
+A('tier','giraffe','Giraffe',5.5,4,'quad','#d49a3a',{neck:1});
+A('tier','kaninchen','Kaninchen',.2,.4,'quad','#a88a6a');
+A('tier','huhn','Huhn',.4,.4,'bird','#c8a070');
+A('tier','fuchs','Rotfuchs',.4,.7,'quad','#d0662a');
+A('tier','adler','Steinadler',.75,.5,'bird','#7a5532');
+A('tier','schildkroete','Galápagos-Riesenschildkröte',.8,1.5,'quad','#6f6f4e');
+A('tier','wolf','Wolf',.8,1.3,'quad','#7a7a80');
+A('tier','delfin','Großer Tümmler (Delfin)',.8,2.8,'fish','#6a8aa8');
+A('tier','krokodil','Leistenkrokodil',.6,5.2,'quad','#4f6e3c');
+A('tier','tiger','Tiger',1.05,2.9,'quad','#e0802a');
+A('tier','loewe','Löwe',1.2,2.5,'quad','#c89a4a');
+A('tier','orca','Orca (Schwertwal)',1.8,8,'fish','#45505f');
+A('tier','kamel','Dromedar',2.1,3,'quad','#c8a060');
+A('tier','baer','Braunbär (aufrecht)',2.5,.9,'person','#6a4a32');
+/* Urzeit */
+A('urzeit','raptor','Velociraptor',.5,2,'dino','#9a6a3a');
+A('urzeit','megalodon','Megalodon',3,18,'fish','#5d6b7a');
+A('urzeit','mammut','Wollhaarmammut',3.4,5.3,'quad','#7a5233',{trunk:1});
+A('urzeit','trex','Tyrannosaurus rex',3.7,12.3,'dino','#5f7a3a');
+A('urzeit','quetzal','Quetzalcoatlus (Flugsaurier)',5,10,'bird','#a0705a');
+A('urzeit','argentino','Argentinosaurus',10,35,'quad','#8a7a52',{neck:1});
+A('urzeit','brachio','Brachiosaurus',12,22,'quad','#6b8a5a',{neck:1});
+/* Pflanzen */
+A('pflanze','sonnenblume','Sonnenblume',3,.5,'tree','#e0b21a',{flower:1});
+A('pflanze','apfelbaum','Apfelbaum',6,5,'tree','#4f9a46');
+A('pflanze','saguaro','Saguaro-Kaktus',12,3,'cactus','#4f8a52');
+A('pflanze','eiche','Stieleiche',35,25,'tree','#3f8a3c');
+A('pflanze','hyperion','Hyperion (höchster Baum)',116.1,9,'tree','#2f6e3a',{conifer:1});
+A('pflanze','sherman','General Sherman (größter Baum nach Volumen)',83.8,11,'tree','#3a6a32',{conifer:1});
+/* Bauwerke */
+A('bau','haus','Einfamilienhaus',9,11,'house','#c0623c');
+A('bau','kolosseum','Kolosseum',48,189,'building','#c9a87a');
+A('bau','riesenrad','Wiener Riesenrad',64.75,61,'wheel','#c0383a');
+A('bau','freiheit','Freiheitsstatue (mit Sockel)',93,26,'person','#5aa190');
+A('bau','bigben','Big Ben (Elizabeth Tower)',96,15,'tower','#b08850',{kind:'church'});
+A('bau','stephansdom','Stephansdom',136.4,70,'tower','#8a8270',{kind:'church'});
+A('bau','pyramide','Cheops-Pyramide',138.5,230,'pyramid','#d4b06a');
+A('bau','koelnerdom','Kölner Dom',157,86,'tower','#6e6a66',{kind:'church'});
+A('bau','dctower','DC Tower 1 (Wien)',250,40,'building','#4a6a8a');
+A('bau','donauturm','Donauturm',252,31,'tower','#9aa4b0',{kind:'tv'});
+A('bau','eiffel','Eiffelturm',330,125,'tower','#8a5a3a',{kind:'eiffel'});
+A('bau','empire','Empire State Building',443,57,'building','#8a8f9a',{spire:1});
+A('bau','cntower','CN Tower',553,60,'tower','#9aa0aa',{kind:'tv'});
+A('bau','shanghai','Shanghai Tower',632,70,'building','#6a8aa8');
+A('bau','skytree','Tokyo Skytree',634,68,'tower','#a8b6c6',{kind:'tv'});
+A('bau','burj','Burj Khalifa',828,70,'tower','#8ea6c0',{kind:'spire'});
+A('bau','petronas','Petronas Towers',452,88,'building','#a8b0bc',{spire:1});
+A('bau','oneworld','One World Trade Center',541,62,'building','#7a98b8',{spire:1});
+A('bau','merdeka','Merdeka 118',678.9,80,'tower','#8aa0b8',{kind:'spire'});
+/* Fahrzeuge */
+A('fahr','spielzeugauto','Spielzeugauto (ca.)',.025,.075,'car','#e04a3a');
+A('fahr','skateboard','Skateboard',.1,.8,'car','#a0683a',{kind:'skate'});
+A('fahr','gokart','Go-Kart',.5,1.8,'car','#e0a020');
+A('fahr','tretroller','Tretroller',.95,.9,'bike','#3a9ad0');
+A('fahr','fahrrad','Fahrrad',1.05,1.75,'bike','#2f7fd0');
+A('fahr','escooter','E-Scooter',1.2,1.1,'bike','#5a6270');
+A('fahr','motorroller','Motorroller',1.15,1.8,'bike','#c8202a');
+A('fahr','motorrad','Motorrad',1.15,2.1,'bike','#5a6070');
+A('fahr','traktor','Traktor (ca.)',3,4.5,'car','#3a8a3a',{kind:'truck'});
+A('fahr','feuerwehr','Feuerwehrauto (ca.)',3.3,10,'car','#d0302a',{kind:'truck'});
+A('fahr','belaz','Größter Muldenkipper (BelAZ 75710)',8.26,20.6,'car','#e0b030',{kind:'truck'});
+A('fahr','an225','Antonov An-225',18.1,84,'plane','#b8c4d0');
+A('fahr','falcon9','Falcon-9-Rakete',70,3.7,'rocket','#e8e8ec');
+A('fahr','sls','SLS-Mondrakete',98,8.4,'rocket','#e08a3a');
+A('fahr','hindenburg','Luftschiff Hindenburg',41.2,245,'zeppelin','#b0b6c0');
+A('fahr','kreuzfahrt','Kreuzfahrtschiff (größtes, ca.)',70,365,'ship','#dfe3ea');
+A('fahr','smart','Kleinstwagen (2 Sitze)',1.55,2.7,'car','#3a9a6a');
+A('fahr','mondauto','Mondauto (Apollo LRV)',1.1,3.1,'car','#c8ccd4');
+A('fahr','marsrover','Mars-Rover Perseverance',2.2,3,'car','#d0c4ae');
+A('fahr','pickup','Pick-up-Truck',1.95,5.9,'car','#5a6a8a');
+A('fahr','monstertruck','Monstertruck',3.7,5.2,'car','#7a3ad0');
+A('fahr','segelboot','Segelboot (Jolle, ca.)',6,4.5,'sailboat','#2a5a9a');
+A('fahr','wohnmobil','Wohnmobil (ca.)',3.2,7.5,'car','#d8d4cc',{kind:'bus'});
+A('fahr','cessna','Kleinflugzeug (Cessna 172)',2.7,8.3,'plane','#d0d6de');
+A('fahr','stretch','Stretch-Limousine (ca.)',1.5,8.5,'car','#4a4e58');
+A('fahr','panzer','Kampfpanzer (ca.)',3,10,'tank','#6a7040');
+A('fahr','kampfjet','Kampfjet (F-16)',4.9,15,'plane','#8a96a4');
+A('fahr','ballon','Heißluftballon (ca.)',25,17,'balloon','#e0503a');
+A('fahr','strassenbahn','Straßenbahn (ca.)',3.4,34,'car','#c8202a',{kind:'bus'});
+A('fahr','shuttle','Space Shuttle (Raumfähre)',17.2,37.2,'plane','#e2e4ea');
+A('fahr','concorde','Concorde',12.2,61.7,'plane','#dfe3ea');
+A('fahr','jacht','Superjacht (ca.)',20,90,'ship','#dfe3ea');
+A('fahr','oeltanker','Längstes Schiff (Seawise Giant, ca.)',30,458,'ship','#7a3a3a',{kind:'carrier'});
+A('alltag','euro','1-Euro-Münze',.02325,null,'sphere','#c8b060');
+A('alltag','golfball','Golfball',.04267,null,'sphere','#d6dbe3');
+A('alltag','tennisball','Tennisball',.067,null,'sphere','#c8e040');
+A('alltag','apfel','Apfel (ca.)',.08,null,'sphere','#d04a3a');
+A('alltag','bleistift','Bleistift',.007,.19,'box','#e0b030');
+A('alltag','fussball','Fußball',.22,null,'sphere','#d4d8e0');
+A('alltag','basketball','Basketball',.24,null,'sphere','#e0702a');
+A('alltag','a4','DIN-A4-Blatt',.297,.21,'box','#d6dbe3');
+A('alltag','sofa','Sofa (ca.)',.85,2.2,'box','#6a7a9a');
+A('alltag','tuer','Zimmertür',2,.86,'box','#a07850');
+A('alltag','fussballtor','Fußballtor',2.44,7.32,'goal','#9aa3b0');
+A('alltag','basketballkorb','Basketballkorb (Höhe)',3.05,0,'line','#e0702a');
+A('fahr','auto','Kleinwagen',1.48,4.1,'car','#d04a3a');
+A('fahr','suv','SUV',1.8,4.8,'car','#5a6878');
+A('fahr','bus','Linienbus',3.1,12,'car','#e0a020',{kind:'bus'});
+A('fahr','lkw','Sattelzug (LKW)',4,16.5,'car','#3a7a5a',{kind:'truck'});
+A('fahr','iss','Internationale Raumstation',20,109,'iss','#c8a050');
+A('fahr','b747','Boeing 747',19.4,70.6,'plane','#b8c0cc');
+A('fahr','a380','Airbus A380',24.1,72.7,'plane','#c8d0da');
+A('fahr','titanic','Titanic',53,269,'ship','#55596a');
+A('fahr','nimitz','Flugzeugträger (Nimitz-Klasse)',76,333,'ship','#7a828c',{kind:'carrier'});
+A('fahr','saturnv','Saturn-V-Rakete',110.6,10.1,'rocket','#d8d8d8');
+A('fahr','starship','Starship (gestapelt)',121,9,'rocket','#aab1bc');
+A('fahr','formel1','Formel-1-Auto',.95,5.6,'car','#c8202a');
+A('fahr','hubschrauber','Hubschrauber (ca.)',4,15,'heli','#3a6a9a');
+A('fahr','uboot','U-Boot (Ohio-Klasse)',12.8,170,'fish','#4a525c');
+A('fahr','ice','ICE-Zug (ca.)',3.9,200,'car','#d8dce4',{kind:'bus'});
+A('fahr','containerschiff','Größtes Containerschiff (ca.)',60,400,'ship','#3a5a8a',{kind:'carrier'});
+/* Technik */
+A('tech','sigitter','Abstand zweier Siliziumatome',2.35e-10,null,'pair','#8a94a8');
+A('tech','graphen','Graphen (Dicke einer Atomlage)',3.35e-10,4e-10,'hex','#5a6070');
+A('tech','nanoroehre','Kohlenstoff-Nanoröhre (Durchmesser)',1e-9,null,'ring','#4a5060');
+A('tech','oxid','Isolierschicht im Transistor (ca.)',1.5e-9,2e-9,'layer','#d07a4a');
+A('tech','euv','EUV-Licht für Chipbelichtung (Wellenlänge)',13.5e-9,null,'wave','#9a6ad0');
+A('tech','metall','Leiterbahn-Abstand im 3-nm-Chip',23e-9,null,'fins','#c8903a');
+A('tech','gate3','Transistor-Abstand im 3-nm-Chip',48e-9,null,'fins','#4a90c8');
+A('tech','bluray','Blu-ray-Spurabstand',3.2e-7,null,'fins','#3a7ad0');
+A('tech','dvd','DVD-Spurabstand',7.4e-7,null,'fins','#9a9ab8');
+A('tech','kamerapixel','Kamerapixel im Handy (ca.)',1e-6,null,'pixel','#4878f0');
+A('tech','cd','CD-Spurabstand',1.6e-6,null,'fins','#b0b6c2');
+A('tech','intel4004','Strukturgröße Intel 4004 (1971)',1e-5,null,'fins','#c08a40');
+A('tech','displaypixel','Displaypixel im Handy (ca. 460 ppi)',5.5e-5,null,'pixel','#4878f0');
+A('tech','usbc','USB-C-Stecker',2.6e-3,8.4e-3,'card','#b8bec8');
+A('tech','nanosim','Nano-SIM-Karte',8.8e-3,12.3e-3,'card','#d4d8e0');
+A('tech','handychip','Smartphone-Chip (Die, ca.)',1e-2,null,'chip','#6a7690');
+A('tech','microsd','microSD-Karte',1.5e-2,1.1e-2,'card','#4a5260');
+A('tech','gpudie','Großer Grafikchip (Die, ca. 800 mm²)',2.8e-2,null,'chip','#5a6a86');
+A('tech','cpu','PC-Prozessor mit Gehäuse (ca.)',4e-2,null,'chip','#8a929e',{pins:1});
+A('tech','wlan5','WLAN 5 GHz (Wellenlänge)',.06,null,'wave','#2c86c8');
+A('tech','wlan24','WLAN 2,4 GHz (Wellenlänge)',.125,null,'wave','#2c9ab0');
+A('tech','smartphone','Smartphone (ca. 6,1 Zoll)',.147,.072,'phone','#3a4150');
+A('tech','wafer','Silizium-Wafer',.3,null,'wafer','#7a88a8');
+A('tech','pc','PC-Gehäuse (Midi-Tower)',.45,.21,'pctower','#3e4450');
+A('tech','monitor','Monitor 27 Zoll (mit Fuß)',.52,.61,'monitor','#343a46');
+A('tech','emikroskop','Auflösung Elektronenmikroskop (ca.)',5e-11,null,'fins','#5a7a9a');
+A('tech','gitterkonst','Siliziumkristall (Gitterkonstante)',5.43e-10,6e-10,'hex','#7a8494');
+A('tech','rekordtransistor','Kleinster Transistor (1-nm-Gate, Labor)',1e-9,null,'fins','#c0503a');
+A('tech','lesekopf','Flughöhe eines Festplatten-Lesekopfs (ca.)',2e-9,null,'fins','#a07850');
+A('tech','afmspitze','Spitze eines Rasterkraftmikroskops (ca.)',1e-8,null,'pyramid','#8a8f99');
+A('tech','gate7','Transistor-Abstand im 7-nm-Chip',5.7e-8,null,'fins','#4a7ac8');
+A('tech','gate14','Transistor-Abstand im 14-nm-Chip',7e-8,null,'fins','#5a6ab8');
+A('tech','lichtmikroskop','Auflösung Lichtmikroskop (ca.)',2e-7,null,'fins','#6a9a7a');
+A('tech','bluraylaser','Blu-ray-Laser (Wellenlänge)',4.05e-7,null,'wave','#5a5ae0');
+A('tech','dvdlaser','DVD-Laser (Wellenlänge)',6.5e-7,null,'wave','#e04a3a');
+A('tech','cdlaser','CD-Laser (Wellenlänge)',7.8e-7,null,'wave','#b03838');
+A('tech','pentium','Strukturgröße Intel Pentium (1993)',8e-7,null,'fins','#c09040');
+A('tech','infrarot','Infrarot-Fernbedienung (Wellenlänge)',9.4e-7,null,'wave','#9a4a6a');
+A('tech','i8086','Strukturgröße Intel 8086 (1978)',3e-6,null,'fins','#b07a30');
+A('tech','glasfaserkern','Glasfaser-Kern (Singlemode)',9e-6,null,'ring','#3ab0d0');
+A('tech','glasfaser','Glasfaser mit Mantel',1.25e-4,null,'ring','#6ab8d8');
+A('tech','smd01005','SMD-Widerstand 01005',2e-4,4e-4,'box','#6a6e78');
+A('tech','smd0201','SMD-Widerstand 0201',3e-4,6e-4,'box','#6a6e78');
+A('tech','mote','Kleinster Computer (Michigan Micro Mote, ca.)',3e-4,null,'chip','#6a7a90');
+A('tech','led','LED (5 mm)',8.6e-3,5e-3,'box','#e04848');
+A('tech','mmwave','5G mmWave 28 GHz (Wellenlänge)',1.07e-2,null,'wave','#c06ad0');
+A('tech','simkarte','SIM-Karte (Standardgröße)',1.5e-2,2.5e-2,'card','#d4d8e0');
+A('tech','usbstick','USB-Stick (ca.)',1.8e-2,5.5e-2,'card','#c04a3a');
+A('tech','knopfzelle','Knopfzelle CR2032',2e-2,null,'sphere','#b8bec8');
+A('tech','m2ssd','SSD M.2 (2280)',2.2e-2,8e-2,'chip','#3a7a4a');
+A('tech','ramriegel','RAM-Riegel (DDR5)',3.125e-2,.13335,'chip','#2f7a42');
+A('tech','sdkarte','SD-Karte',3.2e-2,2.4e-2,'card','#3a5a8a');
+A('tech','smartwatch','Smartwatch (ca.)',4.5e-2,3.8e-2,'phone','#3a4150');
+A('tech','aabatterie','AA-Batterie',5.05e-2,1.45e-2,'box','#c8a030');
+A('tech','arduino','Arduino Uno',5.34e-2,6.86e-2,'chip','#2a7ab0');
+A('tech','kreditkarte','Kreditkarte',5.398e-2,8.56e-2,'card','#3a5ab0');
+A('tech','raspi','Raspberry Pi',5.6e-2,8.5e-2,'chip','#2a8a4a');
+A('tech','ssd25','SSD 2,5 Zoll',6.985e-2,.1,'box','#5a6070');
+A('tech','hdd35','Festplatte 3,5 Zoll',.1016,.147,'box','#8a9098');
+A('tech','mikrowelle','Mikrowellenherd (Wellenlänge 2,45 GHz)',.122,null,'wave','#d08a3a');
+A('tech','grafikkarte','Grafikkarte (groß, ca.)',.137,.304,'box','#4a505c');
+A('tech','wafer200','Silizium-Wafer 200 mm',.2,null,'wafer','#8a96b0');
+A('tech','cerebras','Größter Chip der Welt (Cerebras WSE-3)',.215,null,'chip','#7a6ab0');
+A('tech','laptop','Laptop 15 Zoll (aufgeklappt, ca.)',.24,.36,'monitor','#5a6070');
+A('tech','mainboard','Mainboard (ATX)',.244,.305,'chip','#2a6a5a');
+A('tech','tablet','Tablet (11 Zoll, ca.)',.25,.18,'phone','#3a4150');
+A('tech','tv65','Fernseher 65 Zoll (ca.)',.9,1.45,'monitor','#3a404c');
+A('tech','serverschrank','Serverschrank (42 HE, ca.)',2,.6,'pctower','#3e4450');
+A('tech','ukw','UKW-Radio 100 MHz (Wellenlänge)',3,null,'wave','#2c9ab0');
+A('tech','hubble','Hubble-Weltraumteleskop',4.2,13.2,'box','#b8bec8');
+A('tech','jwst','James-Webb-Spiegel',6.5,null,'wafer','#d4a83a');
+A('tech','funkmast','Mobilfunkmast (ca.)',30,4,'tower','#9aa0aa',{kind:'tv'});
+A('tech','mittelwelle','Mittelwelle 1 MHz (Wellenlänge)',300,null,'wave','#4a7ab0');
+A('tech','dcf77','Funkuhr-Sender DCF77 (Wellenlänge)',3870,null,'wave','#6a5ad0');
+A('tech','lhc','Teilchenbeschleuniger LHC (Durchmesser)',8.5e3,null,'ring','#3a7ad0');
+A('tech','ligo','LIGO-Messgenauigkeit (Gravitationswellen)',1e-19,null,'fins','#7a6ad0');
+A('tech','gammawelle','Gammastrahlung (Wellenlänge, typisch)',1e-12,null,'wave','#c040a0');
+A('tech','elektronwelle','Elektronenwelle im Elektronenmikroskop (200 kV)',2.5e-12,null,'wave','#5a8ac0');
+A('tech','waschmaschine','Waschmaschine',.85,.6,'box','#c4c8d0');
+A('tech','solarpanel','Solarmodul',1.7,1,'chip','#2f4f8f');
+A('tech','kuehlschrank','Kühlschrank (ca.)',1.85,.6,'box','#b8bec8');
+A('tech','windrad','Windkraftanlage (modern, ca.)',240,160,'windmill','#c8ced6');
+A('tech','arecibo','Arecibo-Radioteleskop',305,null,'ring','#9aa0aa');
+A('tech','fast','FAST-Radioteleskop (größte Schüssel)',500,null,'ring','#b0b8c4');
+A('tech','starlinkbahn','Starlink-Umlaufbahn (ca.)',5.5e5,0,'line','#5a8ad0');
+A('tech','eht','Event Horizon Telescope (so groß wie die Erde)',12742e3,null,'ring','#e08a2a');
+A('tech','gpsbahn','GPS-Umlaufbahn',2.02e7,0,'line','#3aa070');
+A('tech','gate5','Transistor-Abstand im 5-nm-Chip',5.1e-8,null,'fins','#4a8ad8');
+A('tech','duvlaser','DUV-Laser für Chips (Wellenlänge 193 nm)',1.93e-7,null,'wave','#8a4ae0');
+A('tech','usba','USB-A-Stecker',4.5e-3,1.2e-2,'card','#b8bec8');
+A('tech','computermaus','Computermaus (ca.)',.04,.12,'box','#5a6070');
+A('tech','saugroboter','Saugroboter (ca.)',.09,.35,'box','#5a5f6a');
+A('tech','drohne','Kameradrohne (ca.)',.1,.35,'drone','#4a5060');
+A('tech','elt','Extremely Large Telescope (Spiegel)',39,null,'wafer','#c8b060');
+A('tech','strommast','Hochspannungsmast (ca.)',60,20,'tower','#8a9098',{kind:'eiffel'});
+A('tech','effelsberg','Radioteleskop Effelsberg',100,null,'ring','#a8b0bc');
+A('tech','kuehlturm','Kühlturm (Kraftwerk, ca.)',150,120,'cooling','#a8b0b8');
+
+/* Mikrowelt */
+A('mikro','quark','Quark (Obergrenze)',1e-19,null,'sphere','#ff7ab0');
+A('mikro','helium','Heliumatom',6.2e-11,null,'atom','#b07ae0');
+A('mikro','roentgen','Röntgenstrahlung (Wellenlänge, typisch)',1e-10,null,'wave','#3ab0a0');
+A('mikro','glukose','Traubenzucker-Molekül',1e-9,null,'molecule','#e0a030');
+A('mikro','haemoglobin','Hämoglobin (Eiweiß)',5.5e-9,null,'cloud','#c0403a');
+A('mikro','membran','Zellmembran (Dicke)',7.5e-9,1e-8,'membrane','#d0a060');
+A('mikro','antikoerper','Antikörper',1e-8,null,'yshape','#5a90d0');
+A('mikro','ribosom','Ribosom',2.5e-8,null,'cloud','#8a6ad0');
+A('mikro','gruenlicht','Grünes Licht (Wellenlänge)',5.3e-7,null,'wave','#3ab84a');
+A('mikro','planck','Planck-Länge',1.616e-35,null,'sphere','#b48cff');
+A('mikro','proton','Proton',1.68e-15,null,'sphere','#e05a4a');
+A('mikro','goldkern','Atomkern von Gold',1.4e-14,null,'sphere','#e0b040');
+A('mikro','hatom','Wasserstoffatom',1.06e-10,null,'atom','#4a90e0');
+A('mikro','catom','Kohlenstoffatom',1.4e-10,null,'atom','#7a7a8a');
+A('mikro','wasser','Wassermolekül',2.75e-10,3e-10,'molecule','#d04a3a');
+A('mikro','dna','DNA-Doppelhelix (eine Windung)',3.4e-9,2e-9,'dna','#8a5ad0');
+A('mikro','corona','Coronavirus',1.1e-7,null,'virus','#d06a5a');
+A('mikro','ecoli','E.-coli-Bakterium',1e-6,2e-6,'rod','#7aa04a');
+A('mikro','blutk','Rotes Blutkörperchen',7.5e-6,null,'sphere','#c8343a',{disc:1});
+A('mikro','pollen','Pollenkorn',2.5e-5,null,'virus','#e0b030');
+A('mikro','haar','Menschliches Haar (Dicke)',7e-5,null,'sphere','#6a4c38');
+A('mikro','eizelle','Menschliche Eizelle',1.2e-4,null,'sphere','#e0a090',{cell:1});
+A('mikro','amoebe','Amöbe',5e-4,null,'cloud','#8ab0a0');
+A('mikro','sandkorn','Sandkorn',5e-4,null,'sphere','#d6b67a');
+A('mikro','urankern','Atomkern von Uran',1.5e-14,null,'sphere','#7ad05a');
+A('mikro','goldatom','Goldatom',2.88e-10,null,'atom','#e0b040');
+A('mikro','uranatom','Uranatom (ca.)',3.5e-10,null,'atom','#5ab04a');
+A('mikro','buckyball','Buckyball (C60)',7e-10,null,'ring','#6a6a7a');
+A('mikro','koffein','Koffeinmolekül (ca.)',8e-10,null,'molecule','#8a5a3a');
+A('mikro','insulin','Insulin-Molekül (ca.)',3e-9,null,'cloud','#5ab0a0');
+A('mikro','polio','Poliovirus',3e-8,null,'virus','#c86a8a');
+A('mikro','tmv','Tabakmosaikvirus (Länge)',1.8e-8,3e-7,'rod','#6aa04a');
+A('mikro','phage','Bakteriophage T4 (ca.)',2e-7,null,'virus','#8a8ad0');
+A('mikro','mycoplasma','Mycoplasma (kleinstes Bakterium, ca.)',2e-7,null,'sphere','#9ac06a');
+A('mikro','mimivirus','Mimivirus (Riesenvirus)',7.5e-7,null,'virus','#a07ad0');
+A('mikro','ebola','Ebolavirus (Länge, ca.)',8e-8,1e-6,'rod','#c0503a');
+A('mikro','pm25','Feinstaub PM2,5',2.5e-6,null,'sphere','#8a8a8a');
+A('mikro','chloroplast','Chloroplast (ca.)',2e-6,5e-6,'rod','#3a9a3a');
+A('mikro','spinnenseide','Spinnenseide (Dicke, ca.)',3e-6,null,'ring','#9aa2b0');
+A('mikro','zellkern','Zellkern (ca.)',6e-6,null,'sphere','#7a5aa0',{cell:1});
+A('mikro','pm10','Feinstaub PM10',1e-5,null,'sphere','#7a7a7a');
+A('mikro','leukozyt','Weißes Blutkörperchen',1.2e-5,null,'sphere','#b8acd8',{cell:1});
+A('mikro','pantoffel','Pantoffeltierchen',5e-5,2e-4,'rod','#90b890');
+A('mikro','staubmilbe','Hausstaubmilbe',2e-4,3e-4,'insect','#c8a07a');
+A('mikro','neutronteil','Neutron',1.7e-15,null,'sphere','#8a8aa0');
+A('mikro','mitochondrium','Mitochondrium',1e-6,2e-6,'rod','#c86a4a');
+A('mikro','hefe','Hefezelle',5e-6,null,'sphere','#d8c08a',{cell:1});
+A('mikro','spermium','Spermium (Länge)',5e-6,5.5e-5,'rod','#c8c0b0');
+/* Erde */
+A('erde','wolke','Cumuluswolke',1500,2000,'cloud','#b8c2d2');
+A('erde','regentropfen','Regentropfen (ca.)',2e-3,null,'sphere','#5aa0e0');
+A('erde','schneeflocke','Schneeflocke (ca.)',3e-3,null,'virus','#bcd6ee');
+A('erde','hagelkorn','Größtes Hagelkorn (Rekord)',.2,null,'sphere','#d0dde8');
+A('erde','grossglockner','Großglockner',3798,9000,'mountain','#7a8a9a',{snow:1});
+A('erde','fuji','Fuji',3776,30000,'mountain','#6a7080',{snow:1});
+A('erde','matterhorn','Matterhorn',4478,6000,'mountain','#80878e',{snow:1});
+A('erde','kilimandscharo','Kilimandscharo',5895,40000,'mountain','#7a6a5a',{snow:1});
+A('erde','everest','Mount Everest',8849,16000,'mountain','#6f7684',{snow:1});
+A('erde','maunakea','Mauna Kea (ab Meeresboden)',10210,50000,'mountain','#5e5a62',{snow:1});
+A('erde','flughoehe','Reiseflughöhe Flugzeug',11000,0,'line','#2c86c8');
+A('erde','karman','Grenze zum Weltall (Kármán-Linie)',1e5,0,'line','#6a5ad0');
+A('erde','issbahn','ISS-Umlaufbahn',4.08e5,0,'line','#c08a20');
+A('erde','geo','Geostationäre Umlaufbahn',3.5786e7,0,'line','#c0504a');
+/* Sonnensystem */
+A('sonne','halley','Halleyscher Komet (Kern)',8000,15000,'sphere','#8a8278');
+A('sonne','olympus','Olympus Mons (Mars)',21900,600000,'mountain','#b0603e');
+A('sonne','ceres','Ceres',939e3,null,'sphere','#8a8580');
+A('sonne','pluto','Pluto',2377e3,null,'sphere','#c9a88a');
+A('sonne','mond','Mond',3474.8e3,null,'sphere','#a8a8ae');
+A('sonne','merkur','Merkur',4879e3,null,'sphere','#9a8f86');
+A('sonne','mars','Mars',6779e3,null,'sphere','#c1502e');
+A('sonne','venus','Venus',12104e3,null,'sphere','#d8b46a');
+A('sonne','erde','Erde',12742e3,null,'sphere','#3a7bd5',{earth:1});
+A('sonne','neptun','Neptun',49244e3,null,'sphere','#3a5fd0');
+A('sonne','uranus','Uranus',50724e3,null,'sphere','#7cc4cc');
+A('sonne','saturn','Saturn',116460e3,273000e3,'sphere','#d4b878',{ring:1});
+A('sonne','jupiter','Jupiter',139820e3,null,'sphere','#c89a6a',{bands:1});
+A('sonne','vesta','Vesta (Asteroid)',525e3,null,'sphere','#9a9488');
+A('sonne','europa','Europa (Jupitermond)',3122e3,null,'sphere','#d8c8a8');
+A('sonne','io','Io (Jupitermond)',3643e3,null,'sphere','#e0c060');
+A('sonne','titan','Titan (Saturnmond)',5150e3,null,'sphere','#d8a050');
+A('sonne','ganymed','Ganymed (größter Mond)',5268e3,null,'sphere','#a89a8a');
+A('sonne','sonne','Sonne',SD,null,'sphere','#f2a516',{glow:1});
+A('sonne','neptunbahn','Sonnensystem (bis Neptunbahn)',60.1*AU,null,'orbit','#d0a040');
+A('sonne','oort','Oortsche Wolke (Schätzung)',3.2*LY,null,'nebula','#7a8ab0');
+/* Sterne */
+A('stern','neutron','Neutronenstern',20e3,null,'sphere','#9fc8ff',{glow:1});
+A('stern','siriusb','Weißer Zwerg (Sirius B)',11700e3,null,'sphere','#dbe8ff',{glow:1});
+A('stern','proxima','Proxima Centauri',.154*SD,null,'sphere','#d05a3a',{glow:1});
+A('stern','sirius','Sirius A',1.71*SD,null,'sphere','#cfe0ff',{glow:1});
+A('stern','wega','Wega',2.5*SD,null,'sphere','#d8e4ff',{glow:1});
+A('stern','sgra','Sagittarius A* (Schwarzes Loch)',2.4e10,null,'blackhole','#e08a2a');
+A('stern','arktur','Arktur',25.4*SD,null,'sphere','#f0a050',{glow:1});
+A('stern','polaris','Polarstern',37.5*SD,null,'sphere','#f6e2a0',{glow:1});
+A('stern','aldebaran','Aldebaran',44*SD,null,'sphere','#ee8a3a',{glow:1});
+A('stern','rigel','Rigel',79*SD,null,'sphere','#b8ccff',{glow:1});
+A('stern','antares','Antares',680*SD,null,'sphere','#e0502a',{glow:1});
+A('stern','beteigeuze','Beteigeuze',764*SD,null,'sphere','#e86a2a',{glow:1});
+A('stern','vycma','VY Canis Majoris',1420*SD,null,'sphere','#d8402a',{glow:1});
+A('stern','stephenson','Stephenson 2-18 (Schätzung)',2150*SD,null,'sphere','#c83a2a',{glow:1});
+A('stern','m87','M87* (Schwarzes Loch)',3.8e13,null,'blackhole','#e0702a');
+A('stern','ton618','TON 618 (Schwarzes Loch)',2.4e14,null,'blackhole','#e06a3a');
+/* Universum */
+A('kosmos','helio','Heliosphäre',240*AU,null,'nebula','#5a8ad0');
+A('kosmos','krebs','Krebsnebel',11*LY,null,'nebula','#d07a5a');
+A('kosmos','orion','Orionnebel',24*LY,null,'nebula','#c05a9a');
+A('kosmos','omegacen','Omega Centauri (Sternhaufen)',150*LY,null,'cluster','#e8c070');
+A('kosmos','lmc','Große Magellansche Wolke',32000*LY,null,'galaxy','#9ab0d8');
+A('kosmos','milchstrasse','Milchstraße',100000*LY,null,'galaxy','#b8a8e8');
+A('kosmos','andromeda','Andromedagalaxie',220000*LY,null,'galaxy','#a8b8e8');
+A('kosmos','ic1101','IC 1101 (Schätzung)',4e6*LY,null,'galaxy','#e0c8a0',{elliptical:1});
+A('kosmos','lokale','Lokale Gruppe',1e7*LY,null,'cluster','#9a9ad8');
+A('kosmos','virgo','Virgo-Superhaufen',1.1e8*LY,null,'cluster','#a8a0e0');
+A('kosmos','laniakea','Laniakea-Superhaufen',5.2e8*LY,null,'cluster','#b090e0');
+A('kosmos','hercules','Herkules-Corona-Borealis-Mauer',1e10*LY,null,'cluster','#c0a0ff');
+A('kosmos','universum','Beobachtbares Universum',9.3e10*LY,null,'cosmos','#7a5ad0');
+A('kosmos','pferdekopf','Pferdekopfnebel (ca.)',3.5*LY,null,'nebula','#a04a3a');
+A('kosmos','saeulen','Säulen der Schöpfung (ca.)',4*LY,null,'nebula','#a08a50');
+A('kosmos','sombrero','Sombrerogalaxie (ca.)',50000*LY,null,'galaxy','#e0d0b0',{elliptical:1});
+A('kosmos','triangulum','Dreiecksgalaxie',61000*LY,null,'galaxy','#a8c0e8');
+A('kosmos','bootes','Boötes-Leere (Void, ca.)',3.3e8*LY,null,'nebula','#6a6a8a');
+A('kosmos','sloan','Sloan Great Wall (ca.)',1.38e9*LY,null,'cluster','#b0a0e0');
+
+const PRESETS=[
+ {k:'tiere',label:'Mensch & Tiere',ids:['katze','labrador','kind','frau','mann','pferd','elefant','giraffe']},
+ {k:'alles',label:'Atom bis Universum',journey:true,ids:['planck','proton','hatom','dna','corona','blutk','ameise','mann','blauwal','burj','everest','erde','sonne','beteigeuze','neptunbahn','oort','milchstrasse','laniakea','universum']},
+ {k:'chips',label:'Chips & Technik',journey:true,ids:['ligo','gammawelle','elektronwelle','sigitter','rekordtransistor','euv','gate3','lichtmikroskop','bluraylaser','kamerapixel','i8086','intel4004','glasfaser','smd0201','handychip','nanosim','ramriegel','smartphone','cerebras','monitor','waschmaschine','solarpanel','serverschrank','hubble','funkmast','windrad','fast','lhc','starlinkbahn','eht','gpsbahn','gate5','duvlaser','usba','computermaus','drohne','saugroboter','strommast','kuehlturm','effelsberg','elt']},
+ {k:'nano',journey:true,label:'Nano & Piko',ids:['helium','hatom','goldatom','uranatom','sigitter','graphen','buckyball','koffein','glukose','nanoroehre','insulin','haemoglobin','membran','antikoerper','tmv','ribosom','polio','corona']},
+ {k:'wien',label:'Wien',ids:['mann','riesenrad','stephansdom','dctower','donauturm']},
+ {k:'tuerme',label:'Wolkenkratzer',ids:['mann','stephansdom','eiffel','empire','shanghai','burj']},
+ {k:'dino',label:'Dinosaurier',ids:['mann','raptor','trex','brachio','argentino','blauwal']},
+ {k:'fahr',journey:true,label:'Fahrzeuge',ids:['spielzeugauto','skateboard','tretroller','fahrrad','motorrad','smart','auto','mondauto','marsrover','monstertruck','segelboot','traktor','cessna','panzer','bus','hubschrauber','kampfjet','ballon','strassenbahn','shuttle','an225','falcon9','saturnv','hindenburg','kreuzfahrt','oeltanker']},
+ {k:'alltag',label:'Alltag',ids:['euro','tennisball','apfel','bleistift','fussball','a4','sofa','mann','tuer','basketballkorb','fussballtor']},
+ {k:'mikro',journey:true,label:'Mikrowelt',ids:['hatom','goldatom','wasser','buckyball','insulin','dna','polio','corona','phage','mycoplasma','mimivirus','ecoli','pm25','blutk','leukozyt','haar','pantoffel','eizelle','staubmilbe','floh']},
+ {k:'berge',label:'Berge',ids:['mann','burj','grossglockner','matterhorn','everest','maunakea']},
+ {k:'planeten',label:'Planeten',ids:['pluto','mond','merkur','mars','venus','erde','neptun','uranus','saturn','jupiter']},
+ {k:'sterne',journey:true,label:'Sterne',ids:['erde','jupiter','sonne','sirius','arktur','aldebaran','rigel','beteigeuze','vycma']},
+ {k:'galaxien',journey:true,label:'Galaxien',ids:['orion','omegacen','lmc','milchstrasse','andromeda','ic1101']},
+];
+
+/* ---------- Sprachen ---------- */
+const I18N={
+de:{dMotion:'Bewegung',dAnim:'Animationen (drehende Windräder, kreisende Elektronen …)',dGrid:'Farbgitter',dGridHint:'Wähle zuerst aus, was du färben willst, dann tippe auf eine Farbe.',dDice:'Zufall',design:'Aussehen',dClose:'Fertig',dTheme:'Farbwelten',dAuto:'Vorlagen ändern das Design passend zum Thema',dBg:'Hintergrund',dHue:'Farbton',dLight:'Helligkeit',dAccent:'Pop-Farbe',dSat:'Sättigung',dPat:'Muster',dMix:'Farben mischen',dMixA:'Farbe 1',dMixB:'Farbe 2',dMixRatio:'Mischung',dUseBg:'Als Hintergrund',dUseAcc:'Als Pop-Farbe',dReset:'Zurücksetzen',themes:{wald:'Wald',lava:'Lava',eis:'Eis',wueste:'Wüste',mitternacht:'Mitternacht',neon:'Neon',pastell:'Pastell',monochrom:'Schwarz-Weiß',kirsche:'Kirsche',tiefsee:'Tiefsee',auto:'Automatisch',hell:'Hell',dunkel:'Dunkel',weltall:'Weltall',code:'Code',natur:'Natur',ozean:'Ozean',labor:'Labor',wien:'Wien',stadt:'Großstadt',urzeit:'Urzeit',strasse:'Straße',mikroskop:'Mikroskop',alpen:'Alpen',orbit:'Orbit',sterne:'Sternenhimmel',galaxie:'Galaxie',abend:'Abendrot',bonbon:'Bonbon'},pats:{none:'Keins',stars:'Sterne',grid:'Raster',code:'Code',dots:'Punkte',glow:'Leuchten',stripes:'Streifen'},addLabel:'Was willst du messen?',addPh:'z. B. Handy, Giraffe, Grafikkarte, Mond …',fRange:'Bitte eine Größe zwischen 10⁻³⁵ m und 10²⁷ m eingeben.',whint:'Zum Zoomen Strg (⌘) + Mausrad oder die Knöpfe + und − nutzen',tabCmp:'Vergleichen',tabAll:'Alles im Universum',smallest:'Das Kleinste',largest:'Das Größte',allIntro:'Alle {n} Dinge im Katalog, sortiert vom kleinsten zum größten. Jede Stufe ist eine Zehnerpotenz, also 10-mal größer als die davor. Tippe auf ein Ding, um zu sehen, was größer und kleiner ist.',allEmpty:'nichts im Katalog',loc:'de-DE',brand:['Größen','atlas'],sub:'Vergleiche alles im echten Maßstab: Menschen, Tiere, Bauwerke, Chips, Atome, Planeten, Sterne und Galaxien.',
+ findTitle:'Wie groß ist …?',findPh:'z. B. Kühlschrank, Mond, Bakterium',findBtn:'Messen',
+ aiAsk:'„{q}“ mit Claude nachschlagen',aiThinking:'Claude schätzt die Größe von „{q}“ …',aiNote:'Schätzung von Claude',
+ notFound:'„{q}“ ist nicht im Katalog. Lege es unten unter „Eigene Person oder Objekt“ an.',aiNo:'Claude kennt für „{q}“ keine sinnvolle Größe. Versuch es mit einem anderen Begriff.',
+ aiErr:'Das Nachschlagen hat nicht geklappt. Versuch es nochmal.',aiRate:'Gerade zu viele Anfragen. Versuch es gleich nochmal.',aiDenied:'Nachschlagen mit Claude ist hier nicht erlaubt. Der Katalog funktioniert weiter.',
+ bigger:'Größer als {n}',smaller:'Kleiner als {n}',none:'Nichts mehr im Katalog.',compare:'Im Vergleich zeigen',add:'Ins Bild setzen',added:'Ist im Bild',
+ readout:'Bildhöhe',play:'Reise durch die Größen',stop:'Anhalten',planck:'Planck-Länge',universe:'Universum',
+ hint:'Tippe auf ein Objekt im Bild für Details. Seitlich ziehen verschiebt, Strg + Mausrad oder zwei Finger zoomen, Doppelklick zoomt auf ein Objekt.',
+ focus:'Hineinzoomen',remove:'Entfernen',inPic:'Im Bild ({n})',sortSize:'Sortiert nach Größe',sortAdded:'Reihenfolge wie hinzugefügt',clear:'Alles entfernen',
+ removed:'„{n}“ entfernt',allRemoved:'Alles entfernt',undo:'Rückgängig',replaced:'Vergleich mit „{n}“ erstellt',
+ addTitle:'Katalog',searchPh:'Katalog durchsuchen …',noRes:'Nichts gefunden. Oben bei „Wie groß ist …?“ kann Claude jedes Ding nachschlagen.',
+ custom:'Eigene Person oder Objekt',fName:'Name',fSize:'Größe',fUnit:'Einheit',fShape:'Form',fColor:'Farbe',fSubmit:'Ins Bild setzen',fErr:'Bitte eine Größe über 0 eingeben.',fDefault:'Ich',
+ shPerson:'Person',shSphere:'Kugel',shBox:'Kasten',shTree:'Baum',uFt:'Fuß (ft)',uIn:'Zoll (in)',uAu:'AE',uLy:'Lichtjahre',ownCat:'Eigenes Objekt',
+ emptyT:'Noch nichts im Bild',emptyP:'Füge eine Person, ein Tier oder einen Planeten hinzu. Oder wähle oben eine Vorlage.',addMe:'Mensch hinzufügen',tiny:'winzig',cutout:'Ausschnitt: ',
+ zin:'Hineinzoomen',zout:'Herauszoomen',zfit:'Alles zeigen',canvas:'Größenvergleich. Ziehen zum Verschieben, Strg + Mausrad oder zwei Finger zum Zoomen.',
+ d:{h:'Höhe',w:'Breite',l:'Länge',dia:'Durchmesser',rings:'mit Ringen',lineH:'Höhe über dem Boden',wl:'Wellenlänge',gap:'Abstand',ft:'in Fuß'},
+ long:'lang',high:'hoch',gapS:'Abstand',
+ cmpBig:'Etwa <strong>{n}-mal</strong> so groß wie ein durchschnittlicher Mann (1,78 m).',cmpSmall:'Ein durchschnittlicher Mann (1,78 m) ist etwa <strong>{n}-mal</strong> so groß.',cmpSame:'Ungefähr so groß wie ein durchschnittlicher Mann.',
+ u:{mkm:'Mio. km',au:'AE',ly:'Lj',mly:'Mio. Lj',bly:'Mrd. Lj'},cnt:['Mio.','Mrd.','Billionen'],
+ cats:{alle:'Alle',mensch:'Menschen',alltag:'Alltag',tier:'Tiere',urzeit:'Urzeit',pflanze:'Pflanzen',bau:'Bauwerke',fahr:'Fahrzeuge',tech:'Technik',mikro:'Mikrowelt',erde:'Erde',sonne:'Sonnensystem',stern:'Sterne',kosmos:'Universum'},
+ presets:{tiere:'Mensch & Tiere',alltag:'Alltag',alles:'Atom bis Universum',chips:'Chips & Technik',nano:'Nano & Piko',wien:'Wien',tuerme:'Wolkenkratzer',dino:'Dinosaurier',fahr:'Fahrzeuge',mikro:'Mikrowelt',berge:'Berge',planeten:'Planeten',sterne:'Sterne',galaxien:'Galaxien'},
+ aiLang:'German'},
+en:{dMotion:'Motion',dAnim:'Animations (spinning wind turbines, orbiting electrons …)',dGrid:'Color grid',dGridHint:'First choose what you want to color, then tap a color.',dDice:'Random',design:'Appearance',dClose:'Done',dTheme:'Color themes',dAuto:'Presets change the design to match the topic',dBg:'Background',dHue:'Hue',dLight:'Brightness',dAccent:'Pop color',dSat:'Saturation',dPat:'Pattern',dMix:'Mix colors',dMixA:'Color 1',dMixB:'Color 2',dMixRatio:'Mix',dUseBg:'Use as background',dUseAcc:'Use as pop color',dReset:'Reset',themes:{wald:'Forest',lava:'Lava',eis:'Ice',wueste:'Desert',mitternacht:'Midnight',neon:'Neon',pastell:'Pastel',monochrom:'Black & white',kirsche:'Cherry',tiefsee:'Deep sea',auto:'Automatic',hell:'Light',dunkel:'Dark',weltall:'Space',code:'Code',natur:'Nature',ozean:'Ocean',labor:'Lab',wien:'Vienna',stadt:'City',urzeit:'Prehistoric',strasse:'Street',mikroskop:'Microscope',alpen:'Alps',orbit:'Orbit',sterne:'Night sky',galaxie:'Galaxy',abend:'Sunset',bonbon:'Candy'},pats:{none:'None',stars:'Stars',grid:'Grid',code:'Code',dots:'Dots',glow:'Glow',stripes:'Stripes'},addLabel:'What do you want to measure?',addPh:'e.g. phone, giraffe, graphics card, Moon …',fRange:'Please enter a size between 10⁻³⁵ m and 10²⁷ m.',whint:'To zoom, use Ctrl (⌘) + scroll wheel or the + and − buttons',tabCmp:'Compare',tabAll:'Everything in the universe',smallest:'Smallest',largest:'Largest',allIntro:'All {n} things in the catalog, from smallest to largest. Each step is a power of ten, so 10 times bigger than the one before. Tap a thing to see what is bigger and smaller.',allEmpty:'nothing in the catalog',loc:'en-GB',brand:['Size ','Atlas'],sub:'Compare anything at true scale: people, animals, buildings, chips, atoms, planets, stars and galaxies.',
+ findTitle:'How big is …?',findPh:'e.g. fridge, Moon, bacterium',findBtn:'Measure',
+ aiAsk:'Look up “{q}” with Claude',aiThinking:'Claude is estimating the size of “{q}” …',aiNote:'Estimate by Claude',
+ notFound:'“{q}” is not in the catalog. Add it below under “Your own person or object”.',aiNo:'Claude found no meaningful size for “{q}”. Try another word.',
+ aiErr:"The lookup didn't work. Please try again.",aiRate:'Too many requests right now. Try again in a moment.',aiDenied:'Looking things up with Claude is not allowed here. The catalog still works.',
+ bigger:'Bigger than {n}',smaller:'Smaller than {n}',none:'Nothing more in the catalog.',compare:'Show comparison',add:'Add to view',added:'In view',
+ readout:'View height',play:'Journey through sizes',stop:'Pause',planck:'Planck length',universe:'Universe',
+ hint:'Tap an object in the view for details. Drag sideways to pan, Ctrl + scroll wheel or two fingers to zoom, double-click to zoom to an object.',
+ focus:'Zoom in',remove:'Remove',inPic:'In view ({n})',sortSize:'Sorted by size',sortAdded:'Order added',clear:'Remove all',
+ removed:'“{n}” removed',allRemoved:'All removed',undo:'Undo',replaced:'Comparison with “{n}” created',
+ addTitle:'Catalog',searchPh:'Search the catalog …',noRes:'Nothing found. Use “How big is …?” above and Claude can look up anything.',
+ custom:'Your own person or object',fName:'Name',fSize:'Size',fUnit:'Unit',fShape:'Shape',fColor:'Color',fSubmit:'Add to view',fErr:'Please enter a size above 0.',fDefault:'Me',
+ shPerson:'Person',shSphere:'Sphere',shBox:'Box',shTree:'Tree',uFt:'feet (ft)',uIn:'inches (in)',uAu:'AU',uLy:'light-years',ownCat:'Your object',
+ emptyT:'Nothing in view yet',emptyP:'Add a person, an animal or a planet. Or pick a preset above.',addMe:'Add a person',tiny:'tiny',cutout:'Part of: ',
+ zin:'Zoom in',zout:'Zoom out',zfit:'Show all',canvas:'Size comparison. Drag sideways to pan, Ctrl + Ctrl + scroll wheel or two fingers to zoom.',
+ d:{h:'Height',w:'Width',l:'Length',dia:'Diameter',rings:'with rings',lineH:'Height above ground',wl:'Wavelength',gap:'Spacing',ft:'in feet'},
+ long:'long',high:'high',gapS:'spacing',
+ cmpBig:'About <strong>{n} times</strong> as big as an average man (1.78 m).',cmpSmall:'An average man (1.78 m) is about <strong>{n} times</strong> as big.',cmpSame:'About the size of an average man.',
+ u:{mkm:'million km',au:'AU',ly:'ly',mly:'million ly',bly:'billion ly'},cnt:['million','billion','trillion'],
+ cats:{alle:'All',mensch:'People',alltag:'Everyday',tier:'Animals',urzeit:'Prehistoric',pflanze:'Plants',bau:'Buildings',fahr:'Vehicles',tech:'Tech',mikro:'Microworld',erde:'Earth',sonne:'Solar system',stern:'Stars',kosmos:'Universe'},
+ presets:{tiere:'People & animals',alltag:'Everyday',alles:'Atom to universe',chips:'Chips & tech',nano:'Nano & pico',wien:'Vienna',tuerme:'Skyscrapers',dino:'Dinosaurs',fahr:'Vehicles',mikro:'Microworld',berge:'Mountains',planeten:'Planets',sterne:'Stars',galaxien:'Galaxies'},
+ aiLang:'English'},
+sq:{dMotion:'Lëvizja',dAnim:'Animacione (turbina që rrotullohen, elektrone që qarkullojnë …)',dGrid:'Rrjeta e ngjyrave',dGridHint:'Zgjidh fillimisht çfarë do të ngjyrosësh, pastaj prek një ngjyrë.',dDice:'Rastësisht',design:'Pamja',dClose:'Gati',dTheme:'Temat e ngjyrave',dAuto:'Shabllonet ndryshojnë dizajnin sipas temës',dBg:'Sfondi',dHue:'Nuanca',dLight:'Ndriçimi',dAccent:'Ngjyra kryesore',dSat:'Ngopja',dPat:'Motivi',dMix:'Përziej ngjyrat',dMixA:'Ngjyra 1',dMixB:'Ngjyra 2',dMixRatio:'Përzierja',dUseBg:'Si sfond',dUseAcc:'Si ngjyrë kryesore',dReset:'Rivendos',themes:{wald:'Pylli',lava:'Llava',eis:'Akull',wueste:'Shkretëtira',mitternacht:'Mesnata',neon:'Neon',pastell:'Pastel',monochrom:'Bardh e zi',kirsche:'Qershi',tiefsee:'Thellësia e detit',auto:'Automatike',hell:'E çelët',dunkel:'E errët',weltall:'Hapësira',code:'Kod',natur:'Natyra',ozean:'Oqeani',labor:'Laborator',wien:'Vjena',stadt:'Qyteti',urzeit:'Parahistoria',strasse:'Rruga',mikroskop:'Mikroskop',alpen:'Alpet',orbit:'Orbita',sterne:'Qielli me yje',galaxie:'Galaktika',abend:'Perëndimi',bonbon:'Karamele'},pats:{none:'Asnjë',stars:'Yje',grid:'Rrjetë',code:'Kod',dots:'Pika',glow:'Shkëlqim',stripes:'Vija'},addLabel:'Çfarë do të matësh?',addPh:'p.sh. telefon, gjirafë, kartë grafike, Hëna …',fRange:'Shkruaj një madhësi midis 10⁻³⁵ m dhe 10²⁷ m.',whint:'Për zmadhim përdor Ctrl (⌘) + rrotën e miut ose butonat + dhe −',tabCmp:'Krahaso',tabAll:'Gjithçka në univers',smallest:'Më e vogla',largest:'Më e madhja',allIntro:'Të gjitha {n} gjërat në katalog, nga më e vogla te më e madhja. Çdo shkallë është një fuqi e dhjetës, pra 10 herë më e madhe se e mëparshmja. Prek një gjë për të parë çfarë është më e madhe dhe më e vogël.',allEmpty:'asgjë në katalog',loc:'sq-AL',brand:['Atlasi i ','Madhësive'],sub:'Krahaso gjithçka në shkallë reale: njerëz, kafshë, ndërtesa, çipa, atome, planetë, yje dhe galaktika.',
+ findTitle:'Sa i madh është …?',findPh:'p.sh. frigorifer, Hëna, bakter',findBtn:'Mat',
+ aiAsk:'Kërko „{q}“ me Claude',aiThinking:'Claude po vlerëson madhësinë e „{q}“ …',aiNote:'Vlerësim nga Claude',
+ notFound:'„{q}“ nuk është në katalog. Shtoje më poshtë te „Person ose objekt yti“.',aiNo:'Claude nuk gjeti madhësi të arsyeshme për „{q}“. Provo një fjalë tjetër.',
+ aiErr:'Kërkimi nuk funksionoi. Provo përsëri.',aiRate:'Shumë kërkesa tani. Provo pak më vonë.',aiDenied:'Kërkimi me Claude nuk lejohet këtu. Katalogu funksionon ende.',
+ bigger:'Më i madh se {n}',smaller:'Më i vogël se {n}',none:'Asgjë tjetër në katalog.',compare:'Shfaq krahasimin',add:'Shto në pamje',added:'Është në pamje',
+ readout:'Lartësia e pamjes',play:'Udhëtim nëpër madhësi',stop:'Ndalo',planck:'Gjatësia e Plankut',universe:'Universi',
+ hint:'Prek një objekt në pamje për detaje. Tërhiq anash për ta lëvizur, Ctrl + rrota e miut ose dy gishta për zmadhim.',
+ focus:'Afrohu',remove:'Hiq',inPic:'Në pamje ({n})',sortSize:'Renditur sipas madhësisë',sortAdded:'Sipas radhës së shtimit',clear:'Hiqi të gjitha',
+ removed:'„{n}“ u hoq',allRemoved:'Të gjitha u hoqën',undo:'Anulo',replaced:'Krahasimi me „{n}“ u krijua',
+ addTitle:'Katalogu',searchPh:'Kërko në katalog …',noRes:'Asgjë nuk u gjet. Lart te „Sa i madh është …?“ Claude mund të kërkojë çdo gjë.',
+ custom:'Person ose objekt yti',fName:'Emri',fSize:'Madhësia',fUnit:'Njësia',fShape:'Forma',fColor:'Ngjyra',fSubmit:'Shto në pamje',fErr:'Shkruaj një madhësi mbi 0.',fDefault:'Unë',
+ shPerson:'Person',shSphere:'Sferë',shBox:'Kuti',shTree:'Pemë',uFt:'këmbë (ft)',uIn:'inç (in)',uAu:'AU',uLy:'vite drite',ownCat:'Objekt yti',
+ emptyT:'Ende asgjë në pamje',emptyP:'Shto një person, një kafshë ose një planet. Ose zgjidh një shabllon lart.',addMe:'Shto një njeri',tiny:'shumë i vogël',cutout:'Pjesë e: ',
+ zin:'Zmadho',zout:'Zvogëlo',zfit:'Shfaqi të gjitha',canvas:'Krahasim madhësish. Tërhiq anash për ta lëvizur, Ctrl + rrota e miut ose dy gishta për zmadhim.',
+ d:{h:'Lartësia',w:'Gjerësia',l:'Gjatësia',dia:'Diametri',rings:'me unaza',lineH:'Lartësia mbi tokë',wl:'Gjatësia e valës',gap:'Largësia',ft:'në këmbë (ft)'},
+ long:'gjatësi',high:'lartësi',gapS:'largësi',
+ cmpBig:'Rreth <strong>{n} herë</strong> më i madh se një burrë mesatar (1,78 m).',cmpSmall:'Një burrë mesatar (1,78 m) është rreth <strong>{n} herë</strong> më i madh.',cmpSame:'Afërsisht sa një burrë mesatar.',
+ u:{mkm:'mln km',au:'AU',ly:'v.d.',mly:'mln v.d.',bly:'mld v.d.'},cnt:['mln','mld','trilion'],
+ cats:{alle:'Të gjitha',mensch:'Njerëz',alltag:'Përditshmëri',tier:'Kafshë',urzeit:'Parahistoria',pflanze:'Bimë',bau:'Ndërtesa',fahr:'Mjete',tech:'Teknologji',mikro:'Mikrobota',erde:'Toka',sonne:'Sistemi diellor',stern:'Yje',kosmos:'Universi'},
+ presets:{tiere:'Njeriu & kafshët',alltag:'Përditshmëri',alles:'Nga atomi te universi',chips:'Çipa & teknologji',nano:'Nano & piko',wien:'Vjena',tuerme:'Rrokaqiej',dino:'Dinosaurë',fahr:'Mjete',mikro:'Mikrobota',berge:'Male',planeten:'Planetë',sterne:'Yje',galaxien:'Galaktika'},
+ aiLang:'Albanian'},
+es:{dMotion:'Movimiento',dAnim:'Animaciones (aerogeneradores girando, electrones orbitando …)',dGrid:'Cuadrícula de colores',dGridHint:'Primero elige qué quieres colorear y luego toca un color.',dDice:'Aleatorio',design:'Apariencia',dClose:'Listo',dTheme:'Temas de color',dAuto:'Las plantillas cambian el diseño según el tema',dBg:'Fondo',dHue:'Tono',dLight:'Brillo',dAccent:'Color de acento',dSat:'Saturación',dPat:'Patrón',dMix:'Mezclar colores',dMixA:'Color 1',dMixB:'Color 2',dMixRatio:'Mezcla',dUseBg:'Usar como fondo',dUseAcc:'Usar como acento',dReset:'Restablecer',themes:{wald:'Bosque',lava:'Lava',eis:'Hielo',wueste:'Desierto',mitternacht:'Medianoche',neon:'Neón',pastell:'Pastel',monochrom:'Blanco y negro',kirsche:'Cereza',tiefsee:'Mar profundo',auto:'Automático',hell:'Claro',dunkel:'Oscuro',weltall:'Espacio',code:'Código',natur:'Naturaleza',ozean:'Océano',labor:'Laboratorio',wien:'Viena',stadt:'Ciudad',urzeit:'Prehistoria',strasse:'Calle',mikroskop:'Microscopio',alpen:'Alpes',orbit:'Órbita',sterne:'Cielo nocturno',galaxie:'Galaxia',abend:'Atardecer',bonbon:'Caramelo'},pats:{none:'Ninguno',stars:'Estrellas',grid:'Cuadrícula',code:'Código',dots:'Puntos',glow:'Brillo',stripes:'Rayas'},addLabel:'¿Qué quieres medir?',addPh:'p. ej. móvil, jirafa, tarjeta gráfica, Luna …',fRange:'Introduce un tamaño entre 10⁻³⁵ m y 10²⁷ m.',whint:'Para hacer zoom usa Ctrl (⌘) + rueda o los botones + y −',tabCmp:'Comparar',tabAll:'Todo el universo',smallest:'Lo más pequeño',largest:'Lo más grande',allIntro:'Las {n} cosas del catálogo, de la más pequeña a la más grande. Cada escalón es una potencia de diez, es decir, 10 veces más grande que el anterior. Toca algo para ver qué es más grande y más pequeño.',allEmpty:'nada en el catálogo',loc:'es-ES',brand:['Atlas de ','tamaños'],sub:'Compara todo a escala real: personas, animales, edificios, chips, átomos, planetas, estrellas y galaxias.',
+ findTitle:'¿Qué tamaño tiene …?',findPh:'p. ej. nevera, Luna, bacteria',findBtn:'Medir',
+ aiAsk:'Buscar «{q}» con Claude',aiThinking:'Claude está estimando el tamaño de «{q}» …',aiNote:'Estimación de Claude',
+ notFound:'«{q}» no está en el catálogo. Añádelo abajo en «Tu propia persona u objeto».',aiNo:'Claude no encontró un tamaño razonable para «{q}». Prueba otra palabra.',
+ aiErr:'La búsqueda no funcionó. Inténtalo de nuevo.',aiRate:'Demasiadas solicitudes ahora. Inténtalo en un momento.',aiDenied:'Buscar con Claude no está permitido aquí. El catálogo sigue funcionando.',
+ bigger:'Más grande que {n}',smaller:'Más pequeño que {n}',none:'Nada más en el catálogo.',compare:'Mostrar comparación',add:'Añadir a la vista',added:'En la vista',
+ readout:'Altura de la vista',play:'Viaje por los tamaños',stop:'Pausa',planck:'Longitud de Planck',universe:'Universo',
+ hint:'Toca un objeto para ver detalles. Arrastra de lado para mover, Ctrl + rueda o dos dedos para hacer zoom, doble clic para acercarte a un objeto.',
+ focus:'Acercar',remove:'Quitar',inPic:'En la vista ({n})',sortSize:'Ordenado por tamaño',sortAdded:'Orden de adición',clear:'Quitar todo',
+ removed:'«{n}» quitado',allRemoved:'Todo quitado',undo:'Deshacer',replaced:'Comparación con «{n}» creada',
+ addTitle:'Catálogo',searchPh:'Buscar en el catálogo …',noRes:'No se encontró nada. Arriba, en «¿Qué tamaño tiene …?», Claude puede buscar cualquier cosa.',
+ custom:'Tu propia persona u objeto',fName:'Nombre',fSize:'Tamaño',fUnit:'Unidad',fShape:'Forma',fColor:'Color',fSubmit:'Añadir a la vista',fErr:'Introduce un tamaño mayor que 0.',fDefault:'Yo',
+ shPerson:'Persona',shSphere:'Esfera',shBox:'Caja',shTree:'Árbol',uFt:'pies (ft)',uIn:'pulgadas (in)',uAu:'UA',uLy:'años luz',ownCat:'Objeto propio',
+ emptyT:'Todavía no hay nada',emptyP:'Añade una persona, un animal o un planeta. O elige una plantilla arriba.',addMe:'Añadir persona',tiny:'diminuto',cutout:'Parte de: ',
+ zin:'Acercar',zout:'Alejar',zfit:'Ver todo',canvas:'Comparación de tamaños. Arrastra para mover, rueda o dos dedos para hacer zoom.',
+ d:{h:'Altura',w:'Anchura',l:'Longitud',dia:'Diámetro',rings:'con anillos',lineH:'Altura sobre el suelo',wl:'Longitud de onda',gap:'Separación',ft:'en pies'},
+ long:'de largo',high:'de altura',gapS:'de separación',
+ cmpBig:'Aproximadamente <strong>{n} veces</strong> más grande que un hombre promedio (1,78 m).',cmpSmall:'Un hombre promedio (1,78 m) es aproximadamente <strong>{n} veces</strong> más grande.',cmpSame:'Más o menos del tamaño de un hombre promedio.',
+ u:{mkm:'mill. km',au:'UA',ly:'a. l.',mly:'mill. a. l.',bly:'mil mill. a. l.'},cnt:['millones','mil millones','billones'],
+ cats:{alle:'Todo',mensch:'Personas',alltag:'Día a día',tier:'Animales',urzeit:'Prehistoria',pflanze:'Plantas',bau:'Edificios',fahr:'Vehículos',tech:'Tecnología',mikro:'Microcosmos',erde:'Tierra',sonne:'Sistema solar',stern:'Estrellas',kosmos:'Universo'},
+ presets:{tiere:'Personas y animales',alltag:'Día a día',alles:'Del átomo al universo',chips:'Chips y tecnología',nano:'Nano y pico',wien:'Viena',tuerme:'Rascacielos',dino:'Dinosaurios',fahr:'Vehículos',mikro:'Microcosmos',berge:'Montañas',planeten:'Planetas',sterne:'Estrellas',galaxien:'Galaxias'},
+ aiLang:'Spanish'}
+};
+/* Namen der Objekte: en|sq|es (leer = wie Deutsch) */
+const NAMES={
+baby:'Baby (newborn)|Foshnjë (e porsalindur)|Bebé (recién nacido)',dangi:'Shortest person (C. B. Dangi)|Njeriu më i shkurtër (C. B. Dangi)|Persona más baja (C. B. Dangi)',
+kind:'Child (6 years)|Fëmijë (6 vjeç)|Niño (6 años)',frau:'Woman (average)|Grua (mesatare)|Mujer (promedio)',mann:'Man (average)|Burrë (mesatar)|Hombre (promedio)',
+nba:'Pro basketball player|Basketbollist profesionist|Jugador de baloncesto',wadlow:'Tallest person (R. Wadlow)|Njeriu më i gjatë (R. Wadlow)|Persona más alta (R. Wadlow)',
+baertierchen:'Tardigrade|Tardigrad|Tardígrado',floh:'Flea|Plesht|Pulga',ameise:'Ant|Milingonë|Hormiga',marienkaefer:'Ladybug|Mollëkuqe|Mariquita',biene:'Honeybee|Bletë|Abeja',
+kolibri:'Bee hummingbird (smallest bird)|Kolibri bletë (zogu më i vogël)|Colibrí zunzuncito (ave más pequeña)',maus:'House mouse|Mi shtëpie|Ratón doméstico',goldfisch:'Goldfish|Peshk i artë|Pez dorado',
+hamster:'Hamster|Hamster|Hámster',chihuahua:'||',katze:'House cat|Mace|Gato doméstico',labrador:'||',pinguin:'Emperor penguin|Pinguin perandor|Pingüino emperador',
+kuh:'Cow|Lopë|Vaca',eisbaer:'Polar bear|Ari polar|Oso polar',hai:'Great white shark|Peshkaqen i bardhë|Tiburón blanco',pferd:'Horse|Kalë|Caballo',
+gorilla:'Gorilla (standing)|Gorillë (në këmbë)|Gorila (de pie)',nashorn:'White rhino|Rinoqeront i bardhë|Rinoceronte blanco',strauss:'Ostrich|Struc|Avestruz',
+elefant:'African elephant|Elefant afrikan|Elefante africano',pottwal:'Sperm whale|Kashalot|Cachalote',blauwal:'Blue whale|Balena blu|Ballena azul',giraffe:'Giraffe|Gjirafë|Jirafa',
+megalodon:'||Megalodón',mammut:'Woolly mammoth|Mamuth leshtor|Mamut lanudo',quetzal:'Quetzalcoatlus (pterosaur)|Quetzalcoatlus (pterosaur)|Quetzalcoatlus (pterosaurio)',
+brachio:'|Brakiosaur|Braquiosaurio',sonnenblume:'Sunflower|Luledielli|Girasol',apfelbaum:'Apple tree|Pemë molle|Manzano',saguaro:'Saguaro cactus|Kaktus saguaro|Cactus saguaro',
+eiche:'Oak tree|Lis|Roble',hyperion:'Hyperion (tallest tree)|Hyperion (pema më e lartë)|Hyperion (árbol más alto)',
+haus:'Family house|Shtëpi familjare|Casa unifamiliar',kolosseum:'Colosseum|Koloseu|Coliseo',riesenrad:'Vienna Giant Ferris Wheel|Rrota gjigante e Vjenës|Noria de Viena',
+freiheit:'Statue of Liberty (with pedestal)|Statuja e Lirisë (me piedestal)|Estatua de la Libertad (con pedestal)',
+stephansdom:"St. Stephen's Cathedral|Katedralja e Shën Stefanit|Catedral de San Esteban",pyramide:'Great Pyramid of Giza|Piramida e Keopsit|Gran Pirámide de Guiza',
+koelnerdom:'Cologne Cathedral|Katedralja e Këlnit|Catedral de Colonia',dctower:'DC Tower 1 (Vienna)|DC Tower 1 (Vjenë)|DC Tower 1 (Viena)',
+donauturm:'Danube Tower|Kulla e Danubit|Torre del Danubio',eiffel:'Eiffel Tower|Kulla Eifel|Torre Eiffel',
+fahrrad:'Bicycle|Biçikletë|Bicicleta',auto:'Small car|Makinë e vogël|Coche pequeño',bus:'City bus|Autobus qyteti|Autobús urbano',lkw:'Semi truck|Kamion me rimorkio|Camión articulado',
+iss:'International Space Station|Stacioni Ndërkombëtar Hapësinor|Estación Espacial Internacional',nimitz:'Aircraft carrier (Nimitz class)|Aeroplanmbajtëse (klasa Nimitz)|Portaaviones (clase Nimitz)',
+saturnv:'Saturn V rocket|Raketa Saturn V|Cohete Saturno V',starship:'Starship (stacked)|Starship (e plotë)|Starship (completo)',
+sigitter:'Distance between two silicon atoms|Largësia mes dy atomeve të silicit|Distancia entre dos átomos de silicio',graphen:'Graphene (one atom thick)|Grafeni (trashësia e një atomi)|Grafeno (espesor de un átomo)',
+nanoroehre:'Carbon nanotube (diameter)|Nanotub karboni (diametri)|Nanotubo de carbono (diámetro)',oxid:'Insulating layer in a transistor (approx.)|Shtresa izoluese në transistor (rreth)|Capa aislante del transistor (aprox.)',
+euv:'EUV light for chipmaking (wavelength)|Drita EUV për prodhimin e çipave (gjatësia e valës)|Luz EUV para fabricar chips (longitud de onda)',
+metall:'Wire spacing in a 3 nm chip|Largësia e linjave në çipin 3 nm|Separación de pistas en un chip de 3 nm',gate3:'Transistor spacing in a 3 nm chip|Largësia e transistorëve në çipin 3 nm|Separación de transistores en un chip de 3 nm',
+bluray:'Blu-ray track spacing|Largësia e gjurmëve Blu-ray|Separación de pistas Blu-ray',dvd:'DVD track spacing|Largësia e gjurmëve DVD|Separación de pistas DVD',cd:'CD track spacing|Largësia e gjurmëve CD|Separación de pistas CD',
+kamerapixel:'Phone camera pixel (approx.)|Pikseli i kamerës së telefonit (rreth)|Píxel de cámara del móvil (aprox.)',intel4004:'Feature size of Intel 4004 (1971)|Madhësia e strukturës Intel 4004 (1971)|Tamaño de estructura del Intel 4004 (1971)',
+displaypixel:'Phone display pixel (approx. 460 ppi)|Pikseli i ekranit të telefonit (rreth 460 ppi)|Píxel de pantalla del móvil (aprox. 460 ppi)',usbc:'USB-C plug|Spina USB-C|Conector USB-C',
+nanosim:'Nano SIM card|Kartë Nano-SIM|Tarjeta nano-SIM',handychip:'Smartphone chip (die, approx.)|Çipi i telefonit (rreth)|Chip de móvil (die, aprox.)',microsd:'microSD card|Kartë microSD|Tarjeta microSD',
+gpudie:'Large graphics chip (die, approx. 800 mm²)|Çip i madh grafik (rreth 800 mm²)|Chip gráfico grande (die, aprox. 800 mm²)',cpu:'PC processor with package (approx.)|Procesor kompjuteri me paketim (rreth)|Procesador de PC con encapsulado (aprox.)',
+wlan5:'Wi-Fi 5 GHz (wavelength)|WiFi 5 GHz (gjatësia e valës)|Wi-Fi 5 GHz (longitud de onda)',wlan24:'Wi-Fi 2.4 GHz (wavelength)|WiFi 2,4 GHz (gjatësia e valës)|Wi-Fi 2,4 GHz (longitud de onda)',
+smartphone:'Smartphone (approx. 6.1 inch)|Smartfon (rreth 6,1 inç)|Smartphone (aprox. 6,1 pulgadas)',wafer:'Silicon wafer|Pllakë silici|Oblea de silicio',
+emikroskop:'Electron microscope resolution (approx.)|Rezolucioni i mikroskopit elektronik (rreth)|Resolución del microscopio electrónico (aprox.)',
+gitterkonst:'Silicon crystal (lattice constant)|Kristali i silicit (konstantja e rrjetës)|Cristal de silicio (constante de red)',
+rekordtransistor:'Smallest transistor (1 nm gate, lab)|Transistori më i vogël (portë 1 nm, laborator)|Transistor más pequeño (puerta de 1 nm, laboratorio)',
+lesekopf:'Hard drive head flying height (approx.)|Lartësia e kokës lexuese të diskut (rreth)|Altura de vuelo del cabezal del disco duro (aprox.)',
+afmspitze:'Atomic force microscope tip (approx.)|Maja e mikroskopit të forcës atomike (rreth)|Punta de microscopio de fuerza atómica (aprox.)',
+gate7:'Transistor spacing in a 7 nm chip|Largësia e transistorëve në çipin 7 nm|Separación de transistores en un chip de 7 nm',
+gate14:'Transistor spacing in a 14 nm chip|Largësia e transistorëve në çipin 14 nm|Separación de transistores en un chip de 14 nm',
+lichtmikroskop:'Light microscope resolution (approx.)|Rezolucioni i mikroskopit optik (rreth)|Resolución del microscopio óptico (aprox.)',
+bluraylaser:'Blu-ray laser (wavelength)|Lazeri Blu-ray (gjatësia e valës)|Láser Blu-ray (longitud de onda)',
+dvdlaser:'DVD laser (wavelength)|Lazeri DVD (gjatësia e valës)|Láser DVD (longitud de onda)',
+cdlaser:'CD laser (wavelength)|Lazeri CD (gjatësia e valës)|Láser CD (longitud de onda)',
+pentium:'Feature size of Intel Pentium (1993)|Madhësia e strukturës Intel Pentium (1993)|Tamaño de estructura del Intel Pentium (1993)',
+infrarot:'Infrared remote control (wavelength)|Telekomanda me rreze infra të kuqe (gjatësia e valës)|Mando a distancia infrarrojo (longitud de onda)',
+i8086:'Feature size of Intel 8086 (1978)|Madhësia e strukturës Intel 8086 (1978)|Tamaño de estructura del Intel 8086 (1978)',
+glasfaserkern:'Optical fiber core (single-mode)|Bërthama e fibrës optike (single-mode)|Núcleo de fibra óptica (monomodo)',
+glasfaser:'Optical fiber with cladding|Fibër optike me mbështjellës|Fibra óptica con revestimiento',
+smd01005:'SMD resistor 01005|Rezistencë SMD 01005|Resistencia SMD 01005',smd0201:'SMD resistor 0201|Rezistencë SMD 0201|Resistencia SMD 0201',
+mote:'Smallest computer (Michigan Micro Mote, approx.)|Kompjuteri më i vogël (Michigan Micro Mote, rreth)|Ordenador más pequeño (Michigan Micro Mote, aprox.)',
+mmwave:'5G mmWave 28 GHz (wavelength)|5G mmWave 28 GHz (gjatësia e valës)|5G mmWave 28 GHz (longitud de onda)',
+simkarte:'SIM card (standard size)|Kartë SIM (madhësi standarde)|Tarjeta SIM (tamaño estándar)',usbstick:'USB stick (approx.)|USB memorie (rreth)|Memoria USB (aprox.)',
+knopfzelle:'Coin cell CR2032|Bateri monedhë CR2032|Pila de botón CR2032',m2ssd:'M.2 SSD (2280)|SSD M.2 (2280)|SSD M.2 (2280)',
+ramriegel:'RAM stick (DDR5)|Modul RAM (DDR5)|Módulo de RAM (DDR5)',sdkarte:'SD card|Kartë SD|Tarjeta SD',
+smartwatch:'Smartwatch (approx.)|Orë inteligjente (rreth)|Reloj inteligente (aprox.)',aabatterie:'AA battery|Bateri AA|Pila AA',
+kreditkarte:'Credit card|Kartë krediti|Tarjeta de crédito',ssd25:'2.5-inch SSD|SSD 2,5 inç|SSD de 2,5 pulgadas',hdd35:'3.5-inch hard drive|Disk i ngurtë 3,5 inç|Disco duro de 3,5 pulgadas',
+mikrowelle:'Microwave oven (wavelength 2.45 GHz)|Furra me mikrovalë (gjatësia e valës 2,45 GHz)|Horno microondas (longitud de onda 2,45 GHz)',
+grafikkarte:'Graphics card (large, approx.)|Kartë grafike (e madhe, rreth)|Tarjeta gráfica (grande, aprox.)',
+wafer200:'Silicon wafer 200 mm|Pllakë silici 200 mm|Oblea de silicio de 200 mm',
+cerebras:'Largest chip in the world (Cerebras WSE-3)|Çipi më i madh në botë (Cerebras WSE-3)|Chip más grande del mundo (Cerebras WSE-3)',
+laptop:'15-inch laptop (open, approx.)|Laptop 15 inç (i hapur, rreth)|Portátil de 15 pulgadas (abierto, aprox.)',
+mainboard:'Motherboard (ATX)|Pllakë amë (ATX)|Placa base (ATX)',tablet:'Tablet (11 inch, approx.)|Tablet (11 inç, rreth)|Tableta (11 pulgadas, aprox.)',
+tv65:'65-inch TV (approx.)|Televizor 65 inç (rreth)|Televisor de 65 pulgadas (aprox.)',serverschrank:'Server rack (42U, approx.)|Raft serverësh (42U, rreth)|Armario de servidores (42U, aprox.)',
+ukw:'FM radio 100 MHz (wavelength)|Radio FM 100 MHz (gjatësia e valës)|Radio FM 100 MHz (longitud de onda)',
+hubble:'Hubble Space Telescope|Teleskopi Hapësinor Hubble|Telescopio espacial Hubble',jwst:'James Webb mirror|Pasqyra e James Webb|Espejo del James Webb',
+funkmast:'Cell tower (approx.)|Antenë e telefonisë celulare (rreth)|Torre de telefonía móvil (aprox.)',
+mittelwelle:'Medium wave radio 1 MHz (wavelength)|Valë e mesme 1 MHz (gjatësia e valës)|Onda media 1 MHz (longitud de onda)',
+dcf77:'DCF77 radio clock transmitter (wavelength)|Transmetuesi i orës radio DCF77 (gjatësia e valës)|Emisor de reloj DCF77 (longitud de onda)',
+lhc:'LHC particle accelerator (diameter)|Përshpejtuesi i grimcave LHC (diametri)|Acelerador de partículas LHC (diámetro)',
+kaninchen:'Rabbit|Lepur|Conejo',huhn:'Chicken|Pulë|Gallina',fuchs:'Red fox|Dhelpër e kuqe|Zorro rojo',adler:'Golden eagle|Shqiponjë e artë|Águila real',
+schildkroete:'Galápagos giant tortoise|Breshkë gjigante e Galapagosit|Tortuga gigante de Galápagos',wolf:'Wolf|Ujk|Lobo',delfin:'Bottlenose dolphin|Delfin|Delfín mular',
+krokodil:'Saltwater crocodile|Krokodil i ujërave të kripura|Cocodrilo marino',tiger:'Tiger|Tigër|Tigre',loewe:'Lion|Luan|León',orca:'Orca (killer whale)|Orka|Orca',
+kamel:'Dromedary camel|Deve njëgungëshe|Dromedario',baer:'Brown bear (standing)|Ari i murrmë (në këmbë)|Oso pardo (de pie)',
+sherman:'General Sherman (largest tree by volume)|General Sherman (pema më e madhe sipas vëllimit)|General Sherman (árbol más grande por volumen)',
+formel1:'Formula 1 car|Makinë Formula 1|Coche de Fórmula 1',hubschrauber:'Helicopter (approx.)|Helikopter (rreth)|Helicóptero (aprox.)',
+uboot:'Submarine (Ohio class)|Nëndetëse (klasa Ohio)|Submarino (clase Ohio)',ice:'ICE train (approx.)|Treni ICE (rreth)|Tren ICE (aprox.)',
+containerschiff:'Largest container ship (approx.)|Anija më e madhe e kontejnerëve (rreth)|Mayor buque portacontenedores (aprox.)',
+neutronteil:'Neutron|Neutron|Neutrón',mitochondrium:'Mitochondrion|Mitokondri|Mitocondria',hefe:'Yeast cell|Qelizë maja|Célula de levadura',
+spermium:'Sperm cell (length)|Spermatozoid (gjatësia)|Espermatozoide (longitud)',regentropfen:'Raindrop (approx.)|Pikë shiu (rreth)|Gota de lluvia (aprox.)',
+schneeflocke:'Snowflake (approx.)|Flok bore (rreth)|Copo de nieve (aprox.)',hagelkorn:'Largest hailstone (record)|Kokrra më e madhe e breshrit (rekord)|Granizo más grande (récord)',
+vesta:'Vesta (asteroid)|Vesta (asteroid)|Vesta (asteroide)',europa:'Europa (moon of Jupiter)|Europa (hëna e Jupiterit)|Europa (luna de Júpiter)',
+io:'Io (moon of Jupiter)|Io (hëna e Jupiterit)|Ío (luna de Júpiter)',titan:'Titan (moon of Saturn)|Titani (hëna e Saturnit)|Titán (luna de Saturno)',
+ganymed:'Ganymede (largest moon)|Ganimedi (hëna më e madhe)|Ganimedes (luna más grande)',pferdekopf:'Horsehead Nebula (approx.)|Mjegullnaja Koka e Kalit (rreth)|Nebulosa Cabeza de Caballo (aprox.)',
+saeulen:'Pillars of Creation (approx.)|Shtyllat e Krijimit (rreth)|Pilares de la Creación (aprox.)',sombrero:'Sombrero Galaxy (approx.)|Galaktika Sombrero (rreth)|Galaxia del Sombrero (aprox.)',
+triangulum:'Triangulum Galaxy|Galaktika e Trekëndëshit|Galaxia del Triángulo',bootes:'Boötes Void (approx.)|Boshllëku i Boötes (rreth)|Vacío de Boötes (aprox.)',
+sloan:'Sloan Great Wall (approx.)|Muri i Madh Sloan (rreth)|Gran Muralla Sloan (aprox.)',
+ligo:'LIGO measuring precision (gravitational waves)|Saktësia e matjes LIGO (valë gravitacionale)|Precisión de medición de LIGO (ondas gravitacionales)',
+gammawelle:'Gamma rays (typical wavelength)|Rrezet gama (gjatësia tipike e valës)|Rayos gamma (longitud de onda típica)',
+elektronwelle:'Electron wave in an electron microscope (200 kV)|Vala e elektronit në mikroskopin elektronik (200 kV)|Onda de electrones en un microscopio electrónico (200 kV)',
+waschmaschine:'Washing machine|Lavatriçe|Lavadora',solarpanel:'Solar panel|Panel diellor|Panel solar',kuehlschrank:'Fridge (approx.)|Frigorifer (rreth)|Nevera (aprox.)',
+windrad:'Wind turbine (modern, approx.)|Turbinë me erë (moderne, rreth)|Aerogenerador (moderno, aprox.)',arecibo:'Arecibo radio telescope|Radioteleskopi Arecibo|Radiotelescopio de Arecibo',
+fast:'FAST radio telescope (largest dish)|Radioteleskopi FAST (pjata më e madhe)|Radiotelescopio FAST (el plato más grande)',
+starlinkbahn:'Starlink orbit (approx.)|Orbita e Starlink (rreth)|Órbita de Starlink (aprox.)',gpsbahn:'GPS orbit|Orbita GPS|Órbita GPS',
+eht:'Event Horizon Telescope (as big as Earth)|Event Horizon Telescope (sa Toka)|Event Horizon Telescope (tan grande como la Tierra)',
+spielzeugauto:'Toy car (approx.)|Makinë lodër (rreth)|Coche de juguete (aprox.)',skateboard:'Skateboard|Skateboard|Monopatín',gokart:'Go-kart|Go-kart|Kart',
+tretroller:'Kick scooter|Patinetë|Patinete',escooter:'E-scooter|Patinetë elektrike|Patinete eléctrico',motorroller:'Motor scooter|Skuter|Scooter',motorrad:'Motorcycle|Motoçikletë|Motocicleta',
+traktor:'Tractor (approx.)|Traktor (rreth)|Tractor (aprox.)',feuerwehr:'Fire truck (approx.)|Kamion zjarrfikës (rreth)|Camión de bomberos (aprox.)',
+belaz:'Largest dump truck (BelAZ 75710)|Kamioni më i madh vetëshkarkues (BelAZ 75710)|Mayor camión minero (BelAZ 75710)',an225:'||',falcon9:'Falcon 9 rocket|Raketa Falcon 9|Cohete Falcon 9',
+sls:'SLS moon rocket|Raketa hënore SLS|Cohete lunar SLS',hindenburg:'Airship Hindenburg|Aeroanija Hindenburg|Dirigible Hindenburg',kreuzfahrt:'Cruise ship (largest, approx.)|Anija turistike (më e madhja, rreth)|Crucero (el más grande, aprox.)',
+euro:'1 euro coin|Monedhë 1 euro|Moneda de 1 euro',golfball:'Golf ball|Top golfi|Pelota de golf',tennisball:'Tennis ball|Top tenisi|Pelota de tenis',apfel:'Apple (approx.)|Mollë (rreth)|Manzana (aprox.)',
+bleistift:'Pencil|Laps|Lápiz',fussball:'Football|Top futbolli|Balón de fútbol',basketball:'Basketball|Top basketbolli|Balón de baloncesto',a4:'A4 sheet of paper|Fletë A4|Hoja A4',
+sofa:'Sofa (approx.)|Divan (rreth)|Sofá (aprox.)',tuer:'Door|Derë|Puerta',fussballtor:'Football goal|Portë futbolli|Portería de fútbol',basketballkorb:'Basketball hoop (height)|Koshi i basketbollit (lartësia)|Canasta de baloncesto (altura)',
+smart:'Microcar (2 seats)|Makinë e vogël (2 vende)|Microcoche (2 plazas)',mondauto:'Moon buggy (Apollo LRV)|Makina hënore (Apollo LRV)|Vehículo lunar (Apollo LRV)',
+marsrover:'Mars rover Perseverance|Roveri marsian Perseverance|Rover marciano Perseverance',pickup:'Pickup truck|Pikap|Camioneta pickup',monstertruck:'Monster truck|Monster truck|Monster truck',
+segelboot:'Sailboat (dinghy, approx.)|Varkë me vela (rreth)|Velero (bote, aprox.)',wohnmobil:'Motorhome (approx.)|Autokamper (rreth)|Autocaravana (aprox.)',
+cessna:'Small plane (Cessna 172)|Avion i vogël (Cessna 172)|Avioneta (Cessna 172)',stretch:'Stretch limousine (approx.)|Limuzinë e zgjatur (rreth)|Limusina (aprox.)',
+panzer:'Battle tank (approx.)|Tank luftarak (rreth)|Tanque de combate (aprox.)',kampfjet:'Fighter jet (F-16)|Avion luftarak (F-16)|Caza (F-16)',
+ballon:'Hot-air balloon (approx.)|Balonë me ajër të nxehtë (rreth)|Globo aerostático (aprox.)',strassenbahn:'Tram (approx.)|Tramvaj (rreth)|Tranvía (aprox.)',
+shuttle:'Space Shuttle|Anija kozmike Space Shuttle|Transbordador espacial',concorde:'||',jacht:'Superyacht (approx.)|Superjaht (rreth)|Superyate (aprox.)',
+oeltanker:'Longest ship (Seawise Giant, approx.)|Anija më e gjatë (Seawise Giant, rreth)|Barco más largo (Seawise Giant, aprox.)',
+gate5:'Transistor spacing in a 5 nm chip|Largësia e transistorëve në çipin 5 nm|Separación de transistores en un chip de 5 nm',
+duvlaser:'DUV laser for chips (193 nm wavelength)|Lazeri DUV për çipa (gjatësia e valës 193 nm)|Láser DUV para chips (longitud de onda 193 nm)',
+usba:'USB-A plug|Spina USB-A|Conector USB-A',computermaus:'Computer mouse (approx.)|Mi kompjuteri (rreth)|Ratón de ordenador (aprox.)',
+saugroboter:'Robot vacuum (approx.)|Fshesë robot (rreth)|Robot aspirador (aprox.)',drohne:'Camera drone (approx.)|Dron me kamerë (rreth)|Dron con cámara (aprox.)',
+elt:'Extremely Large Telescope (mirror)|Extremely Large Telescope (pasqyra)|Extremely Large Telescope (espejo)',strommast:'High-voltage pylon (approx.)|Shtyllë e tensionit të lartë (rreth)|Torre de alta tensión (aprox.)',
+effelsberg:'Effelsberg radio telescope|Radioteleskopi Effelsberg|Radiotelescopio de Effelsberg',kuehlturm:'Cooling tower (power plant, approx.)|Kullë ftohëse (centrali, rreth)|Torre de refrigeración (central, aprox.)',
+urankern:'Uranium nucleus|Bërthama e uraniumit|Núcleo de uranio',goldatom:'Gold atom|Atom ari|Átomo de oro',uranatom:'Uranium atom (approx.)|Atom uraniumi (rreth)|Átomo de uranio (aprox.)',
+buckyball:'Buckyball (C60)|Buckyball (C60)|Fullereno (C60)',koffein:'Caffeine molecule (approx.)|Molekulë kafeine (rreth)|Molécula de cafeína (aprox.)',
+insulin:'Insulin molecule (approx.)|Molekulë insuline (rreth)|Molécula de insulina (aprox.)',polio:'Poliovirus|Virusi i poliomielitit|Poliovirus',
+tmv:'Tobacco mosaic virus (length)|Virusi i mozaikut të duhanit (gjatësia)|Virus del mosaico del tabaco (longitud)',phage:'Bacteriophage T4 (approx.)|Bakteriofagu T4 (rreth)|Bacteriófago T4 (aprox.)',
+mycoplasma:'Mycoplasma (smallest bacterium, approx.)|Mikoplazma (bakteri më i vogël, rreth)|Micoplasma (bacteria más pequeña, aprox.)',mimivirus:'Mimivirus (giant virus)|Mimivirus (virus gjigant)|Mimivirus (virus gigante)',
+ebola:'Ebola virus (length, approx.)|Virusi Ebola (gjatësia, rreth)|Virus del Ébola (longitud, aprox.)',pm25:'Fine dust PM2.5|Grimca të imëta PM2,5|Partículas finas PM2,5',
+chloroplast:'Chloroplast (approx.)|Kloroplast (rreth)|Cloroplasto (aprox.)',spinnenseide:'Spider silk (thickness, approx.)|Mëndafsh merimange (trashësia, rreth)|Seda de araña (grosor, aprox.)',
+zellkern:'Cell nucleus (approx.)|Bërthama e qelizës (rreth)|Núcleo celular (aprox.)',pm10:'Dust PM10|Grimca PM10|Partículas PM10',leukozyt:'White blood cell|Qelizë e bardhë e gjakut|Glóbulo blanco',
+pantoffel:'Paramecium|Paramecium|Paramecio',staubmilbe:'House dust mite|Marimangë e pluhurit|Ácaro del polvo',
+wega:'Vega|Vega|Vega',
+pc:'PC case (mid tower)|Kasë kompjuteri (mid tower)|Torre de PC',monitor:'27-inch monitor (with stand)|Monitor 27 inç (me mbajtëse)|Monitor de 27 pulgadas (con pie)',
+quark:'Quark (upper limit)|Kuark (kufiri i sipërm)|Quark (límite superior)',helium:'Helium atom|Atom heliumi|Átomo de helio',roentgen:'X-rays (typical wavelength)|Rrezet X (gjatësia tipike e valës)|Rayos X (longitud de onda típica)',
+glukose:'Glucose molecule|Molekulë glukoze|Molécula de glucosa',haemoglobin:'Hemoglobin (protein)|Hemoglobina (proteinë)|Hemoglobina (proteína)',membran:'Cell membrane (thickness)|Membrana qelizore (trashësia)|Membrana celular (espesor)',
+antikoerper:'Antibody|Antitrup|Anticuerpo',ribosom:'Ribosome|Ribozom|Ribosoma',gruenlicht:'Green light (wavelength)|Drita e gjelbër (gjatësia e valës)|Luz verde (longitud de onda)',
+planck:'Planck length|Gjatësia e Plankut|Longitud de Planck',proton:'Proton|Proton|Protón',goldkern:'Gold nucleus|Bërthama e atomit të arit|Núcleo de oro',
+hatom:'Hydrogen atom|Atom hidrogjeni|Átomo de hidrógeno',catom:'Carbon atom|Atom karboni|Átomo de carbono',wasser:'Water molecule|Molekulë uji|Molécula de agua',
+dna:'DNA double helix (one turn)|Spiralja e ADN-së (një rrotullim)|Doble hélice de ADN (una vuelta)',corona:'Coronavirus|Koronavirus|Coronavirus',ecoli:'E. coli bacterium|Bakteri E. coli|Bacteria E. coli',
+blutk:'Red blood cell|Qelizë e kuqe e gjakut|Glóbulo rojo',pollen:'Pollen grain|Kokërr poleni|Grano de polen',haar:'Human hair (thickness)|Fije floku (trashësia)|Cabello humano (grosor)',
+eizelle:'Human egg cell|Qeliza vezë e njeriut|Óvulo humano',amoebe:'Amoeba|Amebë|Ameba',sandkorn:'Grain of sand|Kokërr rëre|Grano de arena',
+wolke:'Cumulus cloud|Re kumulus|Nube cúmulo',fuji:'Mount Fuji|Mali Fuji|Monte Fuji',matterhorn:'||Cervino',kilimandscharo:'Kilimanjaro|Kilimanxharo|Kilimanjaro',
+everest:'Mount Everest|Mali Everest|Monte Everest',maunakea:'Mauna Kea (from sea floor)|Mauna Kea (nga fundi i detit)|Mauna Kea (desde el fondo marino)',
+flughoehe:'Airliner cruising altitude|Lartësia e fluturimit të avionit|Altitud de crucero de un avión',karman:'Edge of space (Kármán line)|Kufiri i hapësirës (vija Kármán)|Límite del espacio (línea de Kármán)',
+issbahn:'ISS orbit|Orbita e ISS|Órbita de la ISS',geo:'Geostationary orbit|Orbita gjeostacionare|Órbita geoestacionaria',
+halley:"Halley's Comet (nucleus)|Kometa e Halleit (bërthama)|Cometa Halley (núcleo)",olympus:'Olympus Mons (Mars)|Olympus Mons (Marsi)|Monte Olimpo (Marte)',
+ceres:'|Cerera|',pluto:'|Plutoni|Plutón',mond:'Moon|Hëna|Luna',merkur:'Mercury|Mërkuri|Mercurio',mars:'|Marsi|Marte',venus:'|Venera|',erde:'Earth|Toka|Tierra',
+neptun:'Neptune|Neptuni|Neptuno',uranus:'|Urani|Urano',saturn:'|Saturni|Saturno',jupiter:'|Jupiteri|Júpiter',sonne:'Sun|Dielli|Sol',
+neptunbahn:"Solar system (to Neptune's orbit)|Sistemi diellor (deri te orbita e Neptunit)|Sistema solar (hasta la órbita de Neptuno)",oort:'Oort cloud (estimate)|Reja e Oortit (vlerësim)|Nube de Oort (estimación)',
+neutron:'Neutron star|Yll neutronik|Estrella de neutrones',siriusb:'White dwarf (Sirius B)|Xhuxh i bardhë (Sirius B)|Enana blanca (Sirio B)',sirius:'||Sirio A',
+sgra:'Sagittarius A* (black hole)|Sagittarius A* (vrimë e zezë)|Sagitario A* (agujero negro)',arktur:'Arcturus|Arkturi|Arturo',polaris:'Polaris|Ylli Polar|Estrella Polar',
+aldebaran:'|Aldebarani|Aldebarán',beteigeuze:'Betelgeuse|Betelgeuze|Betelgeuse',stephenson:'Stephenson 2-18 (estimate)|Stephenson 2-18 (vlerësim)|Stephenson 2-18 (estimación)',
+m87:'M87* (black hole)|M87* (vrimë e zezë)|M87* (agujero negro)',ton618:'TON 618 (black hole)|TON 618 (vrimë e zezë)|TON 618 (agujero negro)',
+helio:'Heliosphere|Heliosfera|Heliosfera',krebs:'Crab Nebula|Mjegullnaja e Gaforres|Nebulosa del Cangrejo',orion:'Orion Nebula|Mjegullnaja e Orionit|Nebulosa de Orión',
+omegacen:'Omega Centauri (star cluster)|Omega Centauri (grumbull yjesh)|Omega Centauri (cúmulo estelar)',lmc:'Large Magellanic Cloud|Reja e Madhe e Magelanit|Gran Nube de Magallanes',
+milchstrasse:'Milky Way|Rruga e Qumështit|Vía Láctea',andromeda:'Andromeda Galaxy|Galaktika e Andromedës|Galaxia de Andrómeda',ic1101:'IC 1101 (estimate)|IC 1101 (vlerësim)|IC 1101 (estimación)',
+lokale:'Local Group|Grupi Lokal|Grupo Local',virgo:'Virgo Supercluster|Supergrumbulli i Virgjëreshës|Supercúmulo de Virgo',laniakea:'Laniakea Supercluster|Supergrumbulli Laniakea|Supercúmulo Laniakea',
+hercules:'Hercules–Corona Borealis Great Wall|Muri i Madh Herkul–Kurora Veriore|Gran Muralla Hércules–Corona Boreal',universum:'Observable universe|Universi i vëzhgueshëm|Universo observable'
+};
+const LANGS=['de','en','sq','es'];
+let LANG='de';
+try{ const s=localStorage.getItem('groessenatlas.lang'); if(LANGS.includes(s)) LANG=s; else { const nl=(navigator.language||'de').slice(0,2); if(LANGS.includes(nl)) LANG=nl; } }catch(e){}
+const L=()=>I18N[LANG];
+const fill=(s,o)=>s.replace(/\{(\w+)\}/g,(m,k)=>o[k]!=null?o[k]:m);
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss');
+for(const d of DB){ d.names={de:d.name}; const parts=(NAMES[d.id]||'').split('|'); ['en','sq','es'].forEach((k,i)=>{ d.names[k]=parts[i]||d.name; }); d.keys=[...new Set(Object.values(d.names).map(norm))]; }
+function tn(o){ return (o.names&&o.names[LANG])||o.name; }
+function catName(k){ return L().cats[k]||L().ownCat; }
+
+/* ---------- Formatierung ---------- */
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sup=n=>String(n).split('').map(ch=>SUP[ch]||ch).join('');
+function nf(v,sig=3){ const loc=L().loc; try{ if(v>=1000) return Math.round(v).toLocaleString(loc); return v.toLocaleString(loc,{maximumSignificantDigits:sig}); }catch(e){ return String(+v.toPrecision(sig)); } }
+function LU(){ const u=L().u; return [[1e-15,'fm',1e-15],[1e-12,'pm',1e-12],[1e-9,'nm',1e-9],[1e-6,'µm',1e-6],[1e-3,'mm',1e-3],[1e-2,'cm',1e-2],[1,'m',1],[1e4,'km',1e3],[1e9,u.mkm,1e9],[AU,u.au,AU],[LY,u.ly,LY],[1e6*LY,u.mly,1e6*LY],[1e9*LY,u.bly,1e9*LY]]; }
+function fmtLen(m){
+  if(!(m>0)) return '0 m';
+  if(m<1e-15){ const e=Math.floor(Math.log10(m)); return nf(m/10**e)+' × 10'+sup(e)+' m'; }
+  const lu=LU(); let u=lu[0]; for(const x of lu) if(m>=x[0]) u=x;
+  return nf(m/u[2])+' '+u[1];
+}
+function fmtCount(r){
+  const c3=L().cnt;
+  if(r<1000) return nf(r,3);
+  if(r<1e6) return nf(r);
+  if(r<1e9) return nf(r/1e6)+' '+c3[0];
+  if(r<1e12) return nf(r/1e9)+' '+c3[1];
+  if(r<1e15) return nf(r/1e12)+' '+c3[2];
+  const e=Math.floor(Math.log10(r)); return nf(r/10**e,2)+' × 10'+sup(e);
+}
+const ROUND=new Set(['sphere','atom','virus','galaxy','nebula','cluster','cosmos','orbit','blackhole','wafer','ring']);
+function isLong(o){ return !ROUND.has(o.shape) && o.shape!=='line' && o.w>o.h*1.5; }
+function mainSize(o){ return o.shape==='line'?o.h:(isLong(o)?o.w:o.h); }
+function mainDim(o){
+  const t=L();
+  if(o.shape==='line') return fmtLen(o.h)+' '+t.high;
+  if(o.shape==='wave') return 'λ '+fmtLen(o.h);
+  if(o.shape==='fins') return fmtLen(o.h)+' '+t.gapS;
+  if(ROUND.has(o.shape)) return 'Ø '+fmtLen(o.h);
+  if(isLong(o)) return fmtLen(o.w)+' '+t.long;
+  return fmtLen(o.h);
+}
+
+/* ---------- Zustand ---------- */
+const KEY='groessenatlas.v1';
+const st={items:[],sel:null,sort:'size',lvh:0,p:0,anim:null,follow:null,play:null,preset:null};
+let uidN=1;
+function resolve(it){ if(it.custom) return it; const d=DBM[it.id]; return d?Object.assign({uid:it.uid},d):null; }
+function view(){
+  const v=st.items.map(resolve).filter(Boolean);
+  if(st.sort==='size') v.sort((a,b)=>a.h-b.h);
+  return v;
+}
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify({items:st.items.map(i=>i.custom?{custom:1,ai:i.ai?1:0,what:i.what||'',name:i.name,h:i.h,w:i.w,shape:i.shape,color:i.color}:{id:i.id}),sort:st.sort})); }catch(e){} }
+function load(){ try{ const d=JSON.parse(localStorage.getItem(KEY)||'null'); if(!d||!Array.isArray(d.items)) return false;
+  st.items=d.items.map(x=>x.custom?{uid:uidN++,custom:true,ai:!!x.ai,what:String(x.what||'').slice(0,140),cat:'eigen',name:String(x.name).slice(0,60),h:+x.h,w:+x.w,shape:x.shape,color:x.color,o:{}}:{uid:uidN++,id:x.id}).filter(x=>x.custom?x.h>0:DBM[x.id]);
+  st.sort=d.sort==='added'?'added':'size'; return st.items.length>0; }catch(e){ return false; } }
+
+/* ---------- Canvas ---------- */
+const cv=document.getElementById('cv'), c=cv.getContext('2d'), stage=document.getElementById('stage');
+let W=0,H=0,DPR=1,T={},lastG=null,raf=0,AT=0,lastDrawT=0;
+const ANIM_SHAPES=new Set(['windmill','wheel','atom','wave','dna','galaxy','blackhole','virus','bike','car','fish','orbit','ring','heli','drone','cooling']);
+function animOn(){ return typeof TH!=='undefined'&&TH.anim!==false&&document.visibilityState!=='hidden'; }
+function at(){ return animOn()?AT:0; }
+const FS='"IBM Plex Sans",system-ui,sans-serif', FM='"IBM Plex Mono",ui-monospace,monospace';
+function readTheme(){ const cs=getComputedStyle(document.documentElement); const g=k=>cs.getPropertyValue(k).trim();
+  T={stage:g('--stage'),grid:g('--grid'),ruler:g('--ruler'),ink:g('--ink'),muted:g('--muted'),accent:g('--accent'),line:g('--line')}; req(); }
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readTheme);
+new MutationObserver(readTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});
+function resize(){ const r=stage.getBoundingClientRect(); DPR=Math.min(window.devicePixelRatio||1,2); W=Math.max(200,r.width); H=Math.max(200,r.height); cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); req(); }
+new ResizeObserver(resize).observe(stage);
+
+function hexRGB(hex){ const n=parseInt(String(hex).replace('#','').slice(0,6),16)||0; return [n>>16&255,n>>8&255,n&255]; }
+function shade(hex,t){ let [r,g,b]=hexRGB(hex); const Tt=t>0?255:0,k=Math.abs(t); r=Math.round(r+(Tt-r)*k); g=Math.round(g+(Tt-g)*k); b=Math.round(b+(Tt-b)*k); return `rgb(${r},${g},${b})`; }
+function rgba(hex,a){ const [r,g,b]=hexRGB(hex); return `rgba(${r},${g},${b},${a})`; }
+function hashStr(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619);} return h>>>0; }
+function rng(seed){ let a=seed||1; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+function ell(x,y,rx,ry){ c.beginPath(); c.ellipse(x,y,Math.max(rx,.01),Math.max(ry,.01),0,0,Math.PI*2); c.fill(); }
+function rr(x,y,w,h,r){ r=Math.max(0,Math.min(r||0,w/2,h/2)); c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); c.fill(); }
+function poly(p){ c.beginPath(); c.moveTo(p[0],p[1]); for(let i=2;i<p.length;i+=2) c.lineTo(p[i],p[i+1]); c.closePath(); c.fill(); }
+function seg(x1,y1,x2,y2){ c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke(); }
+
+/* Formen: (x=links, y=Boden, w,h in px) */
+const SH={
+person(x,y,w,h,col){ c.fillStyle=col; const cx=x+w/2, hr=h*.068; ell(cx,y-h+hr,hr*.9,hr);
+  rr(cx-w*.09,y-h+hr*1.7,w*.18,hr*.8,0);
+  const sh=y-h+hr*2.15, hip=y-h*.47;
+  rr(cx-w*.40,sh,w*.80,hip-sh+h*.04,w*.16);
+  rr(cx-w*.5,sh+h*.01,w*.15,h*.36,w*.07); rr(cx+w*.35,sh+h*.01,w*.15,h*.36,w*.07);
+  rr(cx-w*.34,hip-h*.02,w*.31,y-hip+h*.02,w*.08); rr(cx+w*.03,hip-h*.02,w*.31,y-hip+h*.02,w*.08); },
+quad(x,y,w,h,col,o){ c.fillStyle=col; c.strokeStyle=col; c.lineCap='round';
+  if(o.neck){ ell(x+w*.42,y-h*.42,w*.3,h*.11);
+    for(const lx of [.18,.28,.56,.66]) rr(x+w*lx,y-h*.42,w*.05,h*.42,w*.02);
+    c.lineWidth=Math.max(1,w*.07); c.beginPath(); c.moveTo(x+w*.62,y-h*.45); c.quadraticCurveTo(x+w*.82,y-h*.6,x+w*.88,y-h*.92); c.stroke();
+    ell(x+w*.91,y-h*.94,w*.07,h*.045);
+    c.lineWidth=Math.max(1,w*.03); seg(x+w*.14,y-h*.44,x+w*.01,y-h*.3); return; }
+  rr(x+w*.1,y-h*.86,w*.68,h*.46,h*.2);
+  for(const lx of [.13,.24,.6,.7]) rr(x+w*lx,y-h*.5,w*.08,h*.5,w*.03);
+  poly([x+w*.68,y-h*.84,x+w*.84,y-h*.99,x+w*.94,y-h*.88,x+w*.78,y-h*.58]); ell(x+w*.89,y-h*.88,w*.09,h*.12);
+  c.lineWidth=Math.max(1,w*.025); seg(x+w*.11,y-h*.78,x+w*.02,y-h*.5);
+  if(o.trunk){ c.lineWidth=Math.max(1,w*.05); c.beginPath(); c.moveTo(x+w*.95,y-h*.82); c.quadraticCurveTo(x+w*.99,y-h*.5,x+w*.96,y-h*.12); c.stroke(); } },
+fish(x,y,w,h,col){ c.fillStyle=col; const cy=y-h/2; ell(x+w*.48,cy,w*.42,h*.4); const sw=Math.sin(at()*2.6)*h*.12;
+  poly([x+w*.12,cy,x,cy-h*.5+sw,x+w*.03,cy+sw*.5,x,cy+h*.5+sw]);
+  poly([x+w*.42,cy-h*.36,x+w*.5,y-h,x+w*.58,cy-h*.34]);
+  c.fillStyle=shade(col,-.6); ell(x+w*.8,cy-h*.1,h*.05,h*.05); },
+bird(x,y,w,h,col){ c.fillStyle=col; c.strokeStyle=col; c.lineCap='round';
+  c.lineWidth=Math.max(.6,w*.035); seg(x+w*.38,y-h*.3,x+w*.36,y); seg(x+w*.5,y-h*.3,x+w*.52,y);
+  ell(x+w*.42,y-h*.5,w*.38,h*.24);
+  const r=Math.min(w*.14,h*.1), hx=x+w*.72, hy=y-h+r;
+  c.lineWidth=r*1.1; seg(x+w*.6,y-h*.58,hx,hy); ell(hx,hy,r,r);
+  c.fillStyle=shade(col,.5); poly([hx+r*.8,hy-r*.3,hx+r*2,hy,hx+r*.8,hy+r*.3]); },
+insect(x,y,w,h,col){ const cy=y-h*.55; c.strokeStyle=shade(col,-.5); c.lineWidth=Math.max(.5,h*.06);
+  for(const fx of [.32,.55,.8]){ seg(x+w*.58,cy,x+w*fx,y); }
+  c.fillStyle=col; ell(x+w*.3,cy,w*.28,h*.42); ell(x+w*.6,cy,w*.14,h*.3); c.fillStyle=shade(col,-.4); ell(x+w*.82,cy,w*.1,h*.24); },
+dino(x,y,w,h,col){ c.fillStyle=col;
+  poly([x+w*.4,y-h*.78,x,y-h*.66,x+w*.42,y-h*.48]);
+  ell(x+w*.5,y-h*.62,w*.17,h*.24);
+  poly([x+w*.6,y-h*.8,x+w*.72,y-h,x+w*.98,y-h*.95,x+w,y-h*.82,x+w*.78,y-h*.76,x+w*.66,y-h*.55]);
+  rr(x+w*.44,y-h*.55,w*.06,h*.55,w*.02); rr(x+w*.53,y-h*.55,w*.06,h*.55,w*.02); },
+tree(x,y,w,h,col,o){ const cx=x+w/2;
+  if(o.flower){ c.strokeStyle='#4c8a3a'; c.lineWidth=Math.max(1,w*.07); seg(cx,y,cx,y-h*.85); c.fillStyle='#4c8a3a'; ell(cx-w*.15,y-h*.45,w*.16,w*.07);
+    const r=w*.45; c.fillStyle=col; ell(cx,y-h+r,r,r); c.fillStyle='#6a4428'; ell(cx,y-h+r,r*.45,r*.45); return; }
+  c.fillStyle='#7a5534';
+  if(o.conifer){ rr(cx-w*.05,y-h*.2,w*.1,h*.2,0); c.fillStyle=col; poly([cx,y-h,x+w,y-h*.14,x,y-h*.14]); return; }
+  rr(cx-w*.07,y-h*.45,w*.14,h*.45,0); c.fillStyle=col; ell(cx,y-h*.6,w*.5,h*.4); c.fillStyle=shade(col,.15); ell(cx-w*.12,y-h*.7,w*.25,h*.2); },
+cactus(x,y,w,h,col){ c.fillStyle=col; const cx=x+w/2;
+  rr(cx-w*.15,y-h,w*.3,h,w*.15);
+  rr(x+w*.04,y-h*.75,w*.18,h*.32,w*.09); rr(x+w*.04,y-h*.52,w*.3,w*.18,w*.09);
+  rr(x+w*.78,y-h*.88,w*.18,h*.36,w*.09); rr(x+w*.62,y-h*.62,w*.34,w*.18,w*.09); },
+house(x,y,w,h,col){ const cx=x+w/2; c.fillStyle='#d9cdb8'; rr(x+w*.08,y-h*.58,w*.84,h*.58,0);
+  c.fillStyle=col; poly([x,y-h*.56,cx,y-h,x+w,y-h*.56]);
+  c.fillStyle='#5a4030'; rr(cx-w*.07,y-h*.3,w*.14,h*.3,0); c.fillStyle='#8fb4d8'; rr(x+w*.18,y-h*.45,w*.16,h*.14,0); rr(x+w*.66,y-h*.45,w*.16,h*.14,0); },
+building(x,y,w,h,col,o,it){ const bh=o.spire?h*.86:h; c.fillStyle=col;
+  if(o.spire){ rr(x+w*.2,y-bh-h*.04,w*.6,h*.05,0); rr(x+w/2-w*.03,y-h,w*.06,h-bh,0); }
+  rr(x,y-bh,w,bh,0);
+  const fp=h/(it.h/3.6);
+  if(fp>=3){ c.fillStyle='rgba(255,255,255,.18)'; for(let yy=y-bh+fp*.5;yy<y-2;yy+=fp) c.fillRect(x+w*.06,yy,w*.88,Math.max(1,fp*.35)); } },
+tower(x,y,w,h,col,o){ const cx=x+w/2; c.fillStyle=col; const k=o.kind;
+  if((k==='tv'||k==='spire')&&Math.floor(at()*1.3)%2===0){ c.save(); c.fillStyle='#ff3b30'; ell(cx,y-h,Math.max(1.6,w*.03),Math.max(1.6,w*.03)); c.restore(); }
+  if(k==='church'){ if(w>h*.3){ c.fillStyle=shade(col,-.12); rr(x,y-h*.28,w,h*.28,0); poly([x,y-h*.28,x+w*.08,y-h*.38,x+w*.92,y-h*.38,x+w,y-h*.28]); c.fillStyle=col; }
+      const tw=w>h*.3?w*.24:w*.8; rr(cx-tw/2,y-h*.72,tw,h*.72,0); poly([cx-tw/2,y-h*.72,cx,y-h,cx+tw/2,y-h*.72]);
+      if(w<=h*.3){ c.fillStyle='#efe6c8'; ell(cx,y-h*.62,tw*.3,tw*.3); } return; }
+  if(k==='tv'){ poly([cx-w*.14,y,cx-w*.06,y-h*.68,cx+w*.06,y-h*.68,cx+w*.14,y]); rr(x,y-h*.66,w,h*.06,h*.03); rr(cx-w*.025,y-h,w*.05,h*.34,0); return; }
+  if(k==='eiffel'){ c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo(cx-w*.1,y-h*.35,cx-w*.035,y-h*.88); c.lineTo(cx+w*.035,y-h*.88); c.quadraticCurveTo(cx+w*.1,y-h*.35,x+w,y); c.closePath(); c.fill();
+      c.fillStyle=T.stage; c.beginPath(); c.moveTo(x+w*.2,y); c.quadraticCurveTo(cx,y-h*.28,x+w*.8,y); c.closePath(); c.fill();
+      c.fillStyle=col; rr(cx-w*.3,y-h*.2,w*.6,h*.015,0); rr(cx-w*.15,y-h*.38,w*.3,h*.012,0); rr(cx-w*.012,y-h,w*.024,h*.13,0); return; }
+  if(k==='spire'){ for(let i=0;i<6;i++){ const tw=w*(1-i*.15); c.fillStyle=i%2?shade(col,-.08):col; rr(cx-tw/2,y-h*.13*(i+1),tw,h*.13+.5,0); }
+      c.fillStyle=col; poly([cx-w*.07,y-h*.78,cx,y-h,cx+w*.07,y-h*.78]); return; }
+  rr(x,y-h,w,h,0); },
+pyramid(x,y,w,h,col){ const cx=x+w/2; c.fillStyle=col; poly([x,y,cx,y-h,x+w,y]); c.fillStyle=shade(col,-.15); poly([cx,y-h,x+w,y,cx+w*.1,y]); },
+mountain(x,y,w,h,col,o){ const P=[x,y,x+w*.28,y-h*.52,x+w*.4,y-h*.68,x+w*.5,y-h,x+w*.6,y-h*.74,x+w*.74,y-h*.5,x+w,y];
+  c.fillStyle=col; poly(P); c.fillStyle=shade(col,-.18); poly([x+w*.5,y-h,x+w*.6,y-h*.74,x+w*.74,y-h*.5,x+w,y,x+w*.55,y]);
+  if(o.snow){ c.save(); c.beginPath(); c.moveTo(P[0],P[1]); for(let i=2;i<P.length;i+=2) c.lineTo(P[i],P[i+1]); c.closePath(); c.clip();
+    c.fillStyle='#eef2f7'; poly([x,y-h*.8,x+w*.42,y-h*.74,x+w*.47,y-h*.83,x+w*.54,y-h*.73,x+w*.6,y-h*.81,x+w,y-h*.76,x+w,y-h-2,x,y-h-2]); c.restore(); } },
+wheel(x,y,w,h,col){ const R=Math.min(w,h)/2*.96, cx=x+w/2, cy=y-h+R; const str=shade(col,-.45);
+  c.strokeStyle=str; c.lineWidth=Math.max(1,R*.05); seg(cx,cy,cx-R*.55,y); seg(cx,cy,cx+R*.55,y);
+  c.lineWidth=Math.max(1,R*.035); c.beginPath(); c.arc(cx,cy,R*.9,0,Math.PI*2); c.stroke();
+  c.lineWidth=Math.max(.5,R*.012); for(let i=0;i<16;i++){ const a=i/16*Math.PI*2+at()*.15; seg(cx,cy,cx+Math.cos(a)*R*.9,cy+Math.sin(a)*R*.9); }
+  c.fillStyle=col; for(let i=0;i<15;i++){ const a=i/15*Math.PI*2+.2+at()*.15; const s=R*.11; rr(cx+Math.cos(a)*R*.9-s/2,cy+Math.sin(a)*R*.9-s/2,s,s*.8,s*.15); } },
+car(x,y,w,h,col,o){ const r=h*.19, k=o.kind; c.fillStyle=col; let wh=[.18,.82];
+  if(k==='skate'){ rr(x,y-h*.78,w,h*.22,h*.11); c.fillStyle='#e8d070'; for(const f of [.2,.8]) ell(x+w*f,y-h*.28,h*.28,h*.28); return; }
+  if(k==='bus'){ rr(x,y-h,w,h*.86,h*.08); c.fillStyle='#a8c8e6'; rr(x+w*.03,y-h*.88,w*.92,h*.3,h*.04); wh=[.15,.82]; }
+  else if(k==='truck'){ rr(x,y-h,w*.8,h*.8,h*.03); c.fillStyle=shade(col,-.2); rr(x+w*.82,y-h*.75,w*.18,h*.62,h*.06); c.fillStyle='#a8c8e6'; rr(x+w*.88,y-h*.7,w*.1,h*.2,h*.03); wh=[.1,.2,.68,.9]; }
+  else { rr(x,y-h*.62,w,h*.42,h*.12); poly([x+w*.2,y-h*.6,x+w*.32,y-h,x+w*.7,y-h,x+w*.82,y-h*.6]); c.fillStyle='#a8c8e6'; poly([x+w*.27,y-h*.62,x+w*.35,y-h*.92,x+w*.67,y-h*.92,x+w*.76,y-h*.62]); }
+  for(const f of wh){ const wx=x+w*f; c.fillStyle='#24272e'; ell(wx,y-r,r,r); c.fillStyle='#9aa0aa'; ell(wx,y-r,r*.45,r*.45); if(r>4){ c.strokeStyle='#24272e'; c.lineWidth=Math.max(1,r*.09); for(let q=0;q<3;q++){ const a=at()*2.4+q*Math.PI/3; seg(wx-Math.cos(a)*r*.42,y-r-Math.sin(a)*r*.42,wx+Math.cos(a)*r*.42,y-r+Math.sin(a)*r*.42); } } } },
+bike(x,y,w,h,col){ const r=w*.21; c.strokeStyle=col; c.lineWidth=Math.max(1,w*.03); c.lineCap='round';
+  for(const cx of [x+r,x+w-r]){ c.beginPath(); c.arc(cx,y-r,r*.95,0,Math.PI*2); c.stroke(); if(r>5){ c.save(); c.lineWidth=Math.max(.5,w*.008); for(let q=0;q<4;q++){ const a=at()*2.4+q*Math.PI/4; seg(cx-Math.cos(a)*r*.92,y-r-Math.sin(a)*r*.92,cx+Math.cos(a)*r*.92,y-r+Math.sin(a)*r*.92); } c.restore(); } }
+  const rh=[x+r,y-r], cr=[x+w*.45,y-r], seat=[x+w*.38,y-h*.75], head=[x+w*.72,y-h*.78], fh=[x+w-r,y-r];
+  c.beginPath(); c.moveTo(...rh); c.lineTo(...seat); c.lineTo(...cr); c.lineTo(...rh); c.moveTo(...cr); c.lineTo(...head); c.lineTo(...seat); c.moveTo(...head); c.lineTo(...fh); c.moveTo(...head); c.lineTo(x+w*.68,y-h); c.lineTo(x+w*.78,y-h); c.stroke();
+  c.fillStyle=col; rr(seat[0]-w*.06,seat[1]-h*.05,w*.12,h*.05,h*.02); },
+plane(x,y,w,h,col){ c.fillStyle=shade(col,-.15); poly([x+w*.02,y-h*.48,x+w*.06,y-h,x+w*.14,y-h,x+w*.22,y-h*.48]);
+  c.strokeStyle='#4a4f58'; c.lineWidth=Math.max(1,w*.006); seg(x+w*.85,y-h*.3,x+w*.85,y); seg(x+w*.5,y-h*.3,x+w*.5,y);
+  c.fillStyle='#24272e'; ell(x+w*.85,y-h*.04,h*.04,h*.04); ell(x+w*.5,y-h*.04,h*.04,h*.04);
+  c.fillStyle=col; rr(x,y-h*.5,w,h*.22,h*.11);
+  c.fillStyle=shade(col,-.3); poly([x+w*.38,y-h*.36,x+w*.62,y-h*.36,x+w*.48,y-h*.2]); rr(x+w*.5,y-h*.24,w*.07,h*.07,h*.03);
+  c.fillStyle='#3a5878'; for(let i=0;i<20;i++) rr(x+w*(.22+i*.032),y-h*.44,w*.008,h*.03,0); },
+rocket(x,y,w,h,col){ const cx=x+w/2; c.fillStyle=shade(col,-.45); poly([cx-w*.3,y-h*.14,x,y,cx-w*.3,y]); poly([cx+w*.3,y-h*.14,x+w,y,cx+w*.3,y]);
+  c.fillStyle=col; rr(cx-w*.3,y-h*.86,w*.6,h*.86,0); poly([cx-w*.3,y-h*.86,cx,y-h,cx+w*.3,y-h*.86]);
+  c.fillStyle=shade(col,-.55); for(const f of [.3,.55,.75]) c.fillRect(cx-w*.3,y-h*f,w*.6,Math.max(1,h*.015)); },
+ship(x,y,w,h,col,o){ if(o.kind==='carrier'){ c.fillStyle=col; poly([x,y-h*.48,x+w,y-h*.5,x+w*.95,y,x+w*.05,y]); c.fillStyle=shade(col,-.25); rr(x,y-h*.52,w,h*.05,0); rr(x+w*.66,y-h,w*.06,h*.5,0); return; }
+  c.fillStyle='#c8862a'; for(let i=0;i<4;i++) rr(x+w*(.28+i*.13),y-h,w*.035,h*.42,0);
+  c.fillStyle='#ece6da'; rr(x+w*.17,y-h*.62,w*.64,h*.2,0);
+  c.fillStyle=col; poly([x,y-h*.44,x+w,y-h*.5,x+w*.96,y,x+w*.05,y]); c.fillStyle='#9a2a22'; poly([x+w*.03,y-h*.1,x+w*.97,y-h*.1,x+w*.96,y,x+w*.05,y]); },
+iss(x,y,w,h,col){ const cy=y-h/2; c.fillStyle='#9aa0aa'; rr(x,cy-h*.04,w,h*.08,0);
+  c.fillStyle=col; for(const k of [.04,.18,.7,.84]){ rr(x+w*k,y-h,w*.12,h*.42,0); rr(x+w*k,cy+h*.08,w*.12,h*.42,0); }
+  c.fillStyle='#d4d8de'; rr(x+w*.38,cy-h*.14,w*.24,h*.28,h*.1); },
+sphere(x,y,w,h,col,o){ const cx=x+w/2, cy=y-h/2, ry=h/2, rx=o.ring?ry:w/2;
+  if(o.glow){ const gr=1.7+.09*Math.sin(at()*1.7+cx*.01); const g=c.createRadialGradient(cx,cy,ry*.9,cx,cy,ry*gr); g.addColorStop(0,rgba(col,.45)); g.addColorStop(1,rgba(col,0)); c.fillStyle=g; ell(cx,cy,ry*gr,ry*gr); }
+  if(o.ring){ c.strokeStyle=shade(col,-.1); c.lineWidth=ry*.12; c.beginPath(); c.ellipse(cx,cy,w/2*.88,ry*.22,-.12,Math.PI,Math.PI*2); c.stroke(); }
+  const g=c.createRadialGradient(cx-rx*.35,cy-ry*.4,0,cx,cy,Math.max(rx,ry)*1.05); g.addColorStop(0,shade(col,.45)); g.addColorStop(.55,col); g.addColorStop(1,shade(col,-.35));
+  c.fillStyle=g; ell(cx,cy,rx,ry);
+  if(o.bands||o.earth){ c.save(); c.beginPath(); c.ellipse(cx,cy,rx,ry,0,0,Math.PI*2); c.clip();
+    if(o.bands){ c.fillStyle='rgba(90,50,20,.18)'; for(let k=0;k<5;k++) c.fillRect(cx-rx,cy+ry*(-.62+k*.3),rx*2,ry*.1); }
+    if(o.earth){ c.fillStyle='rgba(70,150,80,.9)'; ell(cx-rx*.3,cy-ry*.15,rx*.32,ry*.45); ell(cx+rx*.38,cy+ry*.2,rx*.24,ry*.38); c.fillStyle='rgba(245,248,252,.9)'; ell(cx,cy-ry*.95,rx*.5,ry*.12); }
+    c.restore(); }
+  if(o.ring){ c.strokeStyle=shade(col,-.1); c.lineWidth=ry*.12; c.beginPath(); c.ellipse(cx,cy,w/2*.88,ry*.22,-.12,0,Math.PI); c.stroke(); }
+  if(o.disc){ c.fillStyle=rgba('#5a0e14',.35); ell(cx,cy,rx*.45,ry*.45); }
+  if(o.cell){ c.fillStyle=shade(col,-.3); ell(cx+rx*.15,cy-ry*.1,rx*.28,ry*.28); } },
+atom(x,y,w,h,col){ const cx=x+w/2, cy=y-h/2, r=h/2; c.strokeStyle=rgba(col,.85); c.lineWidth=Math.max(.6,r*.03);
+  for(let i=0;i<3;i++){ c.beginPath(); c.ellipse(cx,cy,r,r*.36,i*Math.PI/3,0,Math.PI*2); c.stroke(); }
+  c.fillStyle=shade(col,.5); for(let i=0;i<3;i++){ const a=i*Math.PI/3, t=.8+i*1.7+at()*(1.4+i*.5); const ex=Math.cos(t)*r, ey=Math.sin(t)*r*.36; ell(cx+ex*Math.cos(a)-ey*Math.sin(a),cy+ex*Math.sin(a)+ey*Math.cos(a),r*.06,r*.06); }
+  c.fillStyle='#d8503a'; ell(cx,cy,Math.max(1,r*.09),Math.max(1,r*.09)); },
+molecule(x,y,w,h,col){ const cx=x+w/2, r=h*.32, oy=y-h+r; c.fillStyle='#e8ecf2';
+  for(const s of [-1,1]){ const a=52*Math.PI/180; ell(cx+s*Math.sin(a)*r*1.3,oy+Math.cos(a)*r*1.3,h*.2,h*.2); }
+  const g=c.createRadialGradient(cx-r*.3,oy-r*.3,0,cx,oy,r); g.addColorStop(0,shade(col,.4)); g.addColorStop(1,col); c.fillStyle=g; ell(cx,oy,r,r); },
+dna(x,y,w,h,col){ const cx=x+w/2, A=w*.45; c.lineWidth=Math.max(.6,w*.06);
+  c.strokeStyle=rgba(col,.55); for(let i=0;i<=10;i++){ const t=i/10, yy=y-t*h, ph=t*Math.PI*2+at()*1.4; seg(cx+Math.sin(ph)*A,yy,cx-Math.sin(ph)*A,yy); }
+  for(const [off,cl] of [[0,col],[Math.PI,shade(col,.35)]]){ c.strokeStyle=cl; c.beginPath(); for(let i=0;i<=60;i++){ const t=i/60; const xx=cx+Math.sin(t*Math.PI*2+off+at()*1.4)*A, yy=y-t*h; i?c.lineTo(xx,yy):c.moveTo(xx,yy);} c.stroke(); } },
+virus(x,y,w,h,col){ const cx=x+w/2, cy=y-h/2, r=Math.min(w,h)/2*.78; c.strokeStyle=shade(col,-.2); c.lineWidth=Math.max(.4,r*.06); c.fillStyle=shade(col,-.2);
+  for(let i=0;i<18;i++){ const a=i/18*Math.PI*2+at()*.12, L2=1.24+.04*Math.sin(at()*2.2+i); seg(cx+Math.cos(a)*r,cy+Math.sin(a)*r,cx+Math.cos(a)*r*L2,cy+Math.sin(a)*r*L2); ell(cx+Math.cos(a)*r*(L2+.02),cy+Math.sin(a)*r*(L2+.02),r*.08,r*.08); }
+  const g=c.createRadialGradient(cx-r*.3,cy-r*.3,0,cx,cy,r); g.addColorStop(0,shade(col,.4)); g.addColorStop(1,col); c.fillStyle=g; ell(cx,cy,r,r); },
+rod(x,y,w,h,col){ c.strokeStyle=shade(col,-.3); c.lineWidth=Math.max(.5,h*.05); c.beginPath(); for(let i=0;i<=20;i++){ const t=i/20; const xx=x+w*.15-t*w*.15, yy=y-h*.5+Math.sin(t*Math.PI*4)*h*.12; i?c.lineTo(xx,yy):c.moveTo(xx,yy);} c.stroke();
+  c.fillStyle=col; rr(x+w*.12,y-h*.9,w*.88,h*.8,h*.4); c.fillStyle=shade(col,.25); rr(x+w*.3,y-h*.66,w*.5,h*.3,h*.15); },
+cloud(x,y,w,h,col){ c.fillStyle=col; ell(x+w*.25,y-h*.35,w*.22,h*.32); ell(x+w*.5,y-h*.58,w*.28,h*.42); ell(x+w*.75,y-h*.38,w*.22,h*.32); rr(x+w*.05,y-h*.35,w*.9,h*.35,h*.17);
+  c.fillStyle=shade(col,.35); ell(x+w*.45,y-h*.7,w*.15,h*.18); },
+nebula(x,y,w,h,col,o,it){ const R=Math.min(w,h)/2, cx=x+w/2, cy=y-h/2, rnd=rng(hashStr(it.name));
+  for(let k=0;k<8;k++){ const px=cx+(rnd()-.5)*R*.9, py=cy+(rnd()-.5)*R*.9, rr2=R*(.35+rnd()*.5); const g=c.createRadialGradient(px,py,0,px,py,rr2); g.addColorStop(0,rgba(col,.5)); g.addColorStop(1,rgba(col,0)); c.fillStyle=g; ell(px,py,rr2,rr2); }
+  c.fillStyle=shade(col,.6); for(let k=0;k<40;k++){ const a=rnd()*6.283, d=Math.sqrt(rnd())*R*.85, s=Math.min(1.8,Math.max(.5,R*.006)); c.fillRect(cx+Math.cos(a)*d-s,cy+Math.sin(a)*d-s,s*2,s*2); } },
+cluster(x,y,w,h,col,o,it){ const R=Math.min(w,h)/2, cx=x+w/2, cy=y-h/2, rnd=rng(hashStr(it.name));
+  const g=c.createRadialGradient(cx,cy,0,cx,cy,R); g.addColorStop(0,rgba(col,.45)); g.addColorStop(1,rgba(col,0)); c.fillStyle=g; ell(cx,cy,R,R);
+  c.fillStyle=shade(col,.5); for(let k=0;k<240;k++){ const a=rnd()*6.283, d=Math.pow(rnd(),.75)*R*.95, s=Math.min(2.4,Math.max(.5,R*.008*(rnd()+.3))); c.fillRect(cx+Math.cos(a)*d-s,cy+Math.sin(a)*d-s,s*2,s*2); } },
+galaxy(x,y,w,h,col,o,it){ const R=Math.min(w,h)/2, cx=x+w/2, cy=y-h/2, rnd=rng(hashStr(it.name));
+  const g=c.createRadialGradient(cx,cy,0,cx,cy,R); g.addColorStop(0,shade(col,.7)); g.addColorStop(.25,rgba(col,.55)); g.addColorStop(1,rgba(col,0));
+  c.fillStyle=g; if(o.elliptical){ ell(cx,cy,R,R*.75); return; } ell(cx,cy,R,R);
+  c.fillStyle=shade(col,.55);
+  for(let arm=0;arm<2;arm++) for(let k=0;k<150;k++){ const t=k/150, ang=arm*Math.PI+t*4.4+at()*.07, d=R*(.08+t*.86), j=(rnd()-.5)*R*.09; const s=Math.min(2.2,Math.max(.5,R*.012*(1-t*.6))); c.fillRect(cx+Math.cos(ang)*d+j-s,cy+Math.sin(ang)*d+(rnd()-.5)*R*.09-s,s*2,s*2); } },
+cosmos(x,y,w,h,col,o,it){ const R=h/2, cx=x+w/2, cy=y-h/2, rnd=rng(77);
+  const g=c.createRadialGradient(cx,cy,0,cx,cy,R); g.addColorStop(0,shade(col,.25)); g.addColorStop(.8,shade(col,-.45)); g.addColorStop(1,shade(col,-.2)); c.fillStyle=g; ell(cx,cy,R,R);
+  c.fillStyle='rgba(235,225,255,.6)'; for(let k=0;k<420;k++){ const a=rnd()*6.283, d=Math.sqrt(rnd())*R*.96, s=Math.min(1.6,Math.max(.4,R*.004)); c.fillRect(cx+Math.cos(a)*d-s,cy+Math.sin(a)*d-s,s*2,s*2); }
+  c.strokeStyle=shade(col,.4); c.lineWidth=Math.max(1,R*.01); c.beginPath(); c.arc(cx,cy,R,0,Math.PI*2); c.stroke(); },
+orbit(x,y,w,h,col){ const R=h/2, cx=x+w/2, cy=y-h/2; c.strokeStyle=rgba(col,.6); c.lineWidth=Math.max(.6,R*.005);
+  const PC=['#9a8f86','#d8b46a','#3a7bd5','#c1502e','#c89a6a','#d4b878','#7cc4cc','#3a5fd0'];
+  [.387,.723,1,1.524,5.2,9.58,19.2,30.05].forEach((a,i)=>{ c.beginPath(); c.arc(cx,cy,R*a/30.05,0,Math.PI*2); c.stroke(); const an=at()*2*Math.PI/(Math.pow(a,1.5)*6)+i*1.3; c.fillStyle=PC[i]; const pr=Math.max(1.6,R*.012); ell(cx+Math.cos(an)*R*a/30.05,cy+Math.sin(an)*R*a/30.05,pr,pr); });
+  c.fillStyle='#f2a516'; ell(cx,cy,Math.max(1.5,R*.012),Math.max(1.5,R*.012)); },
+blackhole(x,y,w,h,col){ const r=h/2, cx=x+w/2, cy=y-h/2;
+  const g=c.createRadialGradient(cx,cy,r*.95,cx,cy,r*2.1); g.addColorStop(0,rgba(col,.95)); g.addColorStop(.3,rgba(col,.45)); g.addColorStop(1,rgba(col,0)); c.fillStyle=g; ell(cx,cy,r*2.1,r*2.1);
+  c.save(); c.strokeStyle=rgba(col,.55); c.lineWidth=Math.max(1,r*.14); c.lineCap='round'; for(let q=0;q<2;q++){ c.beginPath(); c.arc(cx,cy,r*1.3,at()*.9+q*Math.PI,at()*.9+q*Math.PI+1.1); c.stroke(); } c.restore();
+  c.fillStyle='#05050a'; ell(cx,cy,r,r); c.strokeStyle=shade(col,.45); c.lineWidth=Math.max(1,r*.05); c.beginPath(); c.arc(cx,cy,r*1.03,0,Math.PI*2); c.stroke(); },
+fins(x,y,w,h,col){ c.fillStyle=col; rr(x+w*.05,y-h,w*.28,h,w*.04); rr(x+w*.55,y-h,w*.28,h,w*.04); c.fillStyle=rgba(col,.35); c.fillRect(x,y-h*.08,w,h*.08); },
+wave(x,y,w,h,col){ const cy=y-h/2; c.strokeStyle=col; c.lineWidth=Math.max(1.5,Math.min(h*.05,5)); c.lineCap='round'; c.beginPath(); for(let i=0;i<=48;i++){ const t=i/48; const xx=x+t*w, yy=cy-Math.sin(t*Math.PI*2-at()*2.2)*h*.42; i?c.lineTo(xx,yy):c.moveTo(xx,yy);} c.stroke();
+  c.strokeStyle=rgba(col,.5); c.lineWidth=1; seg(x,y-h*.05,x,y); seg(x+w,y-h*.05,x+w,y); },
+pixel(x,y,w,h){ const cl=['#e04848','#3cc060','#4878f0']; for(let i=0;i<3;i++){ c.fillStyle=cl[i]; rr(x+w*(.02+i*.33),y-h,w*.29,h,w*.04); } },
+chip(x,y,w,h,col,o,it){ let ix=x,iy=y-h,iw=w,ih=h;
+  if(o.pins){ c.fillStyle='#c9a23a'; rr(x,y-h,w,h,w*.03); ix=x+w*.08; iy=y-h+h*.08; iw=w*.84; ih=h*.84; c.fillStyle=col; rr(ix,iy,iw,ih,w*.02); c.fillStyle='#b8bec8'; rr(x+w*.2,y-h*.8,w*.6,h*.6,w*.03); return; }
+  c.fillStyle=col; rr(ix,iy,iw,ih,w*.02); const rnd=rng(hashStr(it.name));
+  for(let a=0;a<5;a++) for(let b=0;b<5;b++){ c.fillStyle=rgba(rnd()>.5?'#b0c4e8':'#e8d8a8',.12+rnd()*.3); c.fillRect(ix+iw*(.05+a*.18),iy+ih*(.05+b*.18),iw*.16,ih*.16); } },
+wafer(x,y,w,h,col){ const R=h/2,cx=x+w/2,cy=y-h/2; const g=c.createRadialGradient(cx-R*.3,cy-R*.4,0,cx,cy,R); g.addColorStop(0,shade(col,.5)); g.addColorStop(1,col); c.fillStyle=g; ell(cx,cy,R,R);
+  c.save(); c.beginPath(); c.arc(cx,cy,R*.96,0,Math.PI*2); c.clip(); c.strokeStyle='rgba(255,255,255,.3)'; c.lineWidth=Math.max(.5,R*.006); const st2=R/7;
+  for(let k=-7;k<=7;k++){ seg(cx+k*st2,cy-R,cx+k*st2,cy+R); seg(cx-R,cy+k*st2,cx+R,cy+k*st2); } c.restore(); c.fillStyle=T.stage; ell(cx,y,R*.03,R*.03); },
+phone(x,y,w,h,col){ c.fillStyle=col; rr(x,y-h,w,h,w*.16); const g=c.createLinearGradient(x,y-h,x+w,y); g.addColorStop(0,'#2f5bd3'); g.addColorStop(1,'#8a5ad0'); c.fillStyle=g; rr(x+w*.05,y-h+w*.05,w*.9,h-w*.1,w*.12); c.fillStyle='#111'; ell(x+w/2,y-h+w*.13,w*.05,w*.05); },
+card(x,y,w,h,col){ c.fillStyle=col; rr(x,y-h,w,h,Math.min(w,h)*.12); c.fillStyle='#d4b04a'; const s=Math.min(w,h); for(let i=0;i<4;i++) rr(x+w*.12+i*w*.2,y-h*.85,w*.12,h*.3,s*.03); },
+pctower(x,y,w,h,col){ c.fillStyle=col; rr(x,y-h,w,h,w*.04); c.fillStyle=shade(col,.15); rr(x+w*.06,y-h*.96,w*.88,h*.3,w*.03); c.fillStyle='#5a9ae0'; ell(x+w*.5,y-h*.86,w*.05,w*.05);
+  c.strokeStyle=shade(col,-.3); c.lineWidth=Math.max(.5,h*.006); for(let i=0;i<8;i++) seg(x+w*.2,y-h*(.5-i*.05),x+w*.8,y-h*(.5-i*.05)); },
+monitor(x,y,w,h,col){ const cx=x+w/2; c.fillStyle=col; rr(cx-w*.18,y-h*.035,w*.36,h*.035,h*.01); rr(cx-w*.03,y-h*.4,w*.06,h*.38,0); rr(x,y-h,w,h*.66,w*.012);
+  const g=c.createLinearGradient(x,y-h,x+w,y-h*.4); g.addColorStop(0,'#1f3a7a'); g.addColorStop(1,'#5a3a9a'); c.fillStyle=g; rr(x+w*.015,y-h+w*.015,w*.97,h*.66-w*.05,w*.006); },
+pair(x,y,w,h,col){ const r=Math.min(w*.22,h*.4), cy=y-h/2; c.strokeStyle=col; c.lineWidth=Math.max(1,r*.25); seg(x+w*.25,cy,x+w*.75,cy);
+  for(const px of [x+w*.25,x+w*.75]){ const g=c.createRadialGradient(px-r*.3,cy-r*.3,0,px,cy,r); g.addColorStop(0,shade(col,.5)); g.addColorStop(1,col); c.fillStyle=g; ell(px,cy,r,r); } },
+hex(x,y,w,h,col){ const cy=y-h/2, r=Math.min(w*.17,h*.42); c.strokeStyle=col; c.lineWidth=Math.max(.6,r*.12); c.fillStyle=shade(col,.3);
+  for(const hx of [x+w*.25,x+w*.75]){ c.beginPath(); for(let i=0;i<=6;i++){ const a=i*Math.PI/3; const px=hx+Math.cos(a)*r, py=cy+Math.sin(a)*r; i?c.lineTo(px,py):c.moveTo(px,py);} c.stroke();
+    for(let i=0;i<6;i++){ const a=i*Math.PI/3; ell(hx+Math.cos(a)*r,cy+Math.sin(a)*r,r*.14,r*.14); } } },
+ring(x,y,w,h,col){ const R=h/2,cx=x+w/2,cy=y-h/2; c.strokeStyle=col; c.lineWidth=Math.max(1,R*.12); c.beginPath(); c.arc(cx,cy,R*.88,0,Math.PI*2); c.stroke();
+  c.fillStyle=shade(col,.4); for(let i=0;i<14;i++){ const a=i/14*Math.PI*2+at()*.5; ell(cx+Math.cos(a)*R*.88,cy+Math.sin(a)*R*.88,R*.08,R*.08); } },
+layer(x,y,w,h,col){ c.fillStyle='#8a8f99'; c.fillRect(x,y-h*.35,w,h*.35); c.fillStyle=col; c.fillRect(x,y-h*.65,w,h*.3); c.fillStyle='#c8a050'; c.fillRect(x,y-h,w,h*.35); },
+membrane(x,y,w,h,col){ const n=6, r=h*.1; c.strokeStyle=shade(col,-.3); c.lineWidth=Math.max(.5,r*.3);
+  for(let i=0;i<n;i++){ const px=x+w*(i+.5)/n; seg(px,y-h+r*2,px,y-h*.52); seg(px,y-r*2,px,y-h*.48); }
+  c.fillStyle=col; for(let i=0;i<n;i++){ const px=x+w*(i+.5)/n; ell(px,y-h+r,r,r); ell(px,y-r,r,r); } },
+yshape(x,y,w,h,col){ const cx=x+w/2; c.strokeStyle=col; c.lineWidth=Math.max(1,w*.13); c.lineCap='round'; seg(cx,y-w*.07,cx,y-h*.45); seg(cx,y-h*.45,x+w*.12,y-h+w*.07); seg(cx,y-h*.45,x+w*.88,y-h+w*.07); },
+windmill(x,y,w,h,col){ const R=w/2, cx=x+w/2, hy=y-h+R; c.fillStyle=col; poly([cx-w*.035,y,cx-w*.014,hy,cx+w*.014,hy,cx+w*.035,y]);
+  for(let k=0;k<3;k++){ const a=-Math.PI/2+.35+k*2*Math.PI/3+at()*1.1, ca=Math.cos(a), sa=Math.sin(a), px=-sa, py=ca; poly([cx+px*R*.05,hy+py*R*.05,cx+ca*R,hy+sa*R,cx-px*R*.05,hy-py*R*.05]); }
+  c.fillStyle=shade(col,-.25); ell(cx,hy,R*.06,R*.06); },
+tank(x,y,w,h,col){ c.fillStyle=shade(col,-.45); rr(x+w*.03,y-h*.32,w*.8,h*.32,h*.16); c.fillStyle=shade(col,-.2); for(let i=0;i<6;i++) ell(x+w*(.1+i*.13),y-h*.16,h*.1,h*.1);
+  c.fillStyle=col; rr(x+w*.06,y-h*.58,w*.74,h*.28,h*.05); rr(x+w*.28,y-h*.88,w*.34,h*.32,h*.1); rr(x+w*.58,y-h*.77,w*.42,h*.07,0); },
+sailboat(x,y,w,h,col){ c.fillStyle=col; poly([x,y-h*.14,x+w,y-h*.14,x+w*.86,y,x+w*.1,y]); c.strokeStyle='#5a4a3a'; c.lineWidth=Math.max(1,w*.02); seg(x+w*.5,y-h*.14,x+w*.5,y-h);
+  c.fillStyle='#eef2f6'; poly([x+w*.47,y-h*.98,x+w*.47,y-h*.2,x+w*.06,y-h*.2]); c.fillStyle='#d6dde6'; poly([x+w*.53,y-h*.9,x+w*.53,y-h*.2,x+w*.92,y-h*.2]); },
+balloon(x,y,w,h,col){ const cx=x+w/2, ey=y-h*.62; c.strokeStyle='#6a5a4a'; c.lineWidth=Math.max(.5,w*.008); seg(cx-w*.3,ey+h*.25,cx-w*.07,y-h*.1); seg(cx+w*.3,ey+h*.25,cx+w*.07,y-h*.1);
+  c.fillStyle=col; ell(cx,ey,w*.5,h*.38); c.save(); c.beginPath(); c.ellipse(cx,ey,w*.5,h*.38,0,0,Math.PI*2); c.clip(); c.fillStyle='#f2c230'; for(let i=-2;i<=2;i+=2) c.fillRect(cx+i*w*.13-w*.05,ey-h*.4,w*.1,h*.8); c.restore();
+  c.fillStyle='#8a5a32'; rr(cx-w*.08,y-h*.1,w*.16,h*.1,w*.02); },
+heli(x,y,w,h,col){ const bx=x+w*.36, by=y-h*.42; c.strokeStyle=shade(col,-.4); c.lineWidth=Math.max(1,h*.04); seg(x+w*.2,y-h*.03,x+w*.55,y-h*.03); seg(x+w*.28,y-h*.03,x+w*.3,y-h*.18); seg(x+w*.47,y-h*.03,x+w*.45,y-h*.18);
+  c.fillStyle=col; rr(x+w*.52,y-h*.5,w*.42,h*.08,h*.04); ell(bx,by,w*.2,h*.27); c.fillStyle='#a8c8e6'; ell(bx+w*.1,by-h*.05,w*.07,h*.14);
+  c.strokeStyle=shade(col,-.4); seg(bx,by-h*.27,bx,y-h*.82); const L3=w*.46; c.lineWidth=Math.max(1.5,h*.035);
+  for(let q=0;q<2;q++){ const a=at()*9+q*Math.PI/2; const dx=Math.cos(a)*L3; seg(bx-dx,y-h*.82,bx+dx,y-h*.82); }
+  const tr=h*.14; c.lineWidth=Math.max(1,h*.02); const ta=at()*14; seg(x+w*.94+Math.cos(ta)*tr*.2,y-h*.46-Math.sin(ta)*tr,x+w*.94-Math.cos(ta)*tr*.2,y-h*.46+Math.sin(ta)*tr); },
+drone(x,y,w,h,col){ const cx=x+w/2; c.strokeStyle=col; c.lineWidth=Math.max(1,h*.1); seg(x+w*.12,y-h*.55,x+w*.88,y-h*.55); c.fillStyle=col; rr(cx-w*.12,y-h*.75,w*.24,h*.45,h*.1); c.fillStyle='#24272e'; ell(cx,y-h*.25,h*.12,h*.12);
+  c.fillStyle=rgba('#9aa4b4',.55); for(const f of [.12,.88]){ const s=Math.abs(Math.cos(at()*18+f*7)); ell(x+w*f,y-h*.75,w*.12*(.35+.65*s),h*.06); } },
+cooling(x,y,w,h,col){ c.fillStyle=col; c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo(x+w*.34,y-h*.55,x+w*.18,y-h); c.lineTo(x+w*.82,y-h); c.quadraticCurveTo(x+w*.66,y-h*.55,x+w,y); c.closePath(); c.fill();
+  c.fillStyle=shade(col,-.15); c.fillRect(x+w*.05,y-h*.05,w*.9,h*.05);
+  for(let k=0;k<3;k++){ const ph=((animOn()?at():0)*.15+k/3)%1; c.fillStyle=rgba('#eef2f6',.45*(1-ph)); const rr2=w*.2*(.6+ph); ell(x+w/2+(k-1)*w*.12,y-h-ph*h*.35,rr2,rr2*.7); } },
+zeppelin(x,y,w,h,col){ const cy=y-h*.56; c.fillStyle=shade(col,-.2); poly([x+w*.02,cy,x+w*.1,cy-h*.48,x+w*.17,cy]); poly([x+w*.02,cy,x+w*.1,cy+h*.44,x+w*.17,cy]);
+  c.fillStyle=col; ell(x+w*.53,cy,w*.46,h*.42); c.fillStyle=shade(col,-.35); rr(x+w*.62,y-h*.15,w*.1,h*.11,h*.03); },
+goal(x,y,w,h,col){ const lw=Math.max(1.5,h*.05); c.strokeStyle=rgba(col,.35); c.lineWidth=1; for(let i=1;i<12;i++) seg(x+w*i/12,y-h,x+w*i/12,y); for(let i=1;i<5;i++) seg(x,y-h*i/5,x+w,y-h*i/5);
+  c.strokeStyle=col; c.lineWidth=lw; seg(x+lw/2,y,x+lw/2,y-h+lw/2); seg(x+w-lw/2,y,x+w-lw/2,y-h+lw/2); seg(x,y-h+lw/2,x+w,y-h+lw/2); },
+box(x,y,w,h,col){ c.fillStyle=col; rr(x,y-h,w,h,Math.min(w,h)*.06); }
+};
+
+/* ---------- Geometrie & Kamera ---------- */
+const clampL=v=>Math.max(-36,Math.min(28,v));
+function geo(){
+  const narrow=W<520, vh=10**st.lvh, x0=narrow?44:58, rightW=(!narrow&&vh>.05&&vh<60)?48:10, x1=W-rightW, top=24, base=H-(narrow?48:54);
+  const plotH=base-top, s=plotH/vh, uw=x1-x0, v=view(), sl=[], wp=[];
+  const minS=narrow?70:100, gapS=narrow?10:16; for(const o of v){ const wpx=o.shape==='line'?0:o.w*s; wp.push(wpx); sl.push(Math.max(wpx,minS)+gapS); }
+  return {vh,x0,x1,top,base,plotH,s,uw,v,sl,wp,narrow};
+}
+function movePx(g,d){ const n=g.v.length; if(!n) return; let i=Math.min(n-1,Math.max(0,Math.floor(st.p))); let px=(st.p-i)*g.sl[i]+d;
+  while(px<0&&i>0){ i--; px+=g.sl[i]; } while(px>g.sl[i]&&i<n-1){ px-=g.sl[i]; i++; }
+  st.p=i+Math.max(0,Math.min(1,px/g.sl[i])); }
+function positions(g){
+  const n=g.v.length, rel=new Array(n); let i=Math.min(n-1,Math.max(0,Math.floor(st.p))); const f=Math.min(1,Math.max(0,st.p-i));
+  rel[i]=-f*g.sl[i]; for(let j=i+1;j<n;j++) rel[j]=rel[j-1]+g.sl[j-1]; for(let j=i-1;j>=0;j--) rel[j]=rel[j+1]-g.sl[j];
+  const sc=g.x0+g.uw/2; let sx=rel.map(r=>sc+r); const first=sx[0], last=sx[n-1]+g.sl[n-1]; let shift=0;
+  if(last-first<=g.uw) shift=g.x0+(g.uw-(last-first))/2-first;
+  else if(first>g.x0+12) shift=g.x0+12-first; else if(last<g.x1-12) shift=g.x1-12-last;
+  if(shift){ sx=sx.map(v=>v+shift); if(!st.anim&&st.follow==null&&last-first>g.uw) movePx(g,-shift); }
+  return sx;
+}
+function focusL(o,g){ if(o.shape==='line') return Math.log10(o.h*1.3); const need=Math.max(o.h*1.35,o.w*g.plotH/(.85*g.uw)); return Math.log10(need); }
+function fitNeed(o,g){ return o.shape==='line'?o.h*1.12:Math.max(o.h*1.15,o.w*g.plotH/(.92*g.uw)); }
+function fitL(g){ if(!g.v.length) return Math.log10(2.2); return Math.log10(Math.max(...g.v.map(o=>fitNeed(o,g)))); }
+function nearestIdx(g,l){ let b=0,bd=1e9; g.v.forEach((o,i)=>{ const d=Math.abs(focusL(o,g)-l); if(d<bd){bd=d;b=i;} }); return b; }
+
+/* ---------- Lineal ---------- */
+function RU(){ const u=L().u; return [[1e-15,'fm'],[1e-12,'pm'],[1e-9,'nm'],[1e-6,'µm'],[1e-3,'mm'],[1e-2,'cm'],[1,'m'],[1e3,'km'],[1e9,u.mkm],[AU,u.au],[LY,u.ly],[1e6*LY,u.mly],[1e9*LY,u.bly]]; }
+function rulerUnit(vh){
+  if(vh<3e-15){ const e=Math.floor(Math.log10(vh)); return {u:10**e,sym:'10'+sup(e)+' m'}; }
+  if(vh>=.02&&vh<3) return {u:.01,sym:'cm'};
+  const ru=RU(); let b={u:ru[0][0],sym:ru[0][1]}; for(const [u,sym] of ru) if(vh/u>=2) b={u,sym}; return b;
+}
+function niceStep(x){ const e=Math.floor(Math.log10(x)), m=x/10**e; return (m<1.5?1:m<3.5?2:m<7.5?5:10)*10**e; }
+function drawRuler(g){
+  const {u,sym}=rulerUnit(g.vh), range=g.vh/u, step=niceStep(range/6), dec=Math.max(0,-Math.floor(Math.log10(step)));
+  c.font=`500 ${g.narrow?10:11}px ${FM}`; c.textBaseline='middle';
+  for(let k=0;k*step<=range*1.0001;k++){ const v=k*step, yy=g.base-v*u*g.s; if(yy<g.top-4) break;
+    c.strokeStyle=T.grid; c.lineWidth=1; seg(g.x0,Math.round(yy)+.5,g.x1,Math.round(yy)+.5);
+    c.fillStyle=T.ruler; c.textAlign='right'; c.fillText(v.toLocaleString(L().loc,{maximumFractionDigits:dec}),g.x0-8,yy);
+    if(g.x1<W-20){ const inch=v*u/.0254; let ft=Math.floor(inch/12), ins=Math.round(inch-ft*12); if(ins===12){ft++;ins=0;} c.textAlign='left'; c.fillText(`${ft}′ ${ins}″`,g.x1+6,yy); } }
+  c.font=`600 12px ${FS}`; c.fillStyle=T.ink; c.textAlign='left'; c.fillText(sym,8,13);
+  if(g.x1<W-20){ c.textAlign='right'; c.fillText('ft',W-8,13); }
+}
+
+/* ---------- Zeichnen ---------- */
+let dirty=true;
+function req(){ dirty=true; if(!raf) raf=requestAnimationFrame(frame); }
+document.addEventListener('visibilitychange',()=>req());
+function frame(now){ raf=0; let more=false; AT=now/1000;
+  const motion=!!(st.play||st.anim||st.follow!=null);
+  if(!dirty&&!motion&&now-lastDrawT<33){ if(lastG&&lastG.hasAnim&&animOn()) raf=requestAnimationFrame(frame); return; }
+  dirty=false; lastDrawT=now;
+  if(st.play&&lastG){ const t=(now-st.play.t0)/1000; st.lvh=st.play.l0+t*st.play.rate; if(st.lvh>=st.play.l1){ st.lvh=st.play.l1; stopPlay(); } else more=true; st.follow=nearestIdx(lastG,st.lvh)+.5; }
+  if(st.anim){ const a=st.anim, t=Math.min(1,(now-a.t0)/a.d), k=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2; st.lvh=a.l0+(a.l1-a.l0)*k; if(a.p1!=null) st.p=a.p0+(a.p1-a.p0)*k; if(t>=1) st.anim=null; else more=true; }
+  if(st.follow!=null){ const d=st.follow-st.p; if(Math.abs(d)<.003){ st.p=st.follow; if(!st.play) st.follow=null; } else { st.p+=d*.16; more=true; } }
+  draw(); if(more) req(); else if(lastG&&lastG.hasAnim&&animOn()&&!raf) raf=requestAnimationFrame(frame); }
+
+const _dc={}; function setText(id,v){ if(_dc[id]!==v){ _dc[id]=v; document.getElementById(id).textContent=v; } }
+function setHidden(id,v){ const k='h_'+id; if(_dc[k]!==v){ _dc[k]=v; document.getElementById(id).hidden=v; } }
+function draw(){
+  if(!W) return; c.setTransform(DPR,0,0,DPR,0,0); c.fillStyle=T.stage; c.fillRect(0,0,W,H); { const dc=typeof stageDecor==='function'?stageDecor():null; if(dc) c.drawImage(dc,0,0,W,H); }
+  const g=geo(); lastG=g; drawRuler(g);
+  const n=g.v.length; setHidden('empty',n>0);
+  if(n){ const sx=positions(g); g.sx=sx;
+    c.save(); c.beginPath(); c.rect(g.x0,0,g.x1-g.x0,g.base+.5); c.clip();
+    for(let j=0;j<n;j++){ const o=g.v[j]; if(sx[j]+g.sl[j]<g.x0-2||sx[j]>g.x1+2) continue;
+      if(o.uid===st.sel){ c.fillStyle=rgba(cssHex(T.accent),.08); c.fillRect(sx[j],g.top-30,g.sl[j],g.base-g.top+30); } }
+    g.lineYs=[]; for(let j=0;j<n;j++){ const o=g.v[j]; if(o.shape==='line') drawLineItem(o,sx[j],g.sl[j],g); }
+    for(let j=0;j<n;j++){ const o=g.v[j]; if(o.shape==='line'||sx[j]+g.sl[j]<g.x0-2||sx[j]>g.x1+2) continue; drawItem(o,sx[j]+g.sl[j]/2,g); }
+    c.restore();
+    c.save(); c.beginPath(); c.rect(g.x0,g.base,g.x1-g.x0,H-g.base); c.clip(); for(let j=0;j<n;j++){ if(sx[j]+g.sl[j]<g.x0||sx[j]>g.x1) continue; drawLabel(g.v[j],sx[j],g.sl[j],g); } c.restore();
+    let ln=0, rn=0; for(let k=0;k<n;k++){ if(sx[k]+g.sl[k]/2<g.x0) ln++; else if(sx[k]+g.sl[k]/2>g.x1) rn++; }
+    g.pills=[]; c.font=`600 12px ${FS}`; c.textBaseline='middle';
+    const pill=(txt,x,right)=>{ const w=c.measureText(txt).width+20, px=right?x-w:x, py=g.top+44; c.fillStyle=T.accent; rr(px,py,w,24,12); c.fillStyle=T.stage; c.textAlign='center'; c.fillText(txt,px+w/2,py+12.5); g.pills.push({x:px,y:py,w,h:24,dir:right?1:-1}); };
+    if(ln) pill('‹ '+ln,g.x0+6,false); if(rn) pill(rn+' ›',g.x1-6,true);
+  }
+  c.strokeStyle='#d0453a'; c.lineWidth=1.5; seg(g.x0,g.base+.5,g.x1,g.base+.5);
+  setText('readout',L().readout+' '+fmtLen(g.vh));
+  if(!sliderActive) slider.value=st.lvh;
+  setText('sval',fmtLen(g.vh));
+  setHidden('overview',!(n>0&&!st.play&&!st.anim&&Math.abs(st.lvh-fitL(g))>.5));
+}
+function cssHex(v){ if(v.startsWith('#')) return v.length===4?'#'+[...v.slice(1)].map(ch=>ch+ch).join(''):v; const m=v.match(/\d+/g); return m?'#'+m.slice(0,3).map(n=>(+n).toString(16).padStart(2,'0')).join(''):'#2b54d4'; }
+function drawItem(o,cx,g){
+  const hp=o.h*g.s, wp=o.w*g.s;
+  if(hp<2.5&&wp<2.5){ c.fillStyle=o.color; ell(cx,g.base-Math.max(hp,1.5)/2,Math.max(wp/2,1.5),Math.max(hp/2,1.5));
+    c.strokeStyle=o.color; c.lineWidth=1.2; c.beginPath(); c.arc(cx,g.base-6,6,0,Math.PI*2); c.stroke(); c.setLineDash([2,3]); seg(cx,g.base-13,cx,g.base-40); c.setLineDash([]);
+    c.font=`500 10px ${FM}`; c.fillStyle=T.muted; c.textAlign='center'; c.textBaseline='alphabetic'; c.fillText(L().tiny,cx,g.base-44); return; }
+  if(hp>H*4||wp>W*6){ const l=Math.max(cx-wp/2,g.x0), r=Math.min(cx+wp/2,g.x1), t=Math.max(g.base-hp,g.top-30);
+    c.fillStyle=rgba(o.color,.24); c.fillRect(l,t,r-l,g.base-t); c.strokeStyle=o.color; c.lineWidth=2;
+    if(cx-wp/2>=g.x0) seg(cx-wp/2,t,cx-wp/2,g.base); if(cx+wp/2<=g.x1) seg(cx+wp/2,t,cx+wp/2,g.base); if(g.base-hp>=g.top-30) seg(l,g.base-hp,r,g.base-hp);
+    c.font=`600 ${Math.min(24,Math.max(13,(r-l)/14))}px ${FS}`; c.fillStyle=T.ink; c.textAlign='center'; c.textBaseline='middle';
+    if(r-l>=c.measureText(L().cutout+tn(o)).width+20) c.fillText(L().cutout+tn(o),(l+r)/2,(t+g.base)/2); return; }
+  if(ANIM_SHAPES.has(o.shape)||(o.o&&o.o.glow)||(o.shape==='tower'&&o.o&&(o.o.kind==='tv'||o.o.kind==='spire'))) g.hasAnim=true;
+  const f=SH[o.shape]||SH.box; c.save(); c.lineCap='butt'; f(cx-wp/2,g.base,wp,hp,o.color,o.o||{},o); c.restore();
+}
+function drawLineItem(o,sx,sl,g){
+  const yy=g.base-o.h*g.s, cx=sx+sl/2, vis=sx+sl>=g.x0&&sx<=g.x1;
+  if(yy>=g.top-30){ c.strokeStyle=o.color; c.lineWidth=1.5; c.setLineDash([7,5]); seg(g.x0,yy,g.x1,yy); c.setLineDash([]);
+    if(yy<g.base-14&&!g.lineYs.some(v=>Math.abs(v-yy)<15)){ c.font=`500 11px ${FS}`; c.fillStyle=o.color; c.textAlign='right'; c.textBaseline='bottom'; c.fillText(tn(o),g.x1-8,yy-3); g.lineYs.push(yy); } }
+  if(vis){ c.strokeStyle=o.color; c.lineWidth=2; const t=Math.max(yy,g.top); seg(cx,g.base,cx,t);
+    if(yy<g.top){ c.fillStyle=o.color; poly([cx-6,g.top+8,cx,g.top-2,cx+6,g.top+8]); } else { c.fillStyle=o.color; poly([cx,yy,cx+14,yy+5,cx,yy+10]); } }
+}
+function drawLabel(o,sx,sl,g){
+  let lx=sx+sl/2; const vl=Math.max(sx,g.x0), vr=Math.min(sx+sl,g.x1); if(vr-vl>=110) lx=Math.min(Math.max(lx,vl+55),vr-55);
+  if(vr-vl<110&&(lx<vl||lx>vr)) return; const maxW=Math.min(sl-(g.narrow?6:14),vr-vl>=110?vr-vl-10:sl-(g.narrow?6:14),g.x1-g.x0-10), sel=o.uid===st.sel;
+  c.textAlign='center'; c.textBaseline='alphabetic'; c.font=`600 ${g.narrow?11:12}px ${FS}`; c.fillStyle=sel?T.accent:T.ink;
+  let name=tn(o); if(c.measureText(name).width>maxW){ while(name.length>2&&c.measureText(name+'…').width>maxW) name=name.slice(0,-1); name+='…'; }
+  c.fillText(name,lx,g.base+19); c.font=`400 11px ${FM}`; c.fillStyle=T.muted; c.fillText(mainDim(o),lx,g.base+35);
+  if(sel){ c.fillStyle=T.accent; c.fillRect(lx-14,g.base+42,28,2); }
+}
+
+/* ---------- Aktionen ---------- */
+const slider=document.getElementById('slider');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function animTo(l1,p1,d=650){ st.follow=null; st.anim={l0:st.lvh,l1:clampL(l1),p0:st.p,p1,t0:performance.now(),d:reduce?1:d}; req(); }
+function stopMotion(){ st.anim=null; st.follow=null; stopPlay(); }
+function fitP(g){ let bi=0, bn=-1; g.v.forEach((o,i)=>{ const n=fitNeed(o,g); if(n>bn){ bn=n; bi=i; } }); return g.v.length?bi+.5:0; }
+function fit(animate=true){ const g=geo(); const l=fitL(g), p=fitP(g); if(animate) animTo(l,p); else { st.lvh=l; st.p=p; req(); } }
+function focusUid(uid){ const g=geo(); const i=g.v.findIndex(o=>o.uid===uid); if(i<0) return; stopPlay(); animTo(focusL(g.v[i],g),i+.5,800); }
+function indexOfUid(uid){ return view().findIndex(o=>o.uid===uid); }
+
+function addId(id,quiet){ if(st.items.some(i=>i.id===id)) return; const it={uid:uidN++,id}; st.items.push(it); afterAdd(it,quiet); }
+function afterAdd(it,quiet){ st.sel=it.uid; st.preset=null; save(); renderAll(); if(quiet) return; stopPlay(); const g=geo(); const i=g.v.findIndex(o=>o.uid===it.uid); animTo(fitL(g),i+.5,700); }
+function removeUid(uid){ const k=st.items.findIndex(i=>i.uid===uid); if(k<0) return; const [old]=st.items.splice(k,1); if(st.sel===uid) st.sel=null; save(); renderAll(); req();
+  const ro=resolve(old); const nm=ro?tn(ro):''; toast(fill(L().removed,{n:nm}),()=>{ st.items.splice(k,0,old); save(); renderAll(); req(); }); }
+function applyPreset(p){ stopMotion(); if(TH.auto&&PRESET_THEME[p.k]) setTheme(PRESET_THEME[p.k]); st.items=p.ids.filter(id=>DBM[id]).map(id=>({uid:uidN++,id})); st.sel=null; st.sort='size'; st.preset=p.k; save(); renderAll();
+  const g=geo(); if(p.journey){ st.lvh=focusL(g.v[0],g); st.p=.5; req(); startPlay(); } else { st.lvh=fitL(g); st.p=fitP(g); req(); } }
+
+function startPlay(){ const g=geo(); if(!g.v.length) return; st.anim=null;
+  const ls=g.v.map(o=>focusL(o,g)); const l0=Math.min(...ls), l1=Math.max(...ls); if(l1-l0<.05) return;
+  let from=st.lvh; if(from>=l1-.05||from<l0-.5) from=l0;
+  st.lvh=from; st.play={t0:performance.now(),l0:from,l1,rate:Math.min(3,Math.max(.3,(l1-l0)/(g.v.length*1.7)))}; playBtn(); req(); }
+function stopPlay(){ if(st.play){ st.play=null; st.follow=null; playBtn(); } }
+
+/* ---------- Eingaben ---------- */
+const ptrs=new Map(); let pinch=null, moved=0, downAt=null, dragging=false;
+cv.addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse'&&e.button!==0) return; try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+  ptrs.set(e.pointerId,{x:e.offsetX,y:e.offsetY}); if(ptrs.size===1){ moved=0; dragging=false; downAt={x:e.offsetX,y:e.offsetY}; }
+  if(ptrs.size===2){ stopMotion(); dragging=true; const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,l:st.lvh}; } });
+cv.addEventListener('pointermove',e=>{ const pr=ptrs.get(e.pointerId); if(!pr) return; const dx=e.offsetX-pr.x, dy=e.offsetY-pr.y; pr.x=e.offsetX; pr.y=e.offsetY;
+  if(ptrs.size===2&&pinch){ const [a,b]=[...ptrs.values()]; const d=Math.hypot(a.x-b.x,a.y-b.y)||1; st.lvh=clampL(pinch.l-Math.log10(d/pinch.d)); moved=99; req(); return; }
+  if(ptrs.size!==1) return; moved+=Math.abs(dx)+Math.abs(dy);
+  if(!dragging){ if(Math.abs(e.offsetX-downAt.x)<8) return; dragging=true; stopMotion(); }
+  if(lastG) movePx(lastG,-dx); req(); });
+function endPtr(e){ if(!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null;
+  if(ptrs.size===0){ if(!dragging&&moved<8&&downAt) hit(downAt.x,downAt.y); dragging=false; downAt=null; } }
+cv.addEventListener('pointerup',endPtr);
+cv.addEventListener('pointercancel',e=>{ ptrs.delete(e.pointerId); pinch=null; if(ptrs.size===0){ dragging=false; downAt=null; } });
+let hintT=0; const whint=document.getElementById('whint');
+let hintN=0; function showHint(){ if(hintN>=2) return; if(!whint.hidden) return; hintN++; whint.hidden=false; clearTimeout(hintT); hintT=setTimeout(()=>{ whint.hidden=true; },1600); }
+cv.addEventListener('wheel',e=>{
+  if(e.ctrlKey||e.metaKey){ e.preventDefault(); stopMotion(); const k=e.deltaMode===1?.04:(Math.abs(e.deltaY)<20?.01:.0016); st.lvh=clampL(st.lvh+e.deltaY*k); req(); return; }
+  if(Math.abs(e.deltaX)>Math.abs(e.deltaY)*1.2){ e.preventDefault(); stopMotion(); if(lastG) movePx(lastG,e.deltaX); req(); return; }
+  showHint(); },{passive:false});
+cv.addEventListener('dblclick',e=>{ const g=lastG; if(!g||!g.sx) return; const j=g.sx.findIndex((x,i)=>e.offsetX>=x&&e.offsetX<x+g.sl[i]); if(j>=0) focusUid(g.v[j].uid); });
+cv.addEventListener('keydown',e=>{ const g=lastG; if(!g) return; let used=true; if(['ArrowLeft','ArrowRight','+','=','-'].includes(e.key)) stopMotion();
+  if(e.key==='ArrowLeft') movePx(g,-60); else if(e.key==='ArrowRight') movePx(g,60); else if(e.key==='+'||e.key==='=') st.lvh=clampL(st.lvh-.15); else if(e.key==='-') st.lvh=clampL(st.lvh+.15); else used=false;
+  if(used){ e.preventDefault(); req(); } });
+function hit(x,y){ const g=lastG; if(!g||!g.sx) return; const pl=(g.pills||[]).find(q=>x>=q.x-6&&x<=q.x+q.w+6&&y>=q.y-8&&y<=q.y+q.h+8); if(pl){ stopPlay(); const n=g.v.length; let i=Math.floor(st.p)+pl.dir; i=Math.max(0,Math.min(n-1,i)); animTo(focusL(g.v[i],g),i+.5,700); st.sel=g.v[i].uid; renderInfo(); renderChips(); return; } const j=g.sx.findIndex((s,i)=>x>=s&&x<s+g.sl[i]&&x>=g.x0&&x<=g.x1);
+  st.sel=j>=0?g.v[j].uid:null; renderInfo(); renderChips(); req(); }
+
+document.getElementById('zin').onclick=()=>{ stopPlay(); animTo(st.lvh-.35,null,260); };
+document.getElementById('zout').onclick=()=>{ stopPlay(); animTo(st.lvh+.35,null,260); };
+document.getElementById('overview').onclick=()=>{ stopPlay(); fit(true); };
+document.getElementById('zfit').onclick=()=>{ stopPlay(); fit(true); };
+document.getElementById('addme').onclick=()=>addId('mann');
+let sliderActive=false; slider.addEventListener('pointerdown',()=>{ sliderActive=true; }); window.addEventListener('pointerup',()=>{ sliderActive=false; }); window.addEventListener('pointercancel',()=>{ sliderActive=false; });
+slider.addEventListener('input',()=>{ stopPlay(); st.anim=null; st.lvh=+slider.value; if(lastG&&lastG.v.length) st.follow=nearestIdx(lastG,st.lvh)+.5; req(); });
+const play=document.getElementById('play');
+const ICON_PLAY='<svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg>', ICON_STOP='<svg viewBox="0 0 16 16" fill="currentColor"><rect x="3.5" y="3" width="3" height="10" rx="1"/><rect x="9.5" y="3" width="3" height="10" rx="1"/></svg>';
+function playBtn(){ play.innerHTML=st.play?ICON_STOP+L().stop:ICON_PLAY+L().play; }
+play.onclick=()=>{ st.play?stopPlay():startPlay(); };
+document.getElementById('sortbtn').onclick=()=>{ const keep=st.sel; st.sort=st.sort==='size'?'added':'size'; save(); renderAll(); const i=keep?indexOfUid(keep):-1; st.p=i>=0?i+.5:0; req(); };
+document.getElementById('clear').onclick=()=>{ if(!st.items.length) return; const old=st.items.slice(), sel=st.sel; st.items=[]; st.sel=null; stopMotion(); save(); renderAll(); req();
+  toast(L().allRemoved,()=>{ st.items=old; st.sel=sel; save(); renderAll(); fit(false); }); };
+
+/* ---------- Toast ---------- */
+let toastT=0, undoFn=null; const toastEl=document.getElementById('toast');
+function toast(msg,undo){ document.getElementById('toastMsg').textContent=msg; undoFn=undo; toastEl.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>toastEl.hidden=true,5000); }
+document.getElementById('toastUndo').onclick=()=>{ if(undoFn) undoFn(); undoFn=null; toastEl.hidden=true; };
+
+/* ---------- DOM-Ansichten ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+function renderPresets(){ const el=$('presets'); el.innerHTML='';
+  for(const p of PRESETS){ const b=document.createElement('button'); b.textContent=L().presets[p.k]||p.k; if(st.preset===p.k) b.className='on'; b.onclick=()=>applyPreset(p); el.appendChild(b); } }
+let cat='alle';
+function renderCats(){ const el=$('cats'); el.innerHTML='';
+  for(const [k] of CATS){ const b=document.createElement('button'); b.textContent=L().cats[k]; if(k===cat) b.className='on'; b.onclick=()=>{cat=k; renderCats(); renderResults();}; el.appendChild(b); } }
+const CHECK='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
+function renderResults(){ const q=norm($('q').value.trim()); const el=$('results');
+  const have=new Set(st.items.filter(i=>!i.custom).map(i=>i.id));
+  const list=DB.filter(d=>(cat==='alle'||d.cat===cat)&&(!q||d.keys.some(k=>k.includes(q))||norm(catName(d.cat)).includes(q))).sort((a,b)=>mainSize(a)-mainSize(b));
+  if(!list.length){ el.innerHTML=`<li class="none">${esc(L().noRes)}</li>`; return; }
+  el.innerHTML=list.map(d=>`<li><button data-id="${d.id}" aria-pressed="${have.has(d.id)}"><span class="sw" style="background:${d.color}"></span><span class="nm">${esc(tn(d))}</span><span class="sz">${esc(mainDim(d))}</span><span class="ck">${have.has(d.id)?CHECK:''}</span></button></li>`).join(''); }
+$('results').addEventListener('click',e=>{ const b=e.target.closest('button[data-id]'); if(!b) return; const id=b.dataset.id; const ex=st.items.find(i=>i.id===id); if(ex) removeUid(ex.uid); else addId(id); });
+$('q').addEventListener('input',renderResults);
+
+function renderChips(){ const el=$('chips'); const v=view(), t=L();
+  $('count').textContent=fill(t.inPic,{n:v.length});
+  $('sortbtn').textContent=st.sort==='size'?t.sortSize:t.sortAdded;
+  el.innerHTML=v.map(o=>`<span class="chip${o.uid===st.sel?' sel':''}"><button data-f="${o.uid}" title="${esc(t.focus)}"><span class="sw" style="background:${o.color}"></span><span>${esc(tn(o))}</span></button><button class="x" data-r="${o.uid}" aria-label="${esc(t.remove)}: ${esc(tn(o))}">×</button></span>`).join(''); }
+$('chips').addEventListener('click',e=>{ const f=e.target.closest('[data-f]'), r=e.target.closest('[data-r]');
+  if(r) removeUid(+r.dataset.r); else if(f){ st.sel=+f.dataset.f; renderInfo(); renderChips(); focusUid(st.sel); } });
+
+function dimsOf(o){ const d=L().d, dims=[];
+  if(o.shape==='line') dims.push([d.lineH,fmtLen(o.h)]);
+  else if(o.shape==='wave') dims.push([d.wl,fmtLen(o.h)]);
+  else if(o.shape==='fins') dims.push([d.gap,fmtLen(o.h)]);
+  else if(ROUND.has(o.shape)){ dims.push([d.dia,fmtLen(o.h)]); if(o.w>o.h*1.05) dims.push([d.rings,fmtLen(o.w)]); }
+  else { dims.push([d.h,fmtLen(o.h)]); dims.push([o.w>=o.h*1.2?d.l:d.w,fmtLen(o.w)]); }
+  if(o.h>=.05&&o.h<=10&&o.shape!=='line'){ const inch=o.h/.0254; let ft=Math.floor(inch/12), ins=Math.round(inch-ft*12); if(ins===12){ft++;ins=0;} dims.push([d.ft,`${ft}′ ${ins}″`]); }
+  return dims; }
+function cmpText(o){ const t=L(), r=mainSize(o)/1.78;
+  if(r>=1.05) return fill(t.cmpBig,{n:fmtCount(r)}); if(r<=.95) return fill(t.cmpSmall,{n:fmtCount(1/r)}); return t.cmpSame; }
+function renderInfo(){ const el=$('info'); const o=view().find(x=>x.uid===st.sel), t=L();
+  if(!o){ el.innerHTML=`<p class="hint">${esc(t.hint)}</p>`; return; }
+  el.innerHTML=`<div class="info-head"><span class="sw" style="background:${o.color}"></span><div><h3>${esc(tn(o))}</h3><p class="cat">${esc(o.custom?(o.ai?t.aiNote:t.ownCat):catName(o.cat))}</p></div></div>
+   <dl class="dims">${dimsOf(o).map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+   <p class="cmp">${cmpText(o)}</p>
+   <div class="acts"><button class="btn primary" id="ifocus">${esc(t.focus)}</button><button class="btn" id="iremove">${esc(t.remove)}</button></div>`;
+  $('ifocus').onclick=()=>focusUid(o.uid); $('iremove').onclick=()=>removeUid(o.uid); }
+function renderAll(){ renderPresets(); renderChips(); renderInfo(); renderResults(); if(typeof fTarget!=='undefined'&&fTarget) renderTarget(); }
+
+/* ---------- Sprache ---------- */
+function applyStatic(){ const t=L(); document.documentElement.lang=LANG;
+  document.querySelectorAll('[data-t]').forEach(el=>{ const v=t[el.dataset.t]; if(v!=null) el.textContent=v; });
+  document.querySelectorAll('[data-tp]').forEach(el=>{ el.placeholder=t[el.dataset.tp]||''; });
+  document.querySelectorAll('[data-ta]').forEach(el=>{ el.title=t[el.dataset.ta]||''; el.setAttribute('aria-label',t[el.dataset.ta]||''); });
+  $('b1').textContent=t.brand[0]; $('b2').textContent=t.brand[1]; document.title=t.brand.join('').replace(/\s+/g,' ').trim();
+  cv.setAttribute('aria-label',t.canvas); $('lang').value=LANG;
+  if(!$('cname').value||Object.values(I18N).some(x=>x.fDefault===$('cname').value)) $('cname').value=t.fDefault; }
+$('lang').addEventListener('change',e=>{ LANG=LANGS.includes(e.target.value)?e.target.value:'de'; try{ localStorage.setItem('groessenatlas.lang',LANG); }catch(_){}
+  applyStatic(); renderCats(); renderAll(); playBtn(); if(fTarget) renderTarget(); renderSugg(); if(!$('view-all').hidden) renderLadder(); syncDesign(); req(); });
+
+/* ---------- Eigenes Objekt ---------- */
+$('cform').addEventListener('submit',e=>{ e.preventDefault(); const err=$('cerr');
+  const v=parseFloat(String($('cval').value).replace(',','.')), u=+$('cunit').value;
+  if(!(v>0)||!isFinite(v)){ err.textContent=L().fErr; err.hidden=false; return; }
+  if(v*u<1e-35||v*u>1e27){ err.textContent=L().fRange; err.hidden=false; return; } err.hidden=true;
+  const h=v*u, shape=$('cshape').value, name=$('cname').value.trim()||L().ownCat;
+  const w=shape==='person'?h*.28:shape==='tree'?h*.7:h;
+  const it={uid:uidN++,custom:true,cat:'eigen',name,h,w,shape,color:$('ccol').value,o:{}}; st.items.push(it); afterAdd(it); });
+
+/* ---------- Größen-Finder ---------- */
+const findEl=$('find'), suggEl=$('sugg'), fres=$('fres');
+let aiFn=null, aiOff=false, fTarget=null, aiReq=0, hl=-1, suggList=[];
+const PAL=['#3b6fd8','#d0457a','#2f9e8f','#e08a1e','#7a5ad0','#c4502b','#4f9a46','#2c86c8'];
+(async()=>{ try{ if(window.claude&&typeof window.claude.use==='function'){ aiFn=await window.claude.use('sample'); renderSugg(); } }catch(e){ aiFn=null; } })();
+function rankMatches(q){ const n=norm(q); if(!n) return []; const out=[];
+  for(const d of DB){ let best=9; for(const k of d.keys){ if(k===n) best=0; else if(best>1&&(k.startsWith(n)||k.includes(' '+n)||k.includes('('+n)||k.includes('-'+n)||(n.length>=3&&(k.endsWith(n)||k.split(/[ (]/)[0].endsWith(n))))) best=1; else if(best>2&&k.includes(n)) best=2; } if(best<9) out.push([best,tn(d).length,d]); }
+  out.sort((a,b)=>a[0]-b[0]||a[1]-b[1]); return out; }
+const AI_ICON='<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13l-1.6-4.4L2 7l4.4-1.6z"/></svg>';
+function renderSugg(){ const q=findEl.value.trim(); if(!q||document.activeElement!==findEl){ suggEl.hidden=true; return; }
+  const m=rankMatches(q).slice(0,6); suggList=m.map(x=>({db:x[2]}));
+  if(aiFn&&!aiOff&&!(m.length&&m[0][0]===0)) suggList.push({ai:true});
+  if(!suggList.length){ suggEl.hidden=true; return; }
+  if(hl>=suggList.length) hl=-1;
+  suggEl.innerHTML=suggList.map((s,i)=>s.ai?`<li><button type="button" class="ai${i===hl?' hl':''}" data-i="${i}">${AI_ICON}<span class="nm">${esc(fill(L().aiAsk,{q}))}</span></button></li>`
+    :`<li><button type="button" class="${i===hl?'hl':''}" data-i="${i}"><span class="sw" style="background:${s.db.color}"></span><span class="nm">${esc(tn(s.db))}</span><span class="sz">${esc(mainDim(s.db))}</span></button></li>`).join('');
+  suggEl.hidden=false; }
+function pickSugg(i){ const s=suggList[i]; if(!s) return; suggEl.hidden=true; hl=-1;
+  if(s.ai) aiLookup(findEl.value.trim()); else { findEl.value=tn(s.db); setTarget({id:s.db.id}); } }
+findEl.addEventListener('input',()=>{ hl=-1; renderSugg(); });
+findEl.addEventListener('focus',renderSugg);
+findEl.addEventListener('blur',()=>setTimeout(()=>{ suggEl.hidden=true; },180));
+findEl.addEventListener('keydown',e=>{ if(suggEl.hidden) return;
+  if(e.key==='ArrowDown'){ hl=Math.min(suggList.length-1,hl+1); renderSugg(); e.preventDefault(); }
+  else if(e.key==='ArrowUp'){ hl=Math.max(-1,hl-1); renderSugg(); e.preventDefault(); }
+  else if(e.key==='Escape'){ suggEl.hidden=true; } });
+suggEl.addEventListener('mousedown',e=>e.preventDefault());
+suggEl.addEventListener('click',e=>{ const b=e.target.closest('[data-i]'); if(b) pickSugg(+b.dataset.i); });
+$('ffind').addEventListener('submit',e=>{ e.preventDefault(); const q=findEl.value.trim(); if(!q) return;
+  if(!suggEl.hidden&&hl>=0){ pickSugg(hl); return; }
+  suggEl.hidden=true; const m=rankMatches(q);
+  if(m.length&&m[0][0]<=1){ findEl.value=tn(m[0][2]); setTarget({id:m[0][2].id}); return; }
+  if(aiFn&&!aiOff){ aiLookup(q); return; }
+  if(m.length){ setTarget({id:m[0][2].id}); return; }
+  showMsg(fill(L().notFound,{q})); findEl.blur(); });
+function showMsg(txt,loading){ fres.hidden=false; fres.innerHTML=`<p class="fmsg${loading?' load':''}">${esc(txt)}</p>`; }
+const SHAPES_OK=['person','quad','bird','fish','insect','dino','tree','house','building','tower','mountain','sphere','car','plane','ship','rocket','phone','chip','card','cloud','windmill','galaxy','nebula','cluster','virus','rod','atom','molecule','wave','box','zeppelin','goal','tank','sailboat','balloon','heli','drone','cooling'];
+function setTarget(t){ aiReq++; fTarget=t; renderTarget(); }
+function targetObj(){ return fTarget&&(fTarget.obj||DBM[fTarget.id]); }
+const UP='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M4 7l4-4 4 4"/></svg>', DOWN='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v10M4 9l4 4 4-4"/></svg>';
+function neighbors(o){ const s=mainSize(o); const others=DB.filter(d=>d!==o&&d.id!==o.id);
+  return { bigger:others.filter(d=>mainSize(d)>s*1.0001).sort((a,b)=>mainSize(a)-mainSize(b)).slice(0,6),
+           smaller:others.filter(d=>mainSize(d)<s/1.0001).sort((a,b)=>mainSize(b)-mainSize(a)).slice(0,6) }; }
+function renderTarget(){ const o=targetObj(); if(!o){ fres.hidden=true; return; } const t=L(), s=mainSize(o), nb=neighbors(o);
+  const name=o.ai?o.name:tn(o);
+  const inView=o.ai?st.items.some(i=>i.ai&&i.name===o.name&&i.h===o.h):st.items.some(i=>i.id===o.id);
+  const row=(d,r)=>`<li><button data-go="${d.id}"><span class="sw" style="background:${d.color}"></span><span class="nm">${esc(tn(d))}</span><span class="sz">${esc(mainDim(d))}</span><span class="rt">${esc(fmtCount(r))}×</span></button></li>`;
+  const sub=o.ai?`<span class="tag">${esc(t.aiNote)}</span>${esc(o.what||'')}`:esc(catName(o.cat));
+  fres.hidden=false;
+  fres.innerHTML=`<div class="fhead"><span class="sw" style="background:${o.color}"></span><div style="min-width:0;flex:1">
+      <h3>${esc(name)}</h3><p class="fbig">${esc(mainDim(o))}</p><p class="fsub">${sub}</p><p class="cmp" style="margin-top:6px">${cmpText(o)}</p></div></div>
+    <div class="acts"><button class="btn primary" id="fcmp">${esc(t.compare)}</button><button class="btn" id="fadd"${inView?' disabled':''}>${esc(inView?t.added:t.add)}</button></div>
+    <div class="fcols">
+      <div><h4>${UP}${esc(fill(t.bigger,{n:name}))}</h4><ol>${nb.bigger.map(d=>row(d,mainSize(d)/s)).join('')||`<li class="empty-l">${esc(t.none)}</li>`}</ol></div>
+      <div><h4>${DOWN}${esc(fill(t.smaller,{n:name}))}</h4><ol>${nb.smaller.map(d=>row(d,s/mainSize(d))).join('')||`<li class="empty-l">${esc(t.none)}</li>`}</ol></div>
+    </div>`;
+  $('fcmp').onclick=()=>compareTarget(); $('fadd').onclick=()=>addTarget(); }
+fres.addEventListener('click',e=>{ const b=e.target.closest('[data-go]'); if(!b) return; const d=DBM[b.dataset.go]; findEl.value=tn(d); setTarget({id:d.id}); fres.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'}); });
+function targetItem(){ const o=targetObj(); if(o.ai){ return {uid:uidN++,custom:true,ai:true,cat:'eigen',name:o.name,h:o.h,w:o.w,shape:o.shape,color:o.color,o:{},what:o.what}; } return {uid:uidN++,id:o.id}; }
+function addTarget(){ const o=targetObj(); if(!o) return; if(o.ai?st.items.some(i=>i.ai&&i.name===o.name&&i.h===o.h):st.items.some(i=>i.id===o.id)) return; const it=targetItem(); st.items.push(it); afterAdd(it); renderTarget(); stage.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'}); }
+function compareTarget(){ const o=targetObj(); if(!o) return; const nb=neighbors(o); const old=st.items.slice(), oldSel=st.sel, oldPreset=st.preset;
+  const it=targetItem(); st.items=[...nb.smaller.slice(0,2).reverse().map(d=>({uid:uidN++,id:d.id})), it, ...nb.bigger.slice(0,3).map(d=>({uid:uidN++,id:d.id}))];
+  st.sel=it.uid; st.sort='size'; st.preset=null; stopMotion(); save(); renderAll(); renderTarget();
+  const g=geo(); const i=g.v.findIndex(x=>x.uid===it.uid); st.lvh=fitL(g); st.p=Math.max(0,i)+.5; req();
+  stage.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'});
+  toast(fill(L().replaced,{n:o.ai?o.name:tn(o)}),()=>{ st.items=old; st.sel=oldSel; st.preset=oldPreset; save(); renderAll(); fit(false); }); }
+
+/* ---------- Messen-Leiste über dem Bild ---------- */
+async function aiFetch(q){
+  const prompt=`You estimate the typical real-world physical size of things. Thing: "${q.slice(0,120)}".
+Reply with ONLY one JSON object, no other text:
+{"found":true,"name":"short name of the thing in ${L().aiLang}","height_m":number,"width_m":number,"shape":"one of: ${SHAPES_OK.join(', ')}","what":"in ${L().aiLang}, max 12 words: what the size refers to, e.g. 'height at the shoulder' or 'diameter'"}
+Rules: values in meters as plain JSON numbers (scientific notation like 1.2e-9 is fine). Use typical average values. For round things (balls, planets, cells, atoms, coins) height_m = width_m = diameter. For long things lying down (snakes, trains, whales, ships) height_m = height and width_m = length. For tall things width_m is the width seen from the side. If the input is not a physical thing with a measurable size, reply {"found":false}.`;
+  try{ const r=await aiFn.json(prompt,{modelTier:'quick'});
+    const h=+(r&&r.height_m), w0=+(r&&r.width_m);
+    if(!r||r.found===false||!(h>0)||!isFinite(h)) return {msg:fill(L().aiNo,{q})};
+    const clampM=v=>Math.min(1e27,Math.max(1e-35,v)); const H2=clampM(h), W2=clampM(w0>0&&isFinite(w0)?w0:h);
+    const shape=SHAPES_OK.includes(r.shape)?r.shape:'box';
+    return {obj:{custom:true,ai:true,cat:'eigen',name:String(r.name||q).slice(0,60),h:H2,w:shape==='sphere'?H2:W2,shape,color:PAL[hashStr(q)%PAL.length],o:{},what:String(r.what||'').slice(0,140)}};
+  }catch(e){ const code=e&&e.code;
+    if(code==='not_granted'||code==='sampling_disabled'||code==='not_declared'||code==='capability_disabled'||code==='capability_removed'){ aiOff=true; return {msg:L().aiDenied}; }
+    if(code==='rate_limited') return {msg:L().aiRate};
+    if(code==='invalid_json'||code==='refused'||code==='empty_completion') return {msg:fill(L().aiNo,{q})};
+    if(code==='cancelled') return {cancelled:true};
+    return {msg:L().aiErr}; } }
+async function aiLookup(q){ if(!q||!aiFn) return; const my=++aiReq; findEl.blur(); showMsg(fill(L().aiThinking,{q}),true);
+  const r=await aiFetch(q); if(my!==aiReq||r.cancelled) return; if(r.obj) setTarget({obj:r.obj}); else showMsg(r.msg); }
+
+const addEl=$('addq'), addSugg=$('addsugg'), addMsg=$('addmsg');
+let addHl=-1, addList=[], addReq=0;
+function addMsgShow(txt,loading){ addMsg.hidden=!txt; addMsg.className='fmsg'+(loading?' load':''); addMsg.textContent=txt||''; }
+function renderAddSugg(){ const q=addEl.value.trim(); if(!q||document.activeElement!==addEl){ addSugg.hidden=true; return; }
+  const m=rankMatches(q).slice(0,7); addList=m.map(x=>({db:x[2]}));
+  if(aiFn&&!aiOff&&!(m.length&&m[0][0]===0)) addList.push({ai:true});
+  if(!addList.length){ addSugg.hidden=true; return; } if(addHl>=addList.length) addHl=-1;
+  const have=new Set(st.items.filter(i=>!i.custom).map(i=>i.id));
+  addSugg.innerHTML=addList.map((s,i)=>s.ai?`<li><button type="button" class="ai${i===addHl?' hl':''}" data-i="${i}">${AI_ICON}<span class="nm">${esc(fill(L().aiAsk,{q}))}</span></button></li>`
+    :`<li><button type="button" class="${i===addHl?'hl':''}" data-i="${i}"><span class="sw" style="background:${s.db.color}"></span><span class="nm">${esc(tn(s.db))}${have.has(s.db.id)?' ✓':''}</span><span class="sz">${esc(mainDim(s.db))}</span></button></li>`).join('');
+  addSugg.hidden=false; }
+function addDb(d){ addEl.value=''; addSugg.hidden=true; addHl=-1; addMsgShow('');
+  const ex=st.items.find(i=>i.id===d.id); if(ex){ st.sel=ex.uid; renderInfo(); renderChips(); focusUid(ex.uid); return; } addId(d.id); }
+async function addAi(q){ if(!q||!aiFn) return; const my=++addReq; addSugg.hidden=true; addHl=-1; addMsgShow(fill(L().aiThinking,{q}),true);
+  const r=await aiFetch(q); if(my!==addReq||r.cancelled) return;
+  if(!r.obj){ addMsgShow(r.msg); return; }
+  const o=r.obj; const ex=st.items.find(i=>i.ai&&i.name===o.name&&i.h===o.h);
+  addEl.value=''; addMsgShow('');
+  if(ex){ st.sel=ex.uid; renderInfo(); renderChips(); focusUid(ex.uid); return; }
+  const it=Object.assign({uid:uidN++},o); st.items.push(it); afterAdd(it); }
+function addPick(i){ const s=addList[i]; if(!s) return; if(s.ai) addAi(addEl.value.trim()); else addDb(s.db); }
+addEl.addEventListener('input',()=>{ addHl=-1; addMsgShow(''); renderAddSugg(); });
+addEl.addEventListener('focus',renderAddSugg);
+addEl.addEventListener('blur',()=>setTimeout(()=>{ addSugg.hidden=true; },180));
+addEl.addEventListener('keydown',e=>{ if(addSugg.hidden) return;
+  if(e.key==='ArrowDown'){ addHl=Math.min(addList.length-1,addHl+1); renderAddSugg(); e.preventDefault(); }
+  else if(e.key==='ArrowUp'){ addHl=Math.max(-1,addHl-1); renderAddSugg(); e.preventDefault(); }
+  else if(e.key==='Escape'){ addSugg.hidden=true; e.preventDefault(); } });
+addSugg.addEventListener('mousedown',e=>e.preventDefault());
+addSugg.addEventListener('click',e=>{ const b=e.target.closest('[data-i]'); if(b) addPick(+b.dataset.i); });
+$('addf').addEventListener('submit',e=>{ e.preventDefault(); const q=addEl.value.trim(); if(!q) return;
+  if(!addSugg.hidden&&addHl>=0){ addPick(addHl); return; }
+  const m=rankMatches(q);
+  if(m.length&&m[0][0]<=1){ addDb(m[0][2]); return; }
+  if(aiFn&&!aiOff){ addAi(q); return; }
+  if(m.length){ addDb(m[0][2]); return; }
+  addSugg.hidden=true; addMsgShow(fill(L().notFound,{q})); });
+
+/* ---------- Aussehen / Farben ---------- */
+const THEMES={
+ auto:{},hell:{bg:'#eef0f5',accent:'#2b54d4',pat:'none'},dunkel:{bg:'#090d18',accent:'#88a4ff',pat:'none'},
+ weltall:{bg:'#0b0618',accent:'#b28cff',pat:'stars'},code:{bg:'#04100a',accent:'#3ddc84',pat:'code'},natur:{bg:'#eaf2e3',accent:'#3d7a2a',pat:'dots'},
+ ozean:{bg:'#06192a',accent:'#3cc8e0',pat:'glow'},labor:{bg:'#08191c',accent:'#4fd1c5',pat:'grid'},wien:{bg:'#f6f2f2',accent:'#c8102e',pat:'none'},
+ stadt:{bg:'#171c28',accent:'#f2b544',pat:'grid'},urzeit:{bg:'#0e1a0f',accent:'#e8812f',pat:'dots'},strasse:{bg:'#222429',accent:'#f5c518',pat:'stripes'},
+ mikroskop:{bg:'#ecf6f4',accent:'#b8327f',pat:'dots'},alpen:{bg:'#e6f0fa',accent:'#2c5c88',pat:'glow'},orbit:{bg:'#070b1c',accent:'#ff9a3c',pat:'stars'},
+ sterne:{bg:'#04050d',accent:'#ffd36a',pat:'stars'},galaxie:{bg:'#13061d',accent:'#ff6ad5',pat:'stars'},abend:{bg:'#2a1020',accent:'#ff8a4c',pat:'glow'},
+ bonbon:{bg:'#fdeef6',accent:'#8f45f0',pat:'dots'},wald:{bg:'#0f2016',accent:'#8fd16a',pat:'dots'},lava:{bg:'#1a0806',accent:'#ff5a1f',pat:'glow'},
+ eis:{bg:'#eaf6fb',accent:'#1b84b8',pat:'grid'},wueste:{bg:'#efd9a8',accent:'#9a3a1c',pat:'stripes'},mitternacht:{bg:'#0a0f2e',accent:'#6aa8ff',pat:'stars'},neon:{bg:'#0c0414',accent:'#ff2bd6',pat:'grid'},
+ pastell:{bg:'#eef0ff',accent:'#6a5ad8',pat:'dots'},monochrom:{bg:'#111111',accent:'#f2f2f2',pat:'none'},kirsche:{bg:'#2a0a14',accent:'#ff4d6d',pat:'glow'},tiefsee:{bg:'#021018',accent:'#2ef0c8',pat:'dots'}
+};
+const PRESET_THEME={alltag:'pastell',tiere:'natur',alles:'weltall',chips:'code',nano:'labor',wien:'wien',tuerme:'stadt',dino:'urzeit',fahr:'strasse',mikro:'mikroskop',berge:'alpen',planeten:'orbit',sterne:'sterne',galaxien:'galaxie'};
+const PATS=['none','stars','grid','code','dots','glow','stripes'];
+const TKEY='groessenatlas.theme';
+let TH={key:'auto',bg:null,accent:null,pat:'none',auto:true};
+try{ const d=JSON.parse(localStorage.getItem(TKEY)||'null'); if(d&&typeof d==='object'){ TH=Object.assign(TH,d); if(!PATS.includes(TH.pat)) TH.pat='none'; } }catch(e){}
+if(typeof TH.anim!=='boolean') TH.anim=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isHex=v=>/^#[0-9a-f]{6}$/i.test(v||'');
+function h2r(h){ const n=parseInt(h.slice(1),16); return [n>>16&255,n>>8&255,n&255]; }
+function r2h(r,g,b){ return '#'+[r,g,b].map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join(''); }
+function mixHex(a,b,t){ const A=h2r(a),B=h2r(b); return r2h(A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t); }
+function lumH(h){ return h2r(h).map(v=>{ v/=255; return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4); }).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0); }
+function contrastH(a,b){ const x=lumH(a),y=lumH(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); }
+function r2hsl(h){ let [r,g,b]=h2r(h).map(v=>v/255); const mx=Math.max(r,g,b),mn=Math.min(r,g,b); let H=0,S=0; const Lq=(mx+mn)/2;
+  if(mx!==mn){ const d=mx-mn; S=Lq>.5?d/(2-mx-mn):d/(mx+mn); H=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4; H*=60; } return [H,S*100,Lq*100]; }
+function hsl2h(H,S,Lq){ S/=100; Lq/=100; const k=n=>(n+H/30)%12, a=S*Math.min(Lq,1-Lq), f=n=>Lq-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1))); return r2h(f(0)*255,f(8)*255,f(4)*255); }
+function rgbaH(h,a){ const [r,g,b]=h2r(h); return `rgba(${r},${g},${b},${a})`; }
+function derive(bg,acc){ const W1='#ffffff', B1='#0b0d14'; const dark=contrastH(W1,bg)>=contrastH(B1,bg);
+  const ink=mixHex(dark?W1:B1,bg,.05), toward=dark?W1:B1;
+  const surface=dark?mixHex(bg,'#ffffff',.06):mixHex(bg,'#ffffff',.72);
+  let t=.38, muted=mixHex(ink,bg,t); while(t>.05&&(contrastH(muted,surface)<3.8||contrastH(muted,bg)<3.8)){ t-=.04; muted=mixHex(ink,bg,t); }
+  let a=acc; for(let i=0;i<14&&(contrastH(a,bg)<3.2||contrastH(a,surface)<3);i++) a=mixHex(a,toward,.12);
+  const stage=dark?mixHex(bg,'#ffffff',.035):mixHex(bg,'#000000',.035);
+  return {dark,'--bg':bg,'--surface':surface,'--ink':ink,'--muted':muted,'--line':mixHex(bg,ink,.16),
+    '--stage':stage,'--grid':mixHex(stage,ink,.13),'--ruler':mixHex(ink,bg,.2),
+    '--accent':a,'--accent-ink':contrastH(a,'#ffffff')>=contrastH(a,'#0a0e1a')?'#ffffff':'#0a0e1a','--accent-soft':mixHex(a,bg,dark?.8:.85),'--warn':dark?'#f08a68':'#b4472a',
+    '--pat':rgbaH(ink,dark?.07:.06),'--pat2':rgbaH(ink,dark?.55:.22),'--glow1':rgbaH(a,dark?.22:.14),'--glow2':rgbaH(a,dark?.12:.07)}; }
+const TOK=['--bg','--surface','--ink','--muted','--line','--stage','--grid','--ruler','--accent','--accent-ink','--accent-soft','--warn','--pat','--pat2','--glow1','--glow2'];
+function applyTheme(){ const root=document.documentElement;
+  if(TH.key==='auto'||!isHex(TH.bg)||!isHex(TH.accent)){ TOK.forEach(k=>root.style.removeProperty(k)); root.style.removeProperty('color-scheme'); }
+  else { const d=derive(TH.bg,TH.accent); TOK.forEach(k=>root.style.setProperty(k,d[k])); root.style.setProperty('color-scheme',d.dark?'dark':'light'); }
+  document.body.dataset.pat=TH.pat||'none'; decor=null;
+  try{ localStorage.setItem(TKEY,JSON.stringify(TH)); }catch(e){}
+  readTheme(); syncDesign(); }
+function curColors(){ const cs=getComputedStyle(document.documentElement); const bg=cs.getPropertyValue('--bg').trim(), ac=cs.getPropertyValue('--accent').trim();
+  return {bg:isHex(bg)?bg:'#eef0f5',accent:isHex(ac)?ac:'#2b54d4'}; }
+function setTheme(k){ const t=THEMES[k]; if(!t) return; if(k==='auto'){ TH.key='auto'; TH.bg=null; TH.accent=null; TH.pat='none'; } else { TH.key=k; TH.bg=t.bg; TH.accent=t.accent; TH.pat=t.pat; } applyTheme(); }
+function setCustom(bg,acc){ const c0=curColors(); TH.key='custom'; TH.bg=isHex(bg)?bg:(isHex(TH.bg)?TH.bg:c0.bg); TH.accent=isHex(acc)?acc:(isHex(TH.accent)?TH.accent:c0.accent); applyTheme(); }
+
+/* Hintergrund-Deko im Bild (Sterne, Code) */
+let decor=null;
+function stageDecor(){ const pat=TH.pat; if(pat!=='stars'&&pat!=='code') return null;
+  const key=[W,H,DPR,pat,T.ink,T.stage].join('|'); if(decor&&decor.key===key) return decor.cv;
+  const oc=document.createElement('canvas'); oc.width=Math.round(W*DPR); oc.height=Math.round(H*DPR); const x=oc.getContext('2d'); x.scale(DPR,DPR); const rnd=rng(4242);
+  if(pat==='stars'){ for(let i=0;i<Math.round(W*H/2600);i++){ const s=rnd()<.08?1.6:rnd()<.3?1.1:.7; x.fillStyle=rgbaH(cssHex(T.ink),.25+rnd()*.45); x.fillRect(rnd()*W,rnd()*H,s,s); } }
+  else { x.font=`11px ${FM}`; x.fillStyle=rgbaH(cssHex(T.accent),.06); const glyph='01{}<>=;()[]/*+#$&abcdef'; for(let y=14;y<H;y+=16){ let line=''; for(let i=0;i<Math.ceil(W/7);i++) line+=rnd()<.35?' ':glyph[Math.floor(rnd()*glyph.length)]; x.fillText(line,4,y); } }
+  decor={key,cv:oc}; return oc; }
+
+/* Menü */
+const dpanel=$('dpanel'), dback=$('dback');
+let dLast=null;
+function openDesign(){ dLast=document.activeElement; dpanel.hidden=false; dback.hidden=false; syncDesign(); $('dclose').focus(); }
+function closeDesign(){ dpanel.hidden=true; dback.hidden=true; if(dLast&&dLast.focus) dLast.focus(); }
+$('dopen').onclick=openDesign; $('dclose').onclick=closeDesign; dback.onclick=closeDesign;
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!dpanel.hidden) closeDesign(); });
+function renderThemeGrid(){ const g=$('tgrid'), t=L(); g.innerHTML='';
+  for(const k of Object.keys(THEMES)){ const th=THEMES[k]; const b=document.createElement('button'); b.type='button'; if(TH.key===k) b.className='on';
+    const bgc=k==='auto'?'linear-gradient(90deg,#eef0f5 50%,#090d18 50%)':th.bg, acc=k==='auto'?'#5a7be0':th.accent;
+    b.innerHTML=`<span class="sw2" style="background:${bgc}"><i style="background:${acc}"></i></span><span class="tn">${esc((t.themes&&t.themes[k])||k)}</span>`;
+    b.onclick=()=>{ setTheme(k); }; g.appendChild(b); }
+  const pg=$('pgrid'); pg.innerHTML=''; for(const k of PATS){ const b=document.createElement('button'); b.type='button'; b.textContent=t.pats[k]; if((TH.pat||'none')===k) b.className='on'; b.onclick=()=>{ TH.pat=k; applyTheme(); }; pg.appendChild(b); } }
+function mixNow(){ return mixHex($('mixa').value,$('mixb').value,(+$('mixr').value)/100); }
+function syncDesign(){ if(dpanel.hidden) return; const c0=curColors(); renderThemeGrid(); if(typeof renderPal==='function') renderPal();
+  $('dauto').checked=!!TH.auto; $('danim').checked=TH.anim!==false; $('cbg').value=c0.bg; $('cbgx').textContent=c0.bg; $('cacc').value=c0.accent; $('caccx').textContent=c0.accent;
+  const hb=r2hsl(c0.bg), ha=r2hsl(c0.accent);
+  if(document.activeElement!==$('bgh')) $('bgh').value=Math.round(hb[0]); if(document.activeElement!==$('bgl')) $('bgl').value=Math.round(hb[2]);
+  if(document.activeElement!==$('ach')) $('ach').value=Math.round(ha[0]); if(document.activeElement!==$('acs')) $('acs').value=Math.round(ha[1]);
+  $('bgl').style.background=`linear-gradient(90deg,#000,${hsl2h(hb[0],Math.max(hb[1],30),50)},#fff)`; $('acs').style.background=`linear-gradient(90deg,${hsl2h(ha[0],0,ha[2])},${hsl2h(ha[0],100,ha[2])})`;
+  $('mixr').style.background=`linear-gradient(90deg,${$('mixa').value},${$('mixb').value})`; const m=mixNow(); $('mixout').querySelector('i').style.background=m; $('mixout').querySelector('code').textContent=m; }
+$('dauto').onchange=e=>{ TH.auto=e.target.checked; applyTheme(); };
+$('danim').onchange=e=>{ TH.anim=e.target.checked; applyTheme(); req(); };
+$('cbg').oninput=e=>setCustom(e.target.value,null); $('cacc').oninput=e=>setCustom(null,e.target.value);
+$('bgh').oninput=e=>{ const hb=r2hsl(curColors().bg); setCustom(hsl2h(+e.target.value,Math.max(hb[1],25),hb[2]),null); };
+$('bgl').oninput=e=>{ const hb=r2hsl(curColors().bg); setCustom(hsl2h(hb[0],hb[1],+e.target.value),null); };
+$('ach').oninput=e=>{ const ha=r2hsl(curColors().accent); setCustom(null,hsl2h(+e.target.value,Math.max(ha[1],40),Math.min(Math.max(ha[2],30),70))); };
+$('acs').oninput=e=>{ const ha=r2hsl(curColors().accent); setCustom(null,hsl2h(ha[0],+e.target.value,ha[2])); };
+['mixa','mixb','mixr'].forEach(id=>$(id).addEventListener('input',()=>{ $('mixr').style.background=`linear-gradient(90deg,${$('mixa').value},${$('mixb').value})`; const m=mixNow(); $('mixout').querySelector('i').style.background=m; $('mixout').querySelector('code').textContent=m; }));
+$('mixbg').onclick=()=>setCustom(mixNow(),null); $('mixacc').onclick=()=>setCustom(null,mixNow());
+let palTarget='bg';
+const PAL_HUES=[0,25,45,60,90,130,165,190,210,240,275,315], PAL_ROWS=[[45,12],[65,28],[80,50],[75,70],[70,89]];
+const PALETTE=[]; PAL_ROWS.forEach(([sa,li])=>PAL_HUES.forEach(hu=>PALETTE.push(hsl2h(hu,sa,li)))); for(let i=0;i<12;i++) PALETTE.push(hsl2h(220,8,Math.round(4+i*8.4)));
+function renderPal(){ const el=$('pal'); const c0=curColors(); el.innerHTML=PALETTE.map(h=>`<button type="button" data-c="${h}" style="background:${h}" aria-label="${h}" class="${h===c0.bg?'sb':''} ${h===c0.accent?'sa':''}"></button>`).join('');
+  $('slotbg').querySelector('i').style.background=c0.bg; $('slotacc').querySelector('i').style.background=c0.accent;
+  $('slotbg').classList.toggle('on',palTarget==='bg'); $('slotacc').classList.toggle('on',palTarget==='acc'); }
+$('pal').addEventListener('click',e=>{ const b=e.target.closest('[data-c]'); if(!b) return; if(palTarget==='bg') setCustom(b.dataset.c,null); else setCustom(null,b.dataset.c); });
+$('slotbg').onclick=()=>{ palTarget='bg'; renderPal(); }; $('slotacc').onclick=()=>{ palTarget='acc'; renderPal(); };
+$('dice').onclick=()=>{ const hb=Math.random()*360, dark=Math.random()<.6; const bg=hsl2h(hb,dark?35+Math.random()*30:40+Math.random()*40,dark?6+Math.random()*10:90+Math.random()*6);
+  const ha=(hb+120+Math.random()*120)%360; setCustom(bg,hsl2h(ha,65+Math.random()*30,dark?62:42)); };
+$('dreset').onclick=()=>{ TH={key:'auto',bg:null,accent:null,pat:'none',auto:true,anim:!matchMedia('(prefers-reduced-motion: reduce)').matches}; applyTheme(); };
+
+/* ---------- Start ---------- */
+applyTheme(); applyStatic(); playBtn(); resize(); renderCats();
+if(!load()){ const p=PRESETS[0]; st.items=p.ids.map(id=>({uid:uidN++,id})); st.preset=p.k; }
+renderAll();
+requestAnimationFrame(()=>{ const g=geo(); st.lvh=fitL(g); st.p=fitP(g); req(); });
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(req);
+
+/* ---------- Alles im Universum ---------- */
+let lcat='alle';
+function renderLadder(){ const t=L(); const list=DB.filter(d=>lcat==='alle'||d.cat===lcat).sort((a,b)=>mainSize(a)-mainSize(b));
+  $('lintro').textContent=fill(t.allIntro,{n:list.length});
+  const all=DB.slice().sort((a,b)=>mainSize(a)-mainSize(b)); $('lmin').textContent=tn(all[0])+' · '+mainDim(all[0]); $('lmax').textContent=tn(all[all.length-1])+' · '+mainDim(all[all.length-1]);
+  const lc=$('lcats'); lc.innerHTML=''; for(const [k] of CATS){ const b=document.createElement('button'); b.textContent=t.cats[k]; if(k===lcat) b.className='on'; b.onclick=()=>{lcat=k; renderLadder();}; lc.appendChild(b); }
+  if(!list.length){ $('lsteps').innerHTML=''; return; }
+  const ex=d=>Math.floor(Math.log10(mainSize(d))+1e-9); const e0=ex(list[0]), e1=ex(list[list.length-1]);
+  const LMIN=-35, LMAX=27; const groups={}; for(const d of list) (groups[ex(d)]=groups[ex(d)]||[]).push(d);
+  let html='';
+  for(let e=e0;e<=e1;e++){ const g=groups[e];
+    const head=`<div class="lexp"><b>10${sup(e)} m</b><span>${esc(fmtLen(10**e))}</span></div>`;
+    if(!g){ html+=`<li class="lstep lgap">${head}<div class="lnone">${esc(t.allEmpty)}</div></li>`; continue; }
+    html+=`<li class="lstep">${head}<ul class="litems">${g.map(d=>{ const pct=Math.max(1,Math.min(100,(Math.log10(mainSize(d))-LMIN)/(LMAX-LMIN)*100));
+      return `<li><button data-go="${d.id}"><span class="sw" style="background:${d.color}"></span><span class="nm">${esc(tn(d))}</span><span class="sz">${esc(mainDim(d))}</span><span class="bar"><i style="width:${pct.toFixed(1)}%"></i></span></button></li>`; }).join('')}</ul></li>`; }
+  $('lsteps').innerHTML=html; }
+$('lsteps').addEventListener('click',e=>{ const b=e.target.closest('[data-go]'); if(!b) return; const d=DBM[b.dataset.go]; showTab('cmp'); findEl.value=tn(d); setTarget({id:d.id}); $('ffind').scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'}); });
+function showTab(k,fromHash){ const all=k==='all'; if(all) stopPlay(); $('view-all').hidden=!all; $('view-cmp').hidden=all;
+  $('tab-all').setAttribute('aria-selected',all); $('tab-cmp').setAttribute('aria-selected',!all);
+  if(all) renderLadder(); else req();
+  if(!fromHash){ try{ const h=all?'#alles':'#vergleich'; if(location.hash!==h) history.replaceState(null,'',h); }catch(_){ } } }
+$('tab-cmp').onclick=()=>showTab('cmp'); $('tab-all').onclick=()=>showTab('all');
+window.addEventListener('hashchange',()=>showTab(location.hash==='#alles'?'all':'cmp',true));
+if(location.hash==='#alles') showTab('all',true);
+})();
+</script>
+
+
+<script>
+/* DUMMYLAB cinematic scare-to-portal sequence: five rapid title taps */
+(()=>{
+  const title=document.querySelector('.top h1');
+  if(!title) return;
+  let taps=0, timer=0, launching=false;
+  title.style.cursor='pointer';
+  title.setAttribute('aria-label','Größenatlas');
+  const launch=()=>{
+    if(launching) return;
+    launching=true;
+    /* Vibration is triggered directly by the fifth user tap; supported Android browsers only. */
+    try{ if('vibrate' in navigator) navigator.vibrate([90,45,180,60,90,35,260]); }catch(_){}
+    const style=document.createElement('style');
+    style.textContent=`
+      #dl-intro{position:fixed;inset:0;z-index:2147483647;overflow:hidden;background:#020309;color:#eafaff;
+        display:grid;place-items:center;font-family:system-ui,sans-serif;opacity:0;animation:dlFade .25s ease forwards}
+      #dl-intro:before{content:"";position:absolute;inset:-50%;background:
+        linear-gradient(rgba(40,220,255,.10) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(40,220,255,.10) 1px,transparent 1px);
+        background-size:38px 38px;transform:perspective(500px) rotateX(62deg) scale(1.7);
+        animation:dlGrid 4.5s ease-in forwards}
+      #dl-intro .dl-vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 0%,#020309 72%)}
+      #dl-intro .dl-core{position:relative;text-align:center;z-index:2;display:grid;justify-items:center;gap:15px;width:100%;padding:20px}
+      #dl-intro .dl-ring{width:min(54vw,220px);aspect-ratio:1;border:2px solid rgba(52,225,255,.85);border-radius:50%;
+        box-shadow:0 0 22px #00cfff,inset 0 0 30px rgba(0,207,255,.35);position:relative;opacity:0;
+        animation:dlRing 2.6s 1.65s cubic-bezier(.15,.75,.2,1) forwards}
+      #dl-intro .dl-ring:before,#dl-intro .dl-ring:after{content:"";position:absolute;inset:13%;border:1px dashed #56eaff;border-radius:50%;animation:dlSpin 4s linear infinite}
+      #dl-intro .dl-ring:after{inset:29%;border-style:solid;opacity:.55;animation-direction:reverse}
+      #dl-intro .dl-cross{position:absolute;left:50%;top:50%;width:150%;height:1px;background:linear-gradient(90deg,transparent,#9af5ff,transparent);transform:translate(-50%,-50%) rotate(35deg)}
+      #dl-intro h2{margin:0;font-size:clamp(35px,10vw,64px);font-weight:900;letter-spacing:.18em;text-shadow:0 0 12px #00cfff,0 0 35px #007bff;opacity:0;animation:dlText .7s 2s both}
+      #dl-intro p{margin:0;color:#78dff0;font:11px ui-monospace,monospace;letter-spacing:.2em;opacity:0;animation:dlText .7s 2.2s both}
+      #dl-intro .dl-load{width:min(65vw,260px);height:3px;background:#18313b;overflow:hidden;margin-top:8px;opacity:0;animation:dlText .3s 2.3s both}
+      #dl-intro .dl-load i{display:block;width:0;height:100%;background:#65efff;box-shadow:0 0 12px #00cfff;animation:dlLoad 2s 2.35s linear forwards}
+      #dl-intro .dl-flash{position:absolute;inset:0;background:white;opacity:0;animation:dlFlash .65s 4.05s ease-out}
+      #dl-intro .dl-scare{position:absolute;inset:0;z-index:5;display:grid;place-content:center;text-align:center;padding:24px;background:#050207;
+        color:#ff294f;opacity:0;animation:dlScare 1.55s steps(1,end) forwards}
+      #dl-intro .dl-scare strong{font:900 clamp(28px,8vw,52px)/1.1 system-ui,sans-serif;letter-spacing:.04em;text-shadow:3px 0 #7b001e,-3px 0 #ff294f;animation:dlJitter .12s infinite}
+      #dl-intro .dl-scare small{margin-top:16px;color:#b9aeb9;font:11px ui-monospace,monospace;letter-spacing:.18em}
+      #dl-intro .dl-stayed{position:absolute;inset:0;z-index:6;display:grid;place-content:center;text-align:center;padding:24px;background:#020309;color:#f4fbff;
+        opacity:0;animation:dlStayed 1.1s 1.45s both}
+      #dl-intro .dl-stayed strong{font:900 clamp(30px,8vw,56px)/1.1 system-ui,sans-serif;letter-spacing:.02em;text-shadow:0 0 18px #00cfff}
+      #dl-intro .dl-stayed small{margin-top:14px;color:#7cecff;font:11px ui-monospace,monospace;letter-spacing:.2em}
+      @keyframes dlFade{to{opacity:1}} @keyframes dlGrid{to{transform:perspective(500px) rotateX(62deg) scale(1.1);opacity:.2}}
+      @keyframes dlRing{0%{transform:scale(.05) rotate(-90deg);opacity:0}35%{opacity:1}100%{transform:scale(1.5) rotate(270deg);opacity:.08}}
+      @keyframes dlSpin{to{transform:rotate(360deg)}} @keyframes dlText{from{opacity:0;transform:translateY(14px);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}
+      @keyframes dlLoad{to{width:100%}} @keyframes dlFlash{0%{opacity:0}35%{opacity:.95}100%{opacity:0}}
+      @keyframes dlScare{0%,8%,18%,28%,38%,48%,58%,68%,78%,88%{opacity:1}4%,14%,24%,34%,44%,54%,64%,74%,84%,94%,100%{opacity:0}}
+      @keyframes dlJitter{0%,100%{transform:translate(0)}25%{transform:translate(2px,-1px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,2px)}}
+      @keyframes dlStayed{0%,12%{opacity:0;transform:scale(.94);filter:blur(8px)}25%,82%{opacity:1;transform:scale(1);filter:blur(0)}100%{opacity:0}}
+      @media(prefers-reduced-motion:reduce){#dl-intro *,#dl-intro:before{animation-duration:.01ms!important;animation-delay:0ms!important}}
+    `;
+    document.head.appendChild(style);
+    const overlay=document.createElement('div');
+    overlay.id='dl-intro';
+    overlay.innerHTML='<div class="dl-vignette"></div><div class="dl-scare"><strong>DU HÄTTEST<br>NICHT TIPPEN SOLLEN.</strong><small>UNBEKANNTE AKTIVITÄT ERKANNT</small></div><div class="dl-stayed"><strong>DU BIST GEBLIEBEN.</strong><small>OKAY. DANN ÖFFNEN WIR DAS PORTAL.</small></div><div class="dl-core"><div class="dl-ring"><span class="dl-cross"></span></div><h2>DUMMYLAB</h2><p>PHYSICS SYSTEM // PORTAL OPENING</p><div class="dl-load"><i></i></div></div><div class="dl-flash"></div>';
+    document.body.appendChild(overlay);
+    setTimeout(()=>window.location.assign('/dummylab/'),4800);
+  };
+  /* Unlock only while the phone is physically upside down (180°). */
+  let upsideDown=false;
+  const checkOrientation=()=>{
+    let angle=0;
+    try{ angle=screen.orientation&&typeof screen.orientation.angle==='number'?screen.orientation.angle:
+      (typeof window.orientation==='number'?window.orientation:0); }catch(_){}
+    upsideDown=(Math.abs(angle)===180);
+  };
+  checkOrientation();
+  window.addEventListener('orientationchange',checkOrientation,{passive:true});
+  if(screen.orientation) screen.orientation.addEventListener('change',checkOrientation);
+  window.addEventListener('deviceorientation',event=>{
+    if(typeof event.beta==='number') upsideDown=Math.abs(event.beta)>150;
+  },{passive:true});
+  document.addEventListener('click',event=>{
+    if(!upsideDown||launching) return;
+    taps++;
+    clearTimeout(timer);
+    if(taps>=5){taps=0;launch();return;}
+    timer=setTimeout(()=>{taps=0;},3000);
+  },true);
+})();
+</script>
+
+</body>
+</html>
