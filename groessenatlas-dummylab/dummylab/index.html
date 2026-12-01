@@ -402,7 +402,7 @@ function spawnWreckingBall(){
  const ball=addPart([0,3.05,-6],[.82,.82,.82],0x303b4b,18,'sphere');if(!ball){const i=objects.indexOf(anchor);if(i>=0)objects.splice(i,1);world.removeBody(anchor.body);scene.remove(anchor.mesh);return}
  ball.mesh.material.metalness=.82;ball.mesh.material.roughness=.22;
  const chainMat=new THREE.MeshStandardMaterial({color:0x9caab8,metalness:.9,roughness:.22});
- const chain=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,2.7,10),chainMat);chain.castShadow=true;scene.add(chain);
+ const chain=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,2.7,10),chainMat);chain.castShadow=true;ball.mesh.add(chain);
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.055,8,20),chainMat);ring.position.y=.48;ball.mesh.add(ring);
  const link=new CANNON.DistanceConstraint(anchor.body,ball.body,2.85,18000);world.addConstraint(link);
  ball.wreckingChain={anchor,chain};notify('WRECKING BALL ONLINE · KETTENPHYSIK AKTIV');
@@ -514,10 +514,12 @@ function updateSpecialProps(dt){
  for(const item of objects){
   if(item.wreckingChain){
    const a=item.wreckingChain.anchor.body.position,b=item.body.position;
-   const mid=new THREE.Vector3((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);
-   const delta=new THREE.Vector3(b.x-a.x,b.y-a.y,b.z-a.z);
-   item.wreckingChain.chain.position.copy(mid);item.wreckingChain.chain.scale.y=delta.length()/2.7;
-   item.wreckingChain.chain.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+   const delta=new CANNON.Vec3(a.x-b.x,a.y-b.y,a.z-b.z);
+   item.body.quaternion.inverse().vmult(delta,delta);
+   const local=new THREE.Vector3(delta.x,delta.y,delta.z);
+   item.wreckingChain.chain.position.copy(local).multiplyScalar(.5);
+   item.wreckingChain.chain.scale.y=local.length()/2.7;
+   item.wreckingChain.chain.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),local.normalize());
   }
  }
 
