@@ -40,34 +40,51 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 const canvas=document.querySelector('#scene');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight-58);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight-58);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.shadowMap.autoUpdate=true;renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x080d18);scene.fog=new THREE.Fog(0x080d18,18,42);
 const camera=new THREE.PerspectiveCamera(55,innerWidth/(innerHeight-58),.1,100);camera.position.set(7,6,10);camera.lookAt(0,1.3,0);
-scene.add(new THREE.HemisphereLight(0x9fcaff,0x182338,1.7));
-const sun=new THREE.DirectionalLight(0xffffff,3);sun.position.set(-5,10,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xa9d7ff,0x111827,1.25));
+const ambient=new THREE.AmbientLight(0x6d8fb8,.32);scene.add(ambient);
+const sun=new THREE.DirectionalLight(0xffe6c2,3.2);sun.position.set(-6,11,5);sun.castShadow=true;sun.shadow.mapSize.set(3072,3072);sun.shadow.camera.left=-16;sun.shadow.camera.right=16;sun.shadow.camera.top=16;sun.shadow.camera.bottom=-16;sun.shadow.bias=-.00025;sun.shadow.normalBias=.025;scene.add(sun);
+const rim=new THREE.DirectionalLight(0x318dff,2.1);rim.position.set(7,5,-8);scene.add(rim);
+const fill=new THREE.PointLight(0x1d8cff,24,18,2);fill.position.set(0,4,0);scene.add(fill);
+const warm=new THREE.PointLight(0xff8a42,18,14,2);warm.position.set(-7,3,5);scene.add(warm);
 const world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});world.broadphase=new CANNON.SAPBroadphase(world);world.allowSleep=true;
 world.defaultContactMaterial.friction=.55;world.defaultContactMaterial.restitution=.12;
 const matFloor=new CANNON.Material('floor'),matBody=new CANNON.Material('body');
 world.addContactMaterial(new CANNON.ContactMaterial(matFloor,matBody,{friction:.65,restitution:.08}));
 const floorBody=new CANNON.Body({mass:0,material:matFloor,shape:new CANNON.Plane()});floorBody.quaternion.setFromEuler(-Math.PI/2,0,0);world.addBody(floorBody);
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(36,36),new THREE.MeshStandardMaterial({color:0x111d2d,roughness:.88}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
-const grid=new THREE.GridHelper(36,36,0x315070,0x1b2c43);grid.position.y=.008;scene.add(grid);
+const floorMat=new THREE.MeshStandardMaterial({color:0x263344,roughness:.82,metalness:.18});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(36,36),floorMat);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(36,72,0x42617e,0x263c55);grid.position.y=.012;grid.material.transparent=true;grid.material.opacity=.26;scene.add(grid);
+// Industrial test chamber: perimeter walls, luminous floor rails and overhead structure.
+const wallMat=new THREE.MeshStandardMaterial({color:0x111d2b,roughness:.72,metalness:.32});
+function wall(x,y,z,w,h,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);m.position.set(x,y,z);m.receiveShadow=true;m.castShadow=true;scene.add(m);return m;}
+wall(0,3,-18,36,6,.45);wall(-18,3,0,.45,6,36);wall(18,3,0,.45,6,36);
+const railMat=new THREE.MeshStandardMaterial({color:0x168cff,emissive:0x087bff,emissiveIntensity:2.4,metalness:.45,roughness:.25});
+for(const z of [-16,16]){const r=new THREE.Mesh(new THREE.BoxGeometry(31,.045,.07),railMat);r.position.set(0,.06,z);scene.add(r);}
+for(const x of [-16,16]){const r=new THREE.Mesh(new THREE.BoxGeometry(.07,.045,31),railMat);r.position.set(x,.06,0);scene.add(r);}
+const ceiling=new THREE.Mesh(new THREE.BoxGeometry(36,.22,36),new THREE.MeshStandardMaterial({color:0x0b1421,roughness:.8,metalness:.25}));ceiling.position.y=6.2;scene.add(ceiling);
+for(let i=-2;i<=2;i++){const lamp=new THREE.Mesh(new THREE.BoxGeometry(5,.035,.16),new THREE.MeshBasicMaterial({color:0x5ac7ff}));lamp.position.set(i*6,6.06,-5);scene.add(lamp);}
+// Subtle concentric test-zone markings.
+for(let r=2;r<=10;r+=2){const ring=new THREE.Mesh(new THREE.RingGeometry(r-.012,r+.012,96),new THREE.MeshBasicMaterial({color:0x4a7196,transparent:true,opacity:.2,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.018;scene.add(ring);}
 const objects=[];let slow=false,selected=null,dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-1.5),dragPoint=new THREE.Vector3();
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 function addPart(pos,size,color,mass=1,shape='box'){
- const material=new THREE.MeshStandardMaterial({color,roughness:.5,metalness:.08});
- let geo,phys;if(shape==='sphere'){geo=new THREE.SphereGeometry(size.x,20,16);phys=new CANNON.Sphere(size.x)}
- else{geo=new THREE.BoxGeometry(size.x,size.y,size.z);phys=new CANNON.Box(new CANNON.Vec3(size.x/2,size.y/2,size.z/2))}
+ const material=new THREE.MeshStandardMaterial({color,roughness:shape==='sphere'?.28:.68,metalness:shape==='sphere'?.22:.18});
+ let geo,phys;if(shape==='sphere'){geo=new THREE.SphereGeometry(size.x,32,24);phys=new CANNON.Sphere(size.x)}
+ else{geo=new THREE.BoxGeometry(size.x,size.y,size.z,3,3,3);phys=new CANNON.Box(new CANNON.Vec3(size.x/2,size.y/2,size.z/2))}
  const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
  const body=new CANNON.Body({mass,material:matBody,shape:phys,position:new CANNON.Vec3(...pos),linearDamping:.12,angularDamping:.22});body.allowSleep=true;world.addBody(body);
  const item={mesh,body};objects.push(item);return item;
 }
 function joint(a,b,pivot){const c=new CANNON.PointToPointConstraint(a.body,b.body,new CANNON.Vec3(...pivot),new CANNON.Vec3(...pivot));world.addConstraint(c)}
 function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
- const parts=[];const add=(y,w,h,d,c,m)=>{const p=addPart([x,y,z],[w,h,d],c,m);parts.push(p);return p};
- const pelvis=add(1.05,.42,.3,.25,0x246ca8,3),torso=add(1.55,.48,.65,.28,0x328dcc,4),head=add(2.12,.32,.32,.32,0xd7b59b,1);
+ const parts=[];const add=(y,w,h,d,c,m,shape='box')=>{const p=addPart([x,y,z],[w,h,d],c,m,shape);parts.push(p);return p};
+ const pelvis=add(1.05,.42,.3,.25,0x246ca8,3),torso=add(1.55,.48,.65,.28,0x328dcc,4),head=add(2.12,.19,.19,.19,0xd7b59b,1,'sphere');
  const la=add(1.55,.18,.52,.18,0x246ca8,1),ra=add(1.55,.18,.52,.18,0x246ca8,1),ll=add(.55,.2,.62,.22,0x194f83,2),rl=add(.55,.2,.62,.22,0x194f83,2);
  joint(pelvis,torso,[0,1.3,0]);joint(torso,head,[0,1.9,0]);joint(torso,la,[-.3,1.55,0]);joint(torso,ra,[.3,1.55,0]);joint(pelvis,ll,[-.13,.85,0]);joint(pelvis,rl,[.13,.85,0]);
  return parts;
