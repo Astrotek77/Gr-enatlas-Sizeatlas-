@@ -133,7 +133,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate=true;renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x080d18);scene.fog=new THREE.Fog(0x080d18,18,42);
-const camera=new THREE.PerspectiveCamera(55,Math.max(1,innerWidth)/initialViewportHeight,.1,100);camera.position.set(7,6,10);camera.lookAt(0,1.3,0);
+const camera=new THREE.PerspectiveCamera(55,Math.max(1,innerWidth)/initialViewportHeight,.1,260);const cameraFocus=new THREE.Vector3(0,1.3,0);camera.position.set(7,6,10);camera.lookAt(cameraFocus);
 scene.add(new THREE.HemisphereLight(0xa9d7ff,0x111827,1.25));
 const ambient=new THREE.AmbientLight(0x6d8fb8,.32);scene.add(ambient);
 const sun=new THREE.DirectionalLight(0xffe6c2,3.2);sun.position.set(-6,11,5);sun.castShadow=true;sun.shadow.mapSize.set(3072,3072);sun.shadow.camera.left=-16;sun.shadow.camera.right=16;sun.shadow.camera.top=16;sun.shadow.camera.bottom=-16;sun.shadow.bias=-.00025;sun.shadow.normalBias=.025;scene.add(sun);
@@ -272,7 +272,7 @@ function applyQuality(name){
  document.querySelector('#qualitySummary').textContent='Aktuell: '+label;
 }
 const graphicsMenu=document.querySelector('#graphicsMenu');
-const cameraStart={theta:Math.atan2(camera.position.x,camera.position.z),phi:Math.acos(camera.position.y/camera.position.length()),radius:camera.position.length()};
+const cameraStart={theta:Math.atan2(camera.position.x-cameraFocus.x,camera.position.z-cameraFocus.z),phi:Math.acos((camera.position.y-cameraFocus.y)/camera.position.clone().sub(cameraFocus).length()),radius:camera.position.clone().sub(cameraFocus).length()};
 function openGraphics(){graphicsMenu.classList.add('open')}
 function closeGraphics(){graphicsMenu.classList.remove('open')}
 document.querySelector('#playTab').onclick=()=>{document.querySelector('#playMenu').hidden=false;document.querySelector('#graphicsPage').hidden=true;document.querySelector('#playTab').classList.add('active');document.querySelector('#graphicsTab').classList.remove('active')};
@@ -1201,7 +1201,7 @@ if(mode==='space'){
  const beaconMat=new THREE.MeshStandardMaterial({color:0x62e5ff,emissive:0x18b9ff,emissiveIntensity:2});for(const x of [-16,16])for(const z of [-16,16]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.13,.22,3.8,8),goldMat);p.position.set(x,1.8,z);terrainGroup.add(p);const beacon=new THREE.Mesh(new THREE.SphereGeometry(.28,12,8),beaconMat);beacon.position.set(x,3.8,z);terrainGroup.add(beacon)}
  cameraBasePosition.set(10,8,15);camera.far=260;camera.updateProjectionMatrix();notify('SPACE STATION · MOON GRAVITY · ORBITAL TEST ZONE');
 }
-for(const v of vehicles){v.sandSink.fill(0);v.snowPack.fill(0);v.stuckNotified=false;v.item.body.wakeUp()}const cameraPos={arena:[7,6,10],beach:[7,6,13],mountain:[8,8,13],snow:[7,6,10],forest:[8,7,15],farm:[7,7,16],space:[10,8,15],coast:[9,7,13],neon:[8,7,12],crash:[10,9,15]}[mode];cameraBasePosition.set(...cameraPos);camera.position.copy(cameraBasePosition);camera.lookAt(0,1.3,0);cameraRadius=cameraBasePosition.length();orbitTheta=Math.atan2(cameraBasePosition.x,cameraBasePosition.z);orbitPhi=Math.acos(cameraBasePosition.y/cameraRadius)}
+for(const v of vehicles){v.sandSink.fill(0);v.snowPack.fill(0);v.stuckNotified=false;v.item.body.wakeUp()}const cameraPos={arena:[7,6,10],beach:[7,6,13],mountain:[8,8,13],snow:[7,6,10],forest:[8,7,15],farm:[7,7,16],space:[10,8,15],coast:[9,7,13],neon:[8,7,12],crash:[10,9,15]}[mode];cameraFocus.set(0,1.3,0);cameraBasePosition.set(...cameraPos);camera.position.copy(cameraBasePosition);camera.lookAt(cameraFocus);const cameraOffset=cameraBasePosition.clone().sub(cameraFocus);cameraRadius=cameraOffset.length();orbitTheta=Math.atan2(cameraOffset.x,cameraOffset.z);orbitPhi=Math.acos(cameraOffset.y/cameraRadius)}
 function terrainCell(x,z){const ix=Math.round(x/.55),iz=Math.round(z/.55),key=ix+':'+iz;let p=terrainPatches.get(key);if(!p){p={x:ix*.55,z:iz*.55,depth:0,mesh:null};terrainPatches.set(key,p)}return p}
 function addSandRut(x,z,amount){const p=terrainCell(x,z);p.depth=Math.min(.48,p.depth+amount);if(!p.mesh&&p.depth>.025){p.mesh=new THREE.Mesh(new THREE.CircleGeometry(.25,16),new THREE.MeshStandardMaterial({color:0x92784f,roughness:1,transparent:true,opacity:.48}));p.mesh.rotation.x=-Math.PI/2;p.mesh.position.set(p.x,.025-p.depth*.12,p.z);scene.add(p.mesh)}if(p.mesh){p.mesh.scale.setScalar(1+p.depth*1.6);p.mesh.position.y=.025-p.depth*.12}}
 function waterPhysics(v,dt){const b=v.item.body,depth=Math.max(0,Math.min(1.3,1.05-b.position.y)),inWater=terrainMode==='beach'?b.position.x>0:terrainMode==='forest'?b.position.x>2.5&&b.position.x<17.5:false;if(depth<=0||!inWater)return;const sub=Math.min(1,depth/1.05);b.applyForce(new CANNON.Vec3(0,b.mass*9.82*sub*.92,0),new CANNON.Vec3());const drag=Math.max(.88,1-dt*(.9+sub*1.8));b.velocity.x*=drag;b.velocity.z*=drag;b.velocity.y*=Math.max(.9,1-dt*.55);if(Math.hypot(b.velocity.x,b.velocity.z)>4&&performance.now()-lastWaterSplash>260){lastWaterSplash=performance.now();for(let i=0;i<5;i++){const d=tmesh(new THREE.SphereGeometry(.035,6,5),new THREE.MeshBasicMaterial({color:0xbceeff,transparent:true,opacity:.8}),b.position.x,.12,b.position.z);terrainGroup.userData.splashes??=[];terrainGroup.userData.splashes.push({mesh:d,v:new THREE.Vector3((Math.random()-.5)*3,1+Math.random()*2,(Math.random()-.5)*3),life:.55})}}}
@@ -1399,8 +1399,29 @@ function updateVehicleAndWeapon(dt){
 updateWeaponRig();
 
 function setPointer(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera)}
-let orbiting=false,lastX=0,lastY=0,orbitTheta=Math.atan2(camera.position.x,camera.position.z),orbitPhi=Math.acos(camera.position.y/ camera.position.length()),cameraRadius=camera.position.length(),cameraBasePosition=camera.position.clone(),shakeTime=0,shakeStrength=0,activePointers=new Map(),pinchStart=0;
-function updateCamera(){orbitPhi=Math.max(.18,Math.min(1.42,orbitPhi));cameraRadius=Math.max(4,Math.min(28,cameraRadius));camera.position.set(Math.sin(orbitPhi)*Math.sin(orbitTheta)*cameraRadius,Math.cos(orbitPhi)*cameraRadius,Math.sin(orbitPhi)*Math.cos(orbitTheta)*cameraRadius);camera.lookAt(0,1.3,0);cameraBasePosition.copy(camera.position)}
+let orbiting=false,lastX=0,lastY=0,orbitTheta=Math.atan2(camera.position.x-cameraFocus.x,camera.position.z-cameraFocus.z),orbitPhi=Math.acos((camera.position.y-cameraFocus.y)/camera.position.clone().sub(cameraFocus).length()),cameraRadius=camera.position.clone().sub(cameraFocus).length(),cameraBasePosition=camera.position.clone(),shakeTime=0,shakeStrength=0,activePointers=new Map(),pinchStart=0;
+const cameraRaycaster=new THREE.Raycaster();
+function updateCamera(){
+ orbitPhi=Math.max(.18,Math.min(1.42,orbitPhi));cameraRadius=Math.max(4,Math.min(32,cameraRadius));
+ const offset=new THREE.Vector3(Math.sin(orbitPhi)*Math.sin(orbitTheta)*cameraRadius,Math.cos(orbitPhi)*cameraRadius,Math.sin(orbitPhi)*Math.cos(orbitTheta)*cameraRadius);
+ camera.position.copy(cameraFocus).add(offset);camera.lookAt(cameraFocus);cameraBasePosition.copy(camera.position);
+}
+function updateCameraFollow(dt){
+ let target=new THREE.Vector3(0,1.3,0);
+ if(selectedItem&&objects.includes(selectedItem))target.set(selectedItem.body.position.x,selectedItem.body.position.y+1.05,selectedItem.body.position.z);
+ else if(activeVehicle&&objects.includes(activeVehicle.item))target.set(activeVehicle.item.body.position.x,activeVehicle.item.body.position.y+1.15,activeVehicle.item.body.position.z);
+ cameraFocus.lerp(target,1-Math.exp(-dt*3.2));
+ const offset=new THREE.Vector3(Math.sin(orbitPhi)*Math.sin(orbitTheta)*cameraRadius,Math.cos(orbitPhi)*cameraRadius,Math.sin(orbitPhi)*Math.cos(orbitTheta)*cameraRadius);
+ let desired=cameraFocus.clone().add(offset),direction=desired.clone().sub(cameraFocus),distance=direction.length();direction.normalize();
+ if(terrainMode!=='space'&&distance>1){
+  const candidates=[...arenaEnvironment,...terrainGroup.children];cameraRaycaster.set(cameraFocus,direction);cameraRaycaster.far=distance;
+  const hits=cameraRaycaster.intersectObjects(candidates,true);
+  for(const hit of hits){if(hit.distance>.65&&hit.distance<distance-.15){distance=Math.max(1.8,hit.distance-.38);break}}
+  desired.copy(cameraFocus).addScaledVector(direction,distance);
+ }
+ desired.y=Math.max(cameraFocus.y+1.05,desired.y);
+ cameraBasePosition.copy(desired);camera.position.copy(desired);camera.lookAt(cameraFocus);
+}
 document.querySelector('#cameraReset').onclick=()=>{orbitTheta=cameraStart.theta;orbitPhi=cameraStart.phi;cameraRadius=cameraStart.radius;updateCamera()};
 canvas.addEventListener('pointerdown',e=>{
  activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -1469,7 +1490,7 @@ function animate(){requestAnimationFrame(animate);const now=performance.now();te
  for(let i=sniperTracers.length-1;i>=0;i--){const tr=sniperTracers[i];tr.life-=dt;tr.mesh.material.opacity=Math.max(0,tr.life/tr.maxLife);if(tr.life<=0){scene.remove(tr.mesh);tr.mesh.geometry.dispose();tr.mesh.material.dispose();sniperTracers.splice(i,1)}}
  for(let i=impactLights.length-1;i>=0;i--){const flash=impactLights[i];flash.life-=dt;flash.light.intensity=flash.baseIntensity*Math.max(0,flash.life/flash.maxLife);if(flash.life<=0){flash.light.intensity=0;flash.light.visible=false;scene.remove(flash.light);impactFlashPool.release(flash);impactLights.splice(i,1)}}
  for(let i=explosions.length-1;i>=0;i--){const fx=explosions[i];fx.life-=dt;const attr=fx.points.geometry.attributes.position;for(let j=0;j<fx.velocities.length;j++){const v=fx.velocities[j];v.y-=9*dt;attr.array[j*3]+=v.x*dt;attr.array[j*3+1]+=v.y*dt;attr.array[j*3+2]+=v.z*dt}attr.needsUpdate=true;fx.points.material.opacity=Math.max(0,fx.life/fx.maxLife);const progress=1-fx.life/fx.maxLife;fx.ring.scale.setScalar(1+progress*48);fx.ring.material.opacity=Math.max(0,.8*(1-progress));if(fx.life<=0){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose();explosions.splice(i,1)}}
- if(shakeTime>0){shakeTime=Math.max(0,shakeTime-dt);const strength=shakeStrength*(shakeTime/.32);camera.position.copy(cameraBasePosition);camera.position.x+=(Math.random()-.5)*strength;camera.position.y+=(Math.random()-.5)*strength;camera.position.z+=(Math.random()-.5)*strength;camera.lookAt(0,1.3,0);if(shakeTime===0)shakeStrength=0}else{camera.position.copy(cameraBasePosition);camera.lookAt(0,1.3,0)}
+ updateCameraFollow(dt);if(shakeTime>0){shakeTime=Math.max(0,shakeTime-dt);const strength=shakeStrength*(shakeTime/.32);camera.position.copy(cameraBasePosition);camera.position.x+=(Math.random()-.5)*strength;camera.position.y+=(Math.random()-.5)*strength;camera.position.z+=(Math.random()-.5)*strength;camera.lookAt(0,1.3,0);if(shakeTime===0)shakeStrength=0}else{camera.position.copy(cameraBasePosition);camera.lookAt(0,1.3,0)}
  renderer.render(scene,camera)}
 function getViewportSize(){return {w:Math.max(1,innerWidth),h:Math.max(1,innerHeight-58)}}
 function resize(){const {w,h}=getViewportSize();camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
