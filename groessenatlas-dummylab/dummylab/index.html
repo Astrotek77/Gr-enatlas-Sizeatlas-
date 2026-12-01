@@ -61,6 +61,7 @@ button:active{transform:scale(.97);background:#244466}.wide{grid-column:1/-1}
 <button id="deleteSelected" class="wide">Delete selected</button>
 <button id="slow">Slow motion: OFF</button><button id="reset">Reset</button>
 <button id="throw">Throw object</button><button id="cameraReset">Camera reset</button>
+<button id="gravity" class="wide">Gravity: EARTH</button>
 </div>
 <div id="stats">INITIALIZING…</div>
 <div class="tip">Dummy antippen = ganzen Körper auswählen. Ziehen bewegt den Dummy; Freeze, Impact und Delete gelten für den ganzen Dummy. Freie Fläche ziehen = Kamera drehen; zwei Finger = zoomen.</div>
@@ -129,7 +130,7 @@ const ceiling=new THREE.Mesh(new THREE.BoxGeometry(36,.22,36),new THREE.MeshStan
 for(let i=-2;i<=2;i++){const lamp=new THREE.Mesh(new THREE.BoxGeometry(5,.035,.16),new THREE.MeshBasicMaterial({color:0x5ac7ff}));lamp.position.set(i*6,6.06,-5);scene.add(lamp);}
 // Subtle concentric test-zone markings.
 for(let r=2;r<=10;r+=2){const ring=new THREE.Mesh(new THREE.RingGeometry(r-.012,r+.012,96),new THREE.MeshBasicMaterial({color:0x4a7196,transparent:true,opacity:.2,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.018;scene.add(ring);}
-const objects=[];const MAX_OBJECTS=140;let slow=false,selected=null,selectedItem=null,selectedItems=[],selectionBox=null,toastTimer=null,dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-1.5),dragPoint=new THREE.Vector3();
+const objects=[];const MAX_OBJECTS=140;const gravityModes=[{label:'EARTH',value:-9.82},{label:'MOON',value:-1.62},{label:'HEAVY',value:-19.62},{label:'ZERO-G',value:0}];let gravityIndex=0,slow=false,selected=null,selectedItem=null,selectedItems=[],selectionBox=null,toastTimer=null,dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-1.5),dragPoint=new THREE.Vector3();
 const qualityPresets={
  ultraLow:{pixel:0.65,shadow:false,shadowSize:256,exposure:.92,fog:false,ambient:.65,sun:.95,rim:.45,fill:7,warm:4},
  low:{pixel:.85,shadow:true,shadowSize:512,exposure:1,fog:false,ambient:.8,sun:1.35,rim:.8,fill:10,warm:6},
@@ -322,7 +323,8 @@ function reset(){for(const o of objects){scene.remove(o.mesh);world.removeBody(o
 let fpsValue=0,fpsFrames=0,fpsStamp=performance.now();
 function stats(){const groups=new Set(objects.map(o=>o.ragdollGroup).filter(Boolean));document.querySelector('#stats').textContent='RIGID BODIES  '+objects.length+'  //  DUMMIES '+groups.size+'  //  FPS '+fpsValue}
 document.querySelector('#dummy').onclick=()=>dummy();document.querySelector('#dummyBatch').onclick=()=>{for(const [x,z] of [[-2.5,-1.5],[0,2],[2.5,-1.5]])dummy(x+(Math.random()-.5)*.35,z+(Math.random()-.5)*.35)};document.querySelector('#crate').onclick=()=>prop('crate');document.querySelector('#ball').onclick=()=>prop('ball');document.querySelector('#crateBatch').onclick=()=>{for(let i=0;i<5;i++)prop('crate')};document.querySelector('#blast').onclick=blast;document.querySelector('#kickSelected').onclick=impactSelected;document.querySelector('#deleteSelected').onclick=removeSelected;document.querySelector('#freezeSelected').onclick=toggleFreezeSelected;document.querySelector('#reset').onclick=reset;
-document.querySelector('#slow').onclick=e=>{slow=!slow;e.target.textContent='Slow motion: '+(slow?'ON':'OFF')};document.querySelector('#throw').onclick=()=>{const o=selectedItem||objects.at(-1);if(o){o.body.wakeUp();o.body.applyImpulse(new CANNON.Vec3(0,5,-18),o.body.position)}};
+document.querySelector('#slow').onclick=e=>{slow=!slow;e.target.textContent='Slow motion: '+(slow?'ON':'OFF')};document.querySelector('#throw').onclick=()=>{const o=selectedItem||objects.at(-1);if(o){o.body.wakeUp();o.body.applyImpulse(new CANNON.Vec3(0,5,-18),o.body.position)}else notify('Erzeuge zuerst einen Gegenstand.')};
+document.querySelector('#gravity').onclick=()=>{gravityIndex=(gravityIndex+1)%gravityModes.length;const mode=gravityModes[gravityIndex];world.gravity.set(0,mode.value,0);document.querySelector('#gravity').textContent='Gravity: '+mode.label;notify('Gravitation: '+mode.label)};
 function setPointer(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera)}
 let orbiting=false,lastX=0,lastY=0,orbitTheta=Math.atan2(camera.position.x,camera.position.z),orbitPhi=Math.acos(camera.position.y/ camera.position.length()),cameraRadius=camera.position.length(),activePointers=new Map(),pinchStart=0;
 function updateCamera(){orbitPhi=Math.max(.18,Math.min(1.42,orbitPhi));cameraRadius=Math.max(4,Math.min(28,cameraRadius));camera.position.set(Math.sin(orbitPhi)*Math.sin(orbitTheta)*cameraRadius,Math.cos(orbitPhi)*cameraRadius,Math.sin(orbitPhi)*Math.cos(orbitTheta)*cameraRadius);camera.lookAt(0,1.3,0)}
