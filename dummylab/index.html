@@ -165,6 +165,7 @@ function applyQuality(name){
 
  renderer.setSize(innerWidth,innerHeight-58);
  const anisotropy={ultraLow:1,low:2,medium:4,high:8,ultraHigh:16}[name]||1;floorTexture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),anisotropy);wallTexture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),anisotropy);floorTexture.needsUpdate=true;wallTexture.needsUpdate=true;
+ world.solver.iterations={ultraLow:8,low:10,medium:14,high:18,ultraHigh:24}[name]||18;world.solver.tolerance={ultraLow:.004,low:.003,medium:.0015,high:.0008,ultraHigh:.0005}[name]||.0008;
  renderer.shadowMap.enabled=q.shadow;
  sun.castShadow=q.shadow;
  sun.shadow.map?.dispose();sun.shadow.map=null;
