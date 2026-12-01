@@ -287,12 +287,13 @@ function registerRagdollConstraint(c,a,b,kind){
  world.addConstraint(c);return c;
 }
 function setRagdollConstraintForce(constraint,profile){
- const force=constraint._ragdollKind==='hinge'?profile.hingeForce:profile.jointForce;
+ const isCone=constraint._ragdollKind==='cone'||constraint._ragdollKind==='hingeCone';
+ const force=constraint._ragdollKind==='hingeCone'?profile.hingeForce:profile.jointForce;
  for(let i=0;i<constraint.equations.length;i++){
   const equation=constraint.equations[i];
-  // cannon-es defaults SPOOK coefficients to 1/60; align them with the active fixed step.
+  // Keep SPOOK coefficients synchronized with the active fixed timestep.
   if(typeof equation.setSpookParams==='function')equation.setSpookParams(profile.stiffness||10000000,profile.relaxation||4,profile.step||physicsStep);
-  if(constraint._ragdollKind==='cone'&&i>=3){equation.maxForce=0;equation.minForce=-force;}
+  if(isCone&&i>=3){equation.maxForce=0;equation.minForce=-force;}
   else{equation.maxForce=force;equation.minForce=-force;}
  }
 }
@@ -308,7 +309,7 @@ function hingeJoint(a,b,worldPoint,worldAxis=[1,0,0],bendLimit=2.1){
  const pivotA=a.body.pointToLocalFrame(wp),pivotB=b.body.pointToLocalFrame(wp);
  const axisA=a.body.quaternion.inverse().vmul(axis),axisB=b.body.quaternion.inverse().vmul(axis);
  const c=new CANNON.ConeTwistConstraint(a.body,b.body,{pivotA,pivotB,axisA,axisB,angle:.12,twistAngle:bendLimit,maxForce:6500,collideConnected:false});
- return registerRagdollConstraint(c,a,b,'cone');
+ return registerRagdollConstraint(c,a,b,'hingeCone');
 }
 function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
  if(objects.length+16>MAX_OBJECTS){notify('Nicht genug freie Plätze für einen weiteren Dummy.');return [];}
@@ -723,7 +724,7 @@ function removeSelected(){
 }
 function reset(){vehicles.length=0;activeVehicle=null;magnetUnits.length=0;magnetFieldActive=false;document.querySelector('#toggleMagnet').textContent='MAGNET FIELD: OFF';slow=false;gravityIndex=0;world.gravity.set(0,-9.82,0);document.querySelector('#slow').textContent='Slow motion: OFF';document.querySelector('#gravity').textContent='Gravity: EARTH';meleeCharging=false;meleeCharge=0;meleeSwing=0;meleeHitDone=false;reloading=false;reloadTime=0;weaponKick=0;sniperCycle=0;driveInput.gas=driveInput.brake=driveInput.left=driveInput.right=driveInput.nitro=driveInput.handbrake=false;for(const o of objects){scene.remove(o.mesh);world.removeBody(o.body);disposeMeshTree(o.mesh)}objects.length=0;world.constraints.slice().forEach(c=>world.removeConstraint(c));selected=null;selectedItem=null;selectedItems=[];document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}for(const fx of explosions){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose()}explosions.length=0;for(const flash of impactLights)scene.remove(flash.light);impactLights.length=0;for(const tracer of sniperTracers){scene.remove(tracer.mesh);tracer.mesh.geometry.dispose();tracer.mesh.material.dispose()}sniperTracers.length=0;for(const fx of bloodEffects){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose()}bloodEffects.length=0;for(const stain of bloodSplats){scene.remove(stain.mesh);stain.mesh.geometry.dispose();stain.mesh.material.dispose()}bloodSplats.length=0;bloodMarks.length=0;for(const smear of bloodSmears){scene.remove(smear.mesh);smear.mesh.geometry.dispose();smear.mesh.material.dispose()}bloodSmears.length=0;batRig.rotation.set(0,0,0);pipeRig.rotation.set(0,0,0);weaponRig.rotation.set(0,0,0);weaponRig.position.set(.48,-.42,-.82);updateWeaponRig();dummy(0,0);makeCar(0,-3);stats();notify('SANDBOX ZURÜCKGESETZT · EARTH PHYSICS')}
 let fpsValue=0,fpsFrames=0,fpsStamp=performance.now(),lowFpsStreak=0,lastPerfHint=0;
-function stats(){const groups=new Set(objects.map(o=>o.ragdollGroup).filter(Boolean));document.querySelector('#stats').textContent='BODIES '+objects.length+' // DUMMIES '+groups.size+' // JOINTS '+world.constraints.length+' // FPS '+fpsValue+' // GFX '+currentQuality.toUpperCase()+' // PHYS '+Math.round(1/physicsStep)+'HZ // SOLVER '+world.solver.iterations+' // DRAW '+renderer.info.render.calls}
+function stats(){const groups=new Set(objects.map(o=>o.ragdollGroup).filter(Boolean)),frozen=[...groups].filter(g=>g.frozen).length;document.querySelector('#stats').textContent='BODIES '+objects.length+' // DUMMIES '+groups.size+' // FROZEN '+frozen+' // JOINTS '+world.constraints.length+' // FPS '+fpsValue+' // GFX '+currentQuality.toUpperCase()+' // PHYS '+Math.round(1/physicsStep)+'HZ // SOLVER '+world.solver.iterations+' // DRAW '+renderer.info.render.calls}
 document.querySelector('#dummy').onclick=()=>dummy();document.querySelector('#dummyBatch').onclick=()=>{for(const [x,z] of [[-2.5,-1.5],[0,2],[2.5,-1.5]])dummy(x+(Math.random()-.5)*.35,z+(Math.random()-.5)*.35)};document.querySelector('#crate').onclick=()=>prop('crate');document.querySelector('#ball').onclick=()=>prop('ball');document.querySelector('#crateBatch').onclick=()=>{for(let i=0;i<5;i++)prop('crate')};document.querySelector('#blast').onclick=blast;document.querySelector('#kickSelected').onclick=impactSelected;document.querySelector('#deleteSelected').onclick=removeSelected;document.querySelector('#freezeSelected').onclick=toggleFreezeSelected;document.querySelector('#reset').onclick=reset;
 document.querySelector('#slow').onclick=e=>{slow=!slow;e.target.textContent='Slow motion: '+(slow?'ON':'OFF')};document.querySelector('#throw').onclick=()=>{const o=selectedItem||objects.at(-1);if(o){o.body.wakeUp();o.body.applyImpulse(new CANNON.Vec3(0,5,-18))}else notify('Erzeuge zuerst einen Gegenstand.')};
 document.querySelector('#gravity').onclick=()=>{gravityIndex=(gravityIndex+1)%gravityModes.length;const mode=gravityModes[gravityIndex];world.gravity.set(0,mode.value,0);document.querySelector('#gravity').textContent='Gravity: '+mode.label;notify('Gravitation: '+mode.label)};
@@ -959,7 +960,13 @@ function validateRagdollBody(item){
  if(b.vlambda)values.push(b.vlambda.x,b.vlambda.y,b.vlambda.z);if(b.wlambda)values.push(b.wlambda.x,b.wlambda.y,b.wlambda.z);
  const quaternionLengthSq=q.x*q.x+q.y*q.y+q.z*q.z+q.w*q.w;
  const valid=values.every(Number.isFinite)&&quaternionLengthSq>=.25&&quaternionLengthSq<=4&&Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<250;
- if(valid)return;
+ if(valid){
+  // Clamp only pathological ragdoll speeds; ordinary impacts and launches remain untouched.
+  const linearSpeed=v.length(),angularSpeed=b.angularVelocity.length();
+  if(linearSpeed>110)v.scale(110/linearSpeed,v);
+  if(angularSpeed>85)b.angularVelocity.scale(85/angularSpeed,b.angularVelocity);
+  return;
+ }
  // Recover the complete linked ragdoll, not one limb: this prevents the remaining joints from being stretched apart.
  const group=item.ragdollGroup,affected=group?.items?.length?group.items:[item];
  for(const member of affected){
