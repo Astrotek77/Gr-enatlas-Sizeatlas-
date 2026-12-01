@@ -36,6 +36,7 @@ button{border:1px solid #35516f;background:#17283e;color:var(--text);border-radi
 button:active{transform:scale(.97);background:#244466}.wide{grid-column:1/-1}
 #stats{font:11px ui-monospace,monospace;color:var(--muted);margin:9px 0}
 #fpsPanel{position:fixed;top:72px;right:12px;z-index:5;width:112px;padding:9px 10px;border:1px solid #34516e;border-radius:10px;background:#081321ef;box-shadow:0 8px 26px #0008;backdrop-filter:blur(10px);font:10px ui-monospace,monospace;color:#c9d9eb;pointer-events:none}#fpsTop{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;letter-spacing:.08em}#fpsValue{font-size:15px;font-weight:800;color:#75d7ff}#fpsTrack{height:6px;border-radius:8px;background:#24364b;overflow:hidden}#fpsFill{height:100%;width:0;background:#48d597;border-radius:8px;transition:width .25s,background .25s}#fpsMeta{margin-top:5px;color:#829ab4;font-size:9px}@media(max-width:420px){#fpsPanel{top:68px;right:8px;width:98px;padding:7px 8px}}
+@media(max-width:360px){.hud{width:205px}#fpsPanel{width:90px}}
 #toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,18px);opacity:0;pointer-events:none;z-index:20;background:#10243a;border:1px solid #438ac2;color:#eaf5ff;padding:10px 15px;border-radius:10px;box-shadow:0 10px 35px #0009;font-size:12px;max-width:calc(100vw - 28px);text-align:center;transition:opacity .18s,transform .18s}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 .tip{font-size:11px;color:var(--muted);line-height:1.4;margin-top:8px}
