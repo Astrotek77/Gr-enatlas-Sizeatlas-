@@ -171,7 +171,7 @@ function applyQuality(name){
  renderer.shadowMap.enabled=q.shadow;
  sun.castShadow=q.shadow;
  sun.shadow.map?.dispose();sun.shadow.map=null;
- sun.shadow.mapSize.set(q.shadowSize,q.shadowSize);
+ sun.shadow.mapSize.set(q.shadowSize,q.shadowSize);sun.shadow.radius={ultraLow:0,low:1,medium:2,high:3,ultraHigh:5}[name]||0;
  ambient.intensity=q.ambient;sun.intensity=q.sun;rim.intensity=q.rim;fill.intensity=q.fill;warm.intensity=q.warm;
  renderer.toneMappingExposure=q.exposure;
  scene.fog=q.fog?new THREE.Fog(0x080d18,18,42):null;
