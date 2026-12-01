@@ -371,7 +371,9 @@ function spawnSpinHammer(){
  const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.06,.08,.8),new THREE.MeshStandardMaterial({color:0xffc34d,emissive:0x9b3c05,emissiveIntensity:1.2}));
  stripe.position.set(0,.27,-4.45);arm.add(stripe);
  base.hammerArm=arm;base.hammerSpeed=2.15;base.hammerPhase=0;
- notify('SPIN HAMMER PLATZIERT');
+ const collider=addPart([0,1.05,-7.25],[.34,.3,4.65],0x000000,0,'box');
+ if(collider){collider.mesh.visible=false;collider.body.type=CANNON.Body.KINEMATIC;collider.body.updateMassProperties();base.hammerCollider=collider}
+ notify('SPIN HAMMER PLATZIERT · PHYSIK-KOLLISION AKTIV');
 }
 function spawnTurboFan(){
  const base=addPart([0,.42,-5],[1.5,.8,1.5],0x263e59,0,'box');if(!base)return;
@@ -473,7 +475,7 @@ function spawnMagnet(x=0,z=-2){
 }
 function updateSpecialProps(dt){
  for(const item of objects){
-  if(item.hammerArm){item.hammerPhase=(item.hammerPhase||0)+dt*(item.hammerSpeed||2);item.hammerArm.rotation.y=Math.sin(item.hammerPhase)*1.12}
+  if(item.hammerArm){item.hammerPhase=(item.hammerPhase||0)+dt*(item.hammerSpeed||2);const angle=Math.sin(item.hammerPhase)*1.12;item.hammerArm.rotation.y=angle;if(item.hammerCollider&&objects.includes(item.hammerCollider)){const c=item.hammerCollider.body;c.position.set(item.body.position.x-Math.sin(angle)*2.25,item.body.position.y,item.body.position.z- Math.cos(angle)*2.25);c.quaternion.setFromAxisAngle(new CANNON.Vec3(0,1,0),angle);c.aabbNeedsUpdate=true;c.updateAABB()}}
   if(item.fanRotor){
    item.fanRotor.rotation.z+=dt*13;
    const origin=item.body.position;
