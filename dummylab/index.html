@@ -275,7 +275,7 @@ function addPart(pos,size,color,mass=1,shape='box'){
   body.addShape(new CANNON.Sphere(radius),new CANNON.Vec3(0,-segment/2,0));
  }else body.addShape(phys);
  body.allowSleep=true;
- const item={mesh,body,size:[dimensions.x,dimensions.y,dimensions.z],shape,bone,originalMass:mass,frozen:false,flashTimer:0,bloodCooldown:0,smearCooldown:0};
+ const item={mesh,body,size:[dimensions.x,dimensions.y,dimensions.z],shape,bone,spawnPosition:new CANNON.Vec3(...pos),originalMass:mass,frozen:false,flashTimer:0,bloodCooldown:0,smearCooldown:0};
  body.addEventListener('collide',event=>{const normalImpact=Math.abs(event.contact?.getImpactVelocityAlongNormal?.()||0);const speed=Math.max(body.velocity.length(),normalImpact);if(speed>3.2)item.flashTimer=.22;if(item.ragdollGroup&&speed>4.5&&item.bloodCooldown<=0){item.bloodCooldown=.38;shakeTime=Math.max(shakeTime,.12);shakeStrength=Math.max(shakeStrength,Math.min(.07,speed*.006));bloodBurst(new THREE.Vector3(body.position.x,Math.max(.05,body.position.y),body.position.z),Math.min(9,speed),item)}});
  world.addBody(body);objects.push(item);return item;
 }
@@ -941,9 +941,21 @@ function endPointer(e){activePointers.delete(e.pointerId);if(activePointers.size
 canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);
 canvas.addEventListener('wheel',e=>{cameraRadius*=e.deltaY>0?1.08:.92;updateCamera()},{passive:true});
 
+let lastPhysicsRecovery=0;
+function validateRagdollBody(item){
+ const b=item.body,p=b.position,v=b.velocity,q=b.quaternion;
+ const values=[p.x,p.y,p.z,v.x,v.y,v.z,b.angularVelocity.x,b.angularVelocity.y,b.angularVelocity.z,q.x,q.y,q.z,q.w];
+ const valid=values.every(Number.isFinite)&&Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<250;
+ if(valid)return;
+ b.position.copy(item.spawnPosition||new CANNON.Vec3(0,2,0));b.quaternion.set(0,0,0,1);
+ b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0);b.force.set(0,0,0);b.torque.set(0,0,0);
+ b.vlambda?.set(0,0,0);b.wlambda?.set(0,0,0);b.aabbNeedsUpdate=true;b.updateAABB();b.updateBoundingRadius();b.wakeUp();
+ const now=performance.now();if(now-lastPhysicsRecovery>1800){lastPhysicsRecovery=now;notify('PHYSICS SAFETY · instabiler Dummy-Körper zurückgesetzt')}
+}
 const clock=new THREE.Clock();let accumulator=0;
 function animate(){requestAnimationFrame(animate);const now=performance.now();fpsFrames++;if(now-fpsStamp>=500){fpsValue=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;stats();lowFpsStreak=fpsValue<25?lowFpsStreak+1:0;if(lowFpsStreak>=3&&now-lastPerfHint>12000&&currentQuality!=='ultraLow'){lastPerfHint=now;notify('FPS niedrig – im Grafik-Menü MEDIUM oder LOW wählen.')};const shown=Math.min(60,fpsValue);document.querySelector('#fpsValue').textContent=fpsValue;const fill=document.querySelector('#fpsFill');fill.style.width=(shown/60*100)+'%';fill.style.background=fpsValue>=50?'#48d597':fpsValue>=30?'#f2bd4b':'#ff5364';document.querySelector('#fpsMeta').textContent=(1000/Math.max(1,fpsValue)).toFixed(1)+' MS / '+(fpsValue>=50?'SMOOTH':fpsValue>=30?'MID':'LOW')}const dt=Math.min(clock.getDelta(),.04)*(slow?.25:1);updateVehicleAndWeapon(dt);updateSpecialProps(dt);accumulator+=dt;while(accumulator>=physicsStep){updateAIDummies(physicsStep);world.step(physicsStep);accumulator-=physicsStep}
  for(const o of objects){
+  if(o.ragdollGroup)validateRagdollBody(o);
   o.bloodCooldown=Math.max(0,o.bloodCooldown-dt);o.smearCooldown=Math.max(0,o.smearCooldown-dt);if(o.ragdollGroup&&bloodLevel>0&&o.body.position.y<.38&&o.body.velocity.length()>1.5&&o.smearCooldown<=0){o.smearCooldown=.24;bloodSmear(o)}
   o.mesh.position.copy(o.body.position);o.mesh.quaternion.copy(o.body.quaternion);
   if(o.flashTimer>0){o.flashTimer-=dt;o.mesh.material.emissive.setHex(0xff5a12);o.mesh.material.emissiveIntensity=Math.max(0,(o.flashTimer/.22)*1.8)}
