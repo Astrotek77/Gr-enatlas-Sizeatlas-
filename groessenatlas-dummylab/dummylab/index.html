@@ -76,6 +76,9 @@ button:active{transform:scale(.97);background:#244466}.wide{grid-column:1/-1}
 </div>
 </section>
 <div id="toast" role="status" aria-live="polite"></div>
+<script>
+(()=>{const report=message=>{const el=document.querySelector('#toast');if(!el)return;el.textContent='DUMMYLAB DEBUG: '+message;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),4200)};window.addEventListener('error',event=>report(event.message||'Unbekannter Laufzeitfehler'));window.addEventListener('unhandledrejection',event=>report(String(event.reason?.message||event.reason||'Promise-Fehler')));})();
+</script>
 <div id="graphicsMenu" role="dialog" aria-modal="true" aria-labelledby="graphicsTitle">
 <div class="settings-card">
 <h2 id="graphicsTitle">GRAPHICS SETTINGS</h2>
@@ -194,6 +197,8 @@ const explosions=[],bloodEffects=[],bloodSplats=[];let bloodEnabled=true;
 function notify(message){
  const el=document.querySelector('#toast');if(!el)return;el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1900);
 }
+canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();notify('Grafik-Kontext verloren – bitte Seite neu laden.')});
+canvas.addEventListener('webglcontextrestored',()=>notify('Grafik-Kontext wiederhergestellt.'));
 function addPart(pos,size,color,mass=1,shape='box'){
  if(objects.length>=MAX_OBJECTS){notify('Objekt-Limit erreicht. Lösche zuerst einige Objekte.');return null;}
  const material=new THREE.MeshStandardMaterial({color,roughness:shape==='sphere'?.3:shape==='capsule'?.48:.68,metalness:shape==='sphere'?.12:.16});
