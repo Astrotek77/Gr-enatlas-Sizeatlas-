@@ -409,6 +409,7 @@ function spawnAIDummy(){
  notify('AI DUMMY ONLINE · VERFOLGUNG AKTIV');
 }
 function spawnSpinHammer(){
+ if(objects.length+2>MAX_OBJECTS){notify('Nicht genug freie Plätze für den Spin Hammer.');return}
  const base=addPart([0,1.05,-5],[.55,2.1,.55],0x384c63,0,'box');if(!base)return;
  base.mesh.material.metalness=.72;base.mesh.material.roughness=.28;
  const arm=new THREE.Group();base.mesh.add(arm);
@@ -420,7 +421,7 @@ function spawnSpinHammer(){
  stripe.position.set(0,.27,-4.45);arm.add(stripe);
  base.hammerArm=arm;base.hammerSpeed=2.15;base.hammerPhase=0;
  const collider=addPart([0,1.05,-7.25],[.34,.3,4.65],0x000000,0,'box');
- if(collider){collider.mesh.visible=false;collider.body.type=CANNON.Body.KINEMATIC;collider.body.updateMassProperties();base.hammerCollider=collider}
+ if(collider){collider.mesh.visible=false;collider.body.type=CANNON.Body.KINEMATIC;collider.body.updateMassProperties();base.hammerCollider=collider;base.linkedParts=[collider]}
  notify('SPIN HAMMER PLATZIERT · PHYSIK-KOLLISION AKTIV');
 }
 function spawnTurboFan(){
@@ -443,6 +444,7 @@ function spawnElevator(){
 }
 
 function spawnWreckingBall(){
+ if(objects.length+2>MAX_OBJECTS){notify('Nicht genug freie Plätze für die Abrissbirne.');return}
  const anchor=addPart([0,5.9,-6],[.5,.35,.5],0x000000,0,'box');if(!anchor)return;
  anchor.mesh.visible=false;
  const ball=addPart([0,3.05,-6],[.82,.82,.82],0x303b4b,18,'sphere');if(!ball){const i=objects.indexOf(anchor);if(i>=0)objects.splice(i,1);world.removeBody(anchor.body);scene.remove(anchor.mesh);return}
@@ -451,7 +453,7 @@ function spawnWreckingBall(){
  const chain=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,2.7,10),chainMat);chain.castShadow=true;ball.mesh.add(chain);
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.055,8,20),chainMat);ring.position.y=.48;ball.mesh.add(ring);
  const link=new CANNON.DistanceConstraint(anchor.body,ball.body,2.85,18000);world.addConstraint(link);
- ball.wreckingChain={anchor,chain};notify('WRECKING BALL ONLINE · KETTENPHYSIK AKTIV');
+ ball.wreckingChain={anchor,chain};ball.linkedParts=[anchor];notify('WRECKING BALL ONLINE · KETTENPHYSIK AKTIV');
 }
 function spawnConveyor(){
  const belt=addPart([0,.22,-5],[3.6,.38,5.2],0x26394d,0,'box');if(!belt)return;
@@ -677,12 +679,23 @@ function disposeMeshTree(root){
 }
 function removeSelected(){
  if(!selectedItem){notify('Wähle zuerst ein Objekt zum Löschen aus.');return}
- const targets=selectedItems.length?[...selectedItems]:[selectedItem],bodies=new Set(targets.map(item=>item.body));
+ // Remove hidden machine colliders and anchors together with their visible parent.
+ const targets=[],seen=new Set(),queue=selectedItems.length?[...selectedItems]:[selectedItem];
+ while(queue.length){const item=queue.pop();if(!item||seen.has(item))continue;seen.add(item);targets.push(item);for(const linked of item.linkedParts||[])queue.push(linked)}
+ const bodies=new Set(targets.map(item=>item.body));
  world.constraints.slice().forEach(c=>{if(bodies.has(c.bodyA)||bodies.has(c.bodyB))world.removeConstraint(c)});
- for(const item of targets){if(activeVehicle&&activeVehicle.item===item){activeVehicle=null;vehicles.splice(vehicles.findIndex(v=>v.item===item),1)}world.removeBody(item.body);scene.remove(item.mesh);disposeMeshTree(item.mesh);const i=objects.indexOf(item);if(i>=0)objects.splice(i,1)}
- selected=null;selectedItem=null;selectedItems=[];document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}stats();
+ for(const item of targets){
+  if(activeVehicle&&activeVehicle.item===item)activeVehicle=null;
+  const vehicleIndex=vehicles.findIndex(v=>v.item===item);if(vehicleIndex>=0)vehicles.splice(vehicleIndex,1);
+  world.removeBody(item.body);scene.remove(item.mesh);disposeMeshTree(item.mesh);
+  const index=objects.indexOf(item);if(index>=0)objects.splice(index,1);
+ }
+ for(let i=magnetUnits.length-1;i>=0;i--)if(!objects.includes(magnetUnits[i]))magnetUnits.splice(i,1);
+ selected=null;selectedItem=null;selectedItems=[];document.querySelector('#freezeSelected').textContent='Freeze selected';
+ if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}
+ stats();notify('Objekt und verbundene Physik-Teile entfernt');
 }
-function reset(){vehicles.length=0;activeVehicle=null;driveInput.gas=driveInput.brake=driveInput.left=driveInput.right=driveInput.nitro=driveInput.handbrake=false;for(const o of objects){scene.remove(o.mesh);world.removeBody(o.body);disposeMeshTree(o.mesh)}objects.length=0;world.constraints.slice().forEach(c=>world.removeConstraint(c));selected=null;selectedItem=null;selectedItems=[];document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}for(const fx of explosions){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose()}explosions.length=0;for(const flash of impactLights)scene.remove(flash.light);impactLights.length=0;for(const tracer of sniperTracers){scene.remove(tracer.mesh);tracer.mesh.geometry.dispose();tracer.mesh.material.dispose()}sniperTracers.length=0;for(const fx of bloodEffects){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose()}bloodEffects.length=0;for(const stain of bloodSplats){scene.remove(stain.mesh);stain.mesh.geometry.dispose();stain.mesh.material.dispose()}bloodSplats.length=0;bloodMarks.length=0;for(const smear of bloodSmears){scene.remove(smear.mesh);smear.mesh.geometry.dispose();smear.mesh.material.dispose()}bloodSmears.length=0;dummy(0,0);makeCar(0,-3);stats()}
+function reset(){vehicles.length=0;activeVehicle=null;magnetUnits.length=0;magnetFieldActive=false;document.querySelector('#toggleMagnet').textContent='MAGNET FIELD: OFF';driveInput.gas=driveInput.brake=driveInput.left=driveInput.right=driveInput.nitro=driveInput.handbrake=false;for(const o of objects){scene.remove(o.mesh);world.removeBody(o.body);disposeMeshTree(o.mesh)}objects.length=0;world.constraints.slice().forEach(c=>world.removeConstraint(c));selected=null;selectedItem=null;selectedItems=[];document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}for(const fx of explosions){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose()}explosions.length=0;for(const flash of impactLights)scene.remove(flash.light);impactLights.length=0;for(const tracer of sniperTracers){scene.remove(tracer.mesh);tracer.mesh.geometry.dispose();tracer.mesh.material.dispose()}sniperTracers.length=0;for(const fx of bloodEffects){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose()}bloodEffects.length=0;for(const stain of bloodSplats){scene.remove(stain.mesh);stain.mesh.geometry.dispose();stain.mesh.material.dispose()}bloodSplats.length=0;bloodMarks.length=0;for(const smear of bloodSmears){scene.remove(smear.mesh);smear.mesh.geometry.dispose();smear.mesh.material.dispose()}bloodSmears.length=0;dummy(0,0);makeCar(0,-3);stats()}
 let fpsValue=0,fpsFrames=0,fpsStamp=performance.now(),lowFpsStreak=0,lastPerfHint=0;
 function stats(){const groups=new Set(objects.map(o=>o.ragdollGroup).filter(Boolean));document.querySelector('#stats').textContent='BODIES '+objects.length+' // DUMMIES '+groups.size+' // JOINTS '+world.constraints.length+' // FPS '+fpsValue+' // GFX '+currentQuality.toUpperCase()+' // PHYS '+Math.round(1/physicsStep)+'HZ // SOLVER '+world.solver.iterations+' // DRAW '+renderer.info.render.calls}
 document.querySelector('#dummy').onclick=()=>dummy();document.querySelector('#dummyBatch').onclick=()=>{for(const [x,z] of [[-2.5,-1.5],[0,2],[2.5,-1.5]])dummy(x+(Math.random()-.5)*.35,z+(Math.random()-.5)*.35)};document.querySelector('#crate').onclick=()=>prop('crate');document.querySelector('#ball').onclick=()=>prop('ball');document.querySelector('#crateBatch').onclick=()=>{for(let i=0;i<5;i++)prop('crate')};document.querySelector('#blast').onclick=blast;document.querySelector('#kickSelected').onclick=impactSelected;document.querySelector('#deleteSelected').onclick=removeSelected;document.querySelector('#freezeSelected').onclick=toggleFreezeSelected;document.querySelector('#reset').onclick=reset;
