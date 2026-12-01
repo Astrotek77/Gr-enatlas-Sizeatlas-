@@ -77,6 +77,8 @@ button:active{transform:scale(.97);background:#244466}.wide{grid-column:1/-1}
 <button id="spawnCar" class="wide">+ VEHICLE / AUTO</button>
 <div class="action-row"><button id="spawnBarrel">+ EXPLOSIVE BARREL</button><button id="spawnRamp">+ STUNT RAMP</button></div>
 <button id="spawnJumpPad" class="wide">+ BOOST / JUMP PAD</button>
+<div class="action-row"><button id="spawnTrampoline">+ TRAMPOLINE</button><button id="spawnMagnet">+ MAGNET</button></div>
+<button id="toggleMagnet" class="wide">MAGNET FIELD: OFF</button>
 <div class="control-title">VEHICLE CONTROLS</div>
 <div class="touch-grid">
 <button id="carLeft">◀ LEFT</button><button id="carBrake">BRAKE</button><button id="carRight">RIGHT ▶</button><button id="carHandbrake" class="wide">HOLD · HANDBRAKE / DRIFT</button>
@@ -172,7 +174,7 @@ const ceiling=new THREE.Mesh(new THREE.BoxGeometry(36,.22,36),new THREE.MeshStan
 for(let i=-2;i<=2;i++){const lamp=new THREE.Mesh(new THREE.BoxGeometry(5,.035,.16),new THREE.MeshBasicMaterial({color:0x5ac7ff}));lamp.position.set(i*6,6.06,-5);scene.add(lamp);}
 // Subtle concentric test-zone markings.
 for(let r=2;r<=10;r+=2){const ring=new THREE.Mesh(new THREE.RingGeometry(r-.012,r+.012,96),new THREE.MeshBasicMaterial({color:0x4a7196,transparent:true,opacity:.2,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.018;scene.add(ring);}
-const objects=[];const MAX_OBJECTS=140;const gravityModes=[{label:'EARTH',value:-9.82},{label:'MOON',value:-1.62},{label:'HEAVY',value:-19.62},{label:'ZERO-G',value:0}];let gravityIndex=0,slow=false,selected=null,selectedItem=null,selectedItems=[],selectionBox=null,toastTimer=null,dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-1.5),dragPoint=new THREE.Vector3();
+const objects=[];const magnetUnits=[];let magnetFieldActive=false;const MAX_OBJECTS=140;const gravityModes=[{label:'EARTH',value:-9.82},{label:'MOON',value:-1.62},{label:'HEAVY',value:-19.62},{label:'ZERO-G',value:0}];let gravityIndex=0,slow=false,selected=null,selectedItem=null,selectedItems=[],selectionBox=null,toastTimer=null,dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-1.5),dragPoint=new THREE.Vector3();
 const qualityPresets={
  ultraLow:{pixel:0.65,shadow:false,shadowSize:256,exposure:.92,fog:false,ambient:.65,sun:.95,rim:.45,fill:7,warm:4},
  low:{pixel:.85,shadow:true,shadowSize:512,exposure:1,fog:false,ambient:.8,sun:1.35,rim:.8,fill:10,warm:6},
@@ -413,12 +415,49 @@ function spawnJumpPad(x=(Math.random()-.5)*2,z=1){
  pad.body.addEventListener('collide',event=>{const target=event.body;if(pad.padCooldown>0||!target||target.mass<=0)return;pad.padCooldown=.8;target.wakeUp();target.applyImpulse(new CANNON.Vec3(0,target.mass*12,0));pad.padMaterial.emissiveIntensity=4;notify('BOOST PAD · LAUNCH!')});
  notify('BOOST PAD PLATZIERT');return pad;
 }
+function spawnTrampoline(x=(Math.random()-.5)*2,z=2){
+ const pad=addPart([x,.22,z],[2.5,.38,2.5],0x263e50,0,'box');if(!pad)return null;
+ pad.trampoline=true;pad.cooldowns=new WeakMap();pad.padGlow=null;
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(.92,.98,.18,28),new THREE.MeshStandardMaterial({color:0x172b3b,metalness:.7,roughness:.3}));base.position.y=.2;base.castShadow=true;pad.mesh.add(base);
+ const topMat=new THREE.MeshStandardMaterial({color:0x27db8b,emissive:0x087d4a,emissiveIntensity:1.2,metalness:.3,roughness:.25});
+ const top=new THREE.Mesh(new THREE.CylinderGeometry(.86,.86,.09,32),topMat);top.position.y=.34;top.castShadow=true;pad.mesh.add(top);pad.padGlow=topMat;
+ for(let i=0;i<8;i++){const led=new THREE.Mesh(new THREE.BoxGeometry(.13,.035,.13),new THREE.MeshBasicMaterial({color:0x9bffd1}));const a=i*Math.PI/4;led.position.set(Math.cos(a)*.98,.28,Math.sin(a)*.98);pad.mesh.add(led)}
+ pad.body.addEventListener('collide',event=>{const target=event.body;if(!target||target.mass<=0)return;const now=performance.now(),last=pad.cooldowns.get(target)||0;if(now-last<650||target.position.y<.15)return;pad.cooldowns.set(target,now);target.wakeUp();target.applyImpulse(new CANNON.Vec3(0,target.mass*10.5,0));pad.padGlow.emissiveIntensity=4;notify('TRAMPOLINE · BOUNCE!')});
+ notify('TRAMPOLINE PLATZIERT');return pad;
+}
+function spawnMagnet(x=0,z=-2){
+ const item=addPart([x,.65,z],[.9,1.3,.9],0x183e63,0,'box');if(!item)return null;
+ item.magnet=true;
+ const core=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.85,20),new THREE.MeshStandardMaterial({color:0x25394f,metalness:.88,roughness:.22,emissive:0x063b75,emissiveIntensity:.7}));item.mesh.add(core);
+ const coilMat=new THREE.MeshStandardMaterial({color:0x42c8ff,metalness:.68,roughness:.2,emissive:0x0879c9,emissiveIntensity:1.4});
+ item.coils=[];
+ for(let y=-.34;y<=.35;y+=.17){const coil=new THREE.Mesh(new THREE.TorusGeometry(.38,.045,8,28),coilMat);coil.position.y=y;coil.rotation.x=Math.PI/2;item.mesh.add(coil);item.coils.push(coil)}
+ const capMat=new THREE.MeshStandardMaterial({color:0xd9a52d,metalness:.82,roughness:.22});
+ for(const y of [-.56,.56]){const cap=new THREE.Mesh(new THREE.CylinderGeometry(.37,.37,.09,20),capMat);cap.position.y=y;item.mesh.add(cap)}
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.018,6,64),new THREE.MeshBasicMaterial({color:0x37bfff,transparent:true,opacity:.38}));ring.rotation.x=Math.PI/2;ring.position.y=-.55;item.mesh.add(ring);
+ item.fieldRing=ring;magnetUnits.push(item);notify('MAGNET PLATZIERT · FELD ÜBER BUTTON');return item;
+}
 function updateSpecialProps(dt){
  for(const item of [...objects]){
+  if(item.trampoline){item.padGlow.emissiveIntensity=1.1+Math.sin(performance.now()*.006)*.35}
+  if(item.magnet){item.coils.forEach((coil,i)=>{coil.rotation.y+=dt*(magnetFieldActive?2.8:0.65)*(i%2?-1:1)});item.fieldRing.visible=magnetFieldActive}
   if(item.jumpPad){item.padCooldown=Math.max(0,item.padCooldown-dt);item.padMaterial.emissiveIntensity=item.padCooldown>0?1.4:1.6+Math.sin(performance.now()*.004)*.35}
   if(!item.explosive)continue;
   if(item.fuse>=0){item.fuse-=dt;if(item.fuseLamp){const pulse=.3+Math.abs(Math.sin(performance.now()*.035))*3.5;item.fuseLamp.material.emissiveIntensity=pulse;item.fuseLamp.scale.setScalar(1+Math.random()*.22)}
    if(item.fuse<=0)detonateBarrel(item);
+  }
+ }
+ if(magnetFieldActive){
+  for(const magnet of magnetUnits){
+   if(!objects.includes(magnet))continue;
+   const origin=magnet.body.position;
+   for(const target of objects){
+    if(target===magnet||target.body.mass<=0||target.body.type===CANNON.Body.STATIC)continue;
+    const dx=origin.x-target.body.position.x,dy=origin.y-target.body.position.y,dz=origin.z-target.body.position.z;
+    const distSq=dx*dx+dy*dy+dz*dz;if(distSq>81||distSq<.36)continue;
+    const distance=Math.sqrt(distSq),strength=Math.min(115,65/(.8+distSq));
+    target.body.wakeUp();target.body.applyForce(new CANNON.Vec3(dx/distance*strength,dy/distance*strength,dz/distance*strength));
+   }
   }
  }
 }
@@ -608,6 +647,7 @@ function setDriveButton(id,key){const el=document.querySelector('#'+id);const do
 setDriveButton('carGas','gas');setDriveButton('carNitro','nitro');setDriveButton('carBrake','brake');setDriveButton('carHandbrake','handbrake');setDriveButton('carLeft','left');setDriveButton('carRight','right');
 document.querySelector('#spawnCar').onclick=()=>makeCar();
 document.querySelector('#spawnBarrel').onclick=()=>spawnExplosiveBarrel();document.querySelector('#spawnRamp').onclick=()=>spawnStuntRamp();document.querySelector('#spawnJumpPad').onclick=()=>spawnJumpPad();
+document.querySelector('#spawnTrampoline').onclick=()=>spawnTrampoline();document.querySelector('#spawnMagnet').onclick=()=>spawnMagnet();document.querySelector('#toggleMagnet').onclick=()=>{magnetFieldActive=!magnetFieldActive;document.querySelector('#toggleMagnet').textContent='MAGNET FIELD: '+(magnetFieldActive?'ON':'OFF');notify('MAGNETFELD '+(magnetFieldActive?'AKTIV':'DEAKTIV'))};
 document.querySelector('#weaponToggle').onclick=e=>{equipNextWeapon()};
 document.querySelector('#reloadWeapon').onclick=reloadWeapon;
 document.querySelector('#fireWeapon').onclick=fireWeapon;
