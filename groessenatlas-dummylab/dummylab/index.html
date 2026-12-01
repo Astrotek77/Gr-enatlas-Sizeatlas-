@@ -387,12 +387,12 @@ function applyRagdollImpact(event,item){
   for(const member of group.items)if(member.body.type===CANNON.Body.DYNAMIC)member.body.wakeUp();
  }
  const index=group.items.indexOf(item);if(index>=0)group.partDamage[index]=clampNumber((group.partDamage[index]||0)+event.impactEnergy/18000,0,1);
- if(event.normalSpeed>4.5&&item.bloodCooldown<=0){
+ if((event.severity==='heavy'||event.severity==='critical'||(event.normalSpeed>=5.2&&event.impactEnergy>=120))&&item.bloodCooldown<=0){
   item.bloodCooldown=.42;
   if(event.severity==='heavy'||event.severity==='critical'){
    shakeTime=Math.max(shakeTime,.12);shakeStrength=Math.max(shakeStrength,Math.min(.075,event.normalSpeed*.005));
   }
-  bloodBurst(event.point,Math.min(10,event.normalSpeed),item);
+  const outward=item===event.itemA?event.normal.clone().negate():event.normal.clone();bloodBurst(event.point,Math.min(10,event.normalSpeed),item,outward);
  }
 }
 subscribeImpact(event=>{
@@ -401,7 +401,7 @@ subscribeImpact(event=>{
  applyRagdollImpact(event,event.itemA);applyRagdollImpact(event,event.itemB);
  if((event.severity==='heavy'||event.severity==='critical')&&(event.typeA==='vehicle'||event.typeB==='vehicle')){
   if(currentQuality==='high'||currentQuality==='ultraHigh'){
-   if(impactLights.length<4){const flash=new THREE.PointLight(0xff9a42,Math.min(9,event.normalSpeed),4);flash.position.copy(event.point);scene.add(flash);impactLights.push({light:flash,life:.17,maxLife:.17})}
+   if(impactLights.length<8){const flash=spawnImpactFlash(event.point,0xff9a42,Math.min(9,event.normalSpeed),4,.17);if(flash)impactLights.push(flash)}
   }
  }
 });
@@ -467,6 +467,26 @@ function applySpaceMagnetForces(){
   }
  }
 }
+
+
+class EffectPool{
+ constructor(create,reset,capacity){this.create=create;this.reset=reset;this.capacity=capacity;this.free=[];this.active=new Set();this.created=0}
+ acquire(data){let item=this.free.pop();if(!item&&this.created<this.capacity){item=this.create();this.created++}if(!item)return null;this.reset(item,data);this.active.add(item);return item}
+ release(item){if(!this.active.delete(item))return;this.free.push(item)}
+}
+const impactFlashPool=new EffectPool(
+ ()=>({light:new THREE.PointLight(0xffffff,0,1,2),life:0,maxLife:1,baseIntensity:0}),
+ (entry,data)=>{entry.light.color.setHex(data.color);entry.light.intensity=data.intensity;entry.light.distance=data.distance;entry.light.visible=true;entry.light.position.copy(data.position);entry.life=data.life;entry.maxLife=data.life;entry.baseIntensity=data.intensity;if(!entry.light.parent)scene.add(entry.light)},
+ 8
+);
+function spawnImpactFlash(position,color=0xff7838,intensity=8,distance=5,life=.18){
+ return impactFlashPool.acquire({position,color,intensity,distance,life});
+}
+const bloodParticlePool=new EffectPool(
+ ()=>{const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(40*3),3));geometry.setDrawRange(0,0);const material=new THREE.PointsMaterial({color:0x9b1024,size:.065,transparent:true,opacity:.94,depthWrite:false,sizeAttenuation:true});const points=new THREE.Points(geometry,material);points.visible=false;return{points,velocities:Array.from({length:40},()=>new THREE.Vector3()),life:0,maxLife:1,pooled:true}},
+ (fx,data)=>{const attr=fx.points.geometry.attributes.position,axis=data.direction?.clone()||new THREE.Vector3(0,1,0);if(axis.lengthSq()<.001)axis.set(0,1,0);axis.normalize();for(let i=0;i<data.count;i++){const dir=new THREE.Vector3((Math.random()-.5)*1.8,Math.random()*1.15+.12,(Math.random()-.5)*1.8).addScaledVector(axis,.7).normalize(),speed=.8+Math.random()*(.7+data.impact*.22),v=fx.velocities[i];v.copy(dir).multiplyScalar(speed);attr.array[i*3]=data.center.x;attr.array[i*3+1]=data.center.y;attr.array[i*3+2]=data.center.z}attr.needsUpdate=true;fx.points.geometry.setDrawRange(0,data.count);fx.points.material.opacity=.94;fx.life=1.05;fx.maxLife=1.05;fx.points.visible=true;scene.add(fx.points)},
+ 20
+);
 
 function addPart(pos,size,color,mass=1,shape='box'){
  if(!Array.isArray(pos)||pos.length!==3||!pos.every(value=>Number.isFinite(value))||!Number.isFinite(mass)||mass<0){notify('Ungültige Physik-Position oder Masse – Spawn abgebrochen.');return null;}
@@ -877,14 +897,13 @@ function explosionVisual(center){
  const points=new THREE.Points(geometry,material);scene.add(points);
  const ringMaterial=new THREE.MeshBasicMaterial({color:0xff9a4c,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false});
  const ring=new THREE.Mesh(new THREE.RingGeometry(.12,.2,48),ringMaterial);ring.rotation.x=-Math.PI/2;ring.position.set(center.x,.035,center.z);scene.add(ring);
- if(impactLights.length>=4){const old=impactLights.shift();scene.remove(old.light)}const flash=new THREE.PointLight(0xff7838,55,12,2);flash.position.copy(center);scene.add(flash);impactLights.push({light:flash,life:.32,maxLife:.32});
+ spawnImpactFlash(center,0xff7838,55,12,.32);
  explosions.push({points,ring,velocities,life:1.1,maxLife:1.1});
 }
-function bloodBurst(center,impact=5,target=null){
+function bloodBurst(center,impact=5,target=null,direction=null){
  if(bloodLevel===0||bloodEffects.length>=20)return;
- const qualityCap=currentQuality==='ultraLow'?12:currentQuality==='low'?18:currentQuality==='medium'?28:40;const count=Math.min(qualityCap,Math.max(5,Math.round((10+impact*3)*(bloodLevel===1?.45:1))));const positions=new Float32Array(count*3),velocities=[];
- for(let i=0;i<count;i++){const dir=new THREE.Vector3((Math.random()-.5)*2,Math.random()*1.25+.15,(Math.random()-.5)*2).normalize();const speed=.8+Math.random()*(.7+impact*.22);velocities.push(dir.multiplyScalar(speed));positions[i*3]=center.x;positions[i*3+1]=center.y;positions[i*3+2]=center.z}
- const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));const material=new THREE.PointsMaterial({color:0x9b1024,size:.065,transparent:true,opacity:.94,depthWrite:false,sizeAttenuation:true});const points=new THREE.Points(geometry,material);scene.add(points);bloodEffects.push({points,velocities,life:1.05,maxLife:1.05});
+ const qualityCap=currentQuality==='ultraLow'?12:currentQuality==='low'?18:currentQuality==='medium'?28:40;const count=Math.min(qualityCap,Math.max(5,Math.round((10+impact*3)*(bloodLevel===1?.45:1))));
+ const effect=bloodParticlePool.acquire({center,impact,count,direction});if(!effect)return;bloodEffects.push(effect);
  if(target?.mesh){if(bloodMarks.length>=32){const oldest=bloodMarks.shift();oldest.parent.remove(oldest.mesh);oldest.mesh.geometry.dispose();oldest.mesh.material.dispose()}const mark=new THREE.Mesh(new THREE.CircleGeometry(.025+Math.random()*.035,12),new THREE.MeshBasicMaterial({color:0x650b19,transparent:true,opacity:.82,depthWrite:false,side:THREE.DoubleSide}));mark.position.set((Math.random()-.5)*target.size[0]*.42,(Math.random()-.5)*target.size[1]*.42,(target.shape==='sphere'?target.size[2]:target.size[2]/2)+.003);mark.rotation.z=Math.random()*Math.PI;target.mesh.add(mark);bloodMarks.push({mesh:mark,parent:target.mesh,life:10,maxLife:10})}
  if(center.y<1.25){for(let i=0;i<(bloodLevel===1||currentQuality==='ultraLow'?1:2);i++){if(bloodSplats.length>=40){const oldest=bloodSplats.shift();scene.remove(oldest.mesh);oldest.mesh.geometry.dispose();oldest.mesh.material.dispose()}const radius=.09+Math.random()*.13;const stain=new THREE.Mesh(new THREE.CircleGeometry(radius,18),new THREE.MeshBasicMaterial({color:0x590b18,transparent:true,opacity:.62,depthWrite:false,side:THREE.DoubleSide}));stain.rotation.x=-Math.PI/2;stain.rotation.z=Math.random()*Math.PI;stain.position.set(center.x+(Math.random()-.5)*.34,.026,center.z+(Math.random()-.5)*.34);scene.add(stain);bloodSplats.push({mesh:stain,life:8,maxLife:8})}}
 }
@@ -994,7 +1013,7 @@ function fireSniperRound(origin,dir){
  for(const item of objects){if(item===activeVehicle?.item)continue;const center=new THREE.Vector3(item.body.position.x,item.body.position.y,item.body.position.z);const delta=center.clone().sub(origin),along=delta.dot(dir);if(along<.35||along>maxRange)continue;const closest=origin.clone().addScaledVector(dir,along),side=center.distanceTo(closest),radius=Math.max(.22,Math.min(.78,Math.max(...item.size)*.34));if(side<radius&&along<bestAlong){best=item;bestAlong=along}}
  const hitPoint=origin.clone().addScaledVector(dir,best?bestAlong:maxRange),exitPoint=best?hitPoint.clone().addScaledVector(dir,Math.max(.5,Math.min(1.15,Math.max(...best.size)*.42))):hitPoint.clone().addScaledVector(dir,.1);
  const geometry=new THREE.BufferGeometry().setFromPoints([origin.clone().addScaledVector(dir,.45),exitPoint]);const material=new THREE.LineBasicMaterial({color:0xffe6a3,transparent:true,opacity:1});const tracer=new THREE.Line(geometry,material);scene.add(tracer);sniperTracers.push({mesh:tracer,life:.2,maxLife:.2});
- if(best){best.body.wakeUp();best.body.applyImpulse(new CANNON.Vec3(dir.x*34,dir.y*34,dir.z*34));best.flashTimer=.25;const impact=new THREE.PointLight(0xffd18a,3.8,2.4);impact.position.copy(hitPoint);scene.add(impact);impactLights.push({light:impact,life:.14,maxLife:.14});if(best.ragdollGroup&&bloodLevel>0)bloodBurst(hitPoint,5,best);notify('SNIPER HIT · PENETRATION')}else notify('SNIPER SHOT');
+ if(best){best.body.wakeUp();best.body.applyImpulse(new CANNON.Vec3(dir.x*34,dir.y*34,dir.z*34));best.flashTimer=.25;const impact=spawnImpactFlash(hitPoint,0xffd18a,3.8,2.4,.14);if(impact)impactLights.push(impact);if(best.ragdollGroup&&bloodLevel>0)bloodBurst(hitPoint,5,best);notify('SNIPER HIT · PENETRATION')}else notify('SNIPER SHOT');
  shakeTime=.08;shakeStrength=.035;
 }
 function fireWeapon(){
@@ -1004,7 +1023,7 @@ function fireWeapon(){
  ammo--;weaponKick=equippedWeapon==='sniper'?.34:.16;weaponRig.rotation.x=equippedWeapon==='sniper'?.2:-.08;document.querySelector('#weaponStatus').textContent=equippedWeapon==='sniper'?'SNIPER AMMO '+ammo+'/5':'AMMO '+ammo+' / 12';
  const origin=new THREE.Vector3();camera.getWorldPosition(origin);const dir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion).normalize();
  if(equippedWeapon==='sniper'){fireSniperRound(origin,dir);sniperCycle=.48}else{const projectile=addPart([origin.x+dir.x*.65,origin.y+dir.y*.65,origin.z+dir.z*.65],[.105,.105,.105],0xffc15b,.18,'sphere');if(projectile){projectile.mesh.material.emissive.setHex(0x9b4a08);projectile.mesh.material.emissiveIntensity=1.2;projectile.body.velocity.set(dir.x*27,dir.y*27,dir.z*27);projectile.body.angularDamping=.05}}
- const flash=new THREE.PointLight(0xffc36b,5,3);flash.position.copy(origin).addScaledVector(dir,.55);scene.add(flash);impactLights.push({light:flash,life:.07,maxLife:.07});if(ammo===0)notify('Magazin leer · RELOAD drücken');
+ const flashPosition=origin.clone().addScaledVector(dir,.55),flash=spawnImpactFlash(flashPosition,0xffc36b,5,3,.07);if(flash)impactLights.push(flash);if(ammo===0)notify('Magazin leer · RELOAD drücken');
 }
 function startMeleeCharge(){if(equippedWeapon==='blaster'||equippedWeapon==='sniper'){fireWeapon();return}if(!meleeSwing){meleeCharging=true;meleeCharge=0;meleeHitDone=false}}
 function startMeleeSwing(power){meleeCharging=false;meleeSwing=0;meleeCharge=Math.max(0,Math.min(1,power));meleeHitDone=false;notify('SCHWUNG '+Math.round(meleeCharge*100)+'%');}
@@ -1359,14 +1378,14 @@ function animate(){requestAnimationFrame(animate);const now=performance.now();te
   else if(o.mesh.material.emissiveIntensity!==0){o.mesh.material.emissive.setHex(0x000000);o.mesh.material.emissiveIntensity=0}
  }
  if(selectionBox&&selectedItem){selectionBox.box.makeEmpty();for(const item of (selectedItems.length?selectedItems:[selectedItem]))selectionBox.box.expandByObject(item.mesh)}
- for(let i=bloodEffects.length-1;i>=0;i--){const fx=bloodEffects[i];fx.life-=dt;const attr=fx.points.geometry.attributes.position;for(let j=0;j<fx.velocities.length;j++){const v=fx.velocities[j];v.y-=7.5*dt;attr.array[j*3]+=v.x*dt;attr.array[j*3+1]+=v.y*dt;attr.array[j*3+2]+=v.z*dt}attr.needsUpdate=true;fx.points.material.opacity=Math.max(0,fx.life/fx.maxLife);if(fx.life<=0){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();bloodEffects.splice(i,1)}}
+ for(let i=bloodEffects.length-1;i>=0;i--){const fx=bloodEffects[i];fx.life-=dt;const attr=fx.points.geometry.attributes.position;for(let j=0;j<fx.velocities.length;j++){const v=fx.velocities[j];v.y-=7.5*dt;attr.array[j*3]+=v.x*dt;attr.array[j*3+1]+=v.y*dt;attr.array[j*3+2]+=v.z*dt}attr.needsUpdate=true;fx.points.material.opacity=Math.max(0,fx.life/fx.maxLife);if(fx.life<=0){scene.remove(fx.points);fx.points.visible=false;fx.points.geometry.setDrawRange(0,0);bloodParticlePool.release(fx);bloodEffects.splice(i,1)}}
  for(let i=bloodSplats.length-1;i>=0;i--){const stain=bloodSplats[i];stain.life-=dt;stain.mesh.material.opacity=.62*Math.max(0,stain.life/stain.maxLife);if(stain.life<=0){scene.remove(stain.mesh);stain.mesh.geometry.dispose();stain.mesh.material.dispose();bloodSplats.splice(i,1)}}
  for(let i=bloodMarks.length-1;i>=0;i--){const mark=bloodMarks[i];if(!mark.mesh.parent){bloodMarks.splice(i,1);continue}mark.life-=dt;mark.mesh.material.opacity=.82*Math.max(0,mark.life/mark.maxLife);if(mark.life<=0){mark.parent.remove(mark.mesh);mark.mesh.geometry.dispose();mark.mesh.material.dispose();bloodMarks.splice(i,1)}}
  for(let i=bloodSmears.length-1;i>=0;i--){const smear=bloodSmears[i];smear.life-=dt;smear.mesh.material.opacity=.58*Math.max(0,smear.life/smear.maxLife);if(smear.life<=0){scene.remove(smear.mesh);smear.mesh.geometry.dispose();smear.mesh.material.dispose();bloodSmears.splice(i,1)}}
  for(let i=skidMarks.length-1;i>=0;i--){const mark=skidMarks[i];mark.life-=dt;mark.mesh.material.opacity=.38*Math.max(0,mark.life/mark.maxLife);if(mark.life<=0){scene.remove(mark.mesh);mark.mesh.geometry.dispose();mark.mesh.material.dispose();skidMarks.splice(i,1)}}
  for(let i=tireDebris.length-1;i>=0;i--){const d=tireDebris[i];d.life-=dt;d.v.y-=9.82*dt;d.mesh.position.addScaledVector(d.v,dt);d.mesh.rotation.x+=dt*5;d.mesh.rotation.z+=dt*4;if(d.life<=0){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose();tireDebris.splice(i,1)}}
  for(let i=sniperTracers.length-1;i>=0;i--){const tr=sniperTracers[i];tr.life-=dt;tr.mesh.material.opacity=Math.max(0,tr.life/tr.maxLife);if(tr.life<=0){scene.remove(tr.mesh);tr.mesh.geometry.dispose();tr.mesh.material.dispose();sniperTracers.splice(i,1)}}
- for(let i=impactLights.length-1;i>=0;i--){const flash=impactLights[i];flash.life-=dt;flash.light.intensity=55*Math.max(0,flash.life/flash.maxLife);if(flash.life<=0){scene.remove(flash.light);impactLights.splice(i,1)}}
+ for(let i=impactLights.length-1;i>=0;i--){const flash=impactLights[i];flash.life-=dt;flash.light.intensity=flash.baseIntensity*Math.max(0,flash.life/flash.maxLife);if(flash.life<=0){flash.light.intensity=0;flash.light.visible=false;scene.remove(flash.light);impactFlashPool.release(flash);impactLights.splice(i,1)}}
  for(let i=explosions.length-1;i>=0;i--){const fx=explosions[i];fx.life-=dt;const attr=fx.points.geometry.attributes.position;for(let j=0;j<fx.velocities.length;j++){const v=fx.velocities[j];v.y-=9*dt;attr.array[j*3]+=v.x*dt;attr.array[j*3+1]+=v.y*dt;attr.array[j*3+2]+=v.z*dt}attr.needsUpdate=true;fx.points.material.opacity=Math.max(0,fx.life/fx.maxLife);const progress=1-fx.life/fx.maxLife;fx.ring.scale.setScalar(1+progress*48);fx.ring.material.opacity=Math.max(0,.8*(1-progress));if(fx.life<=0){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose();explosions.splice(i,1)}}
  if(shakeTime>0){shakeTime=Math.max(0,shakeTime-dt);const strength=shakeStrength*(shakeTime/.32);camera.position.copy(cameraBasePosition);camera.position.x+=(Math.random()-.5)*strength;camera.position.y+=(Math.random()-.5)*strength;camera.position.z+=(Math.random()-.5)*strength;camera.lookAt(0,1.3,0);if(shakeTime===0)shakeStrength=0}else{camera.position.copy(cameraBasePosition);camera.lookAt(0,1.3,0)}
  renderer.render(scene,camera)}
