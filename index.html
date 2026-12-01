@@ -1917,10 +1917,22 @@ if(location.hash==='#alles') showTab('all',true);
     document.body.appendChild(overlay);
     setTimeout(()=>window.location.assign('/dummylab/'),4800);
   };
-  title.addEventListener('click',event=>{
-    event.preventDefault();
-    event.stopPropagation();
-    if(launching) return;
+  /* Unlock only while the phone is physically upside down (180°). */
+  let upsideDown=false;
+  const checkOrientation=()=>{
+    let angle=0;
+    try{ angle=screen.orientation&&typeof screen.orientation.angle==='number'?screen.orientation.angle:
+      (typeof window.orientation==='number'?window.orientation:0); }catch(_){}
+    upsideDown=(Math.abs(angle)===180);
+  };
+  checkOrientation();
+  window.addEventListener('orientationchange',checkOrientation,{passive:true});
+  if(screen.orientation) screen.orientation.addEventListener('change',checkOrientation);
+  window.addEventListener('deviceorientation',event=>{
+    if(typeof event.beta==='number') upsideDown=Math.abs(event.beta)>150;
+  },{passive:true});
+  document.addEventListener('click',event=>{
+    if(!upsideDown||launching) return;
     taps++;
     clearTimeout(timer);
     if(taps>=5){taps=0;launch();return;}
