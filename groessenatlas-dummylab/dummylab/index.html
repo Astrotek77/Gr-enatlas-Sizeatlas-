@@ -77,6 +77,8 @@ button:active{transform:scale(.97);background:#244466}.wide{grid-column:1/-1}
 <button id="spawnCar" class="wide">+ VEHICLE / AUTO</button>
 <div class="action-row"><button id="spawnBarrel">+ EXPLOSIVE BARREL</button><button id="spawnRamp">+ STUNT RAMP</button></div>
 <button id="spawnJumpPad" class="wide">+ BOOST / JUMP PAD</button>
+<div class="action-row"><button id="spawnAI">+ AI DUMMY</button><button id="spawnHammer">+ SPIN HAMMER</button></div>
+<div class="action-row"><button id="spawnFan">+ TURBO FAN</button><button id="aiToggle">AI: ON</button></div>
 <div class="action-row"><button id="spawnTrampoline">+ TRAMPOLINE</button><button id="spawnMagnet">+ MAGNET</button></div>
 <button id="toggleMagnet" class="wide">MAGNET FIELD: OFF</button>
 <div class="control-title">VEHICLE CONTROLS</div>
@@ -351,6 +353,38 @@ function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
  }
  return parts;
 }
+function spawnAIDummy(){
+ const parts=dummy((Math.random()-.5)*5,(Math.random()-.5)*5);
+ if(!parts.length)return;
+ const group=parts[0].ragdollGroup;
+ group.ai=true;group.aiClock=Math.random()*2;group.aiJump=1.5;
+ notify('AI DUMMY ONLINE · VERFOLGUNG AKTIV');
+}
+function spawnSpinHammer(){
+ const base=addPart([0,1.05,-5],[.55,2.1,.55],0x384c63,0,'box');if(!base)return;
+ base.mesh.material.metalness=.72;base.mesh.material.roughness=.28;
+ const arm=new THREE.Group();base.mesh.add(arm);
+ const beam=new THREE.Mesh(new THREE.BoxGeometry(.32,.28,4.7),new THREE.MeshStandardMaterial({color:0xb8c7d8,metalness:.86,roughness:.22}));
+ beam.position.z=-2.25;beam.castShadow=true;arm.add(beam);
+ const head=new THREE.Mesh(new THREE.BoxGeometry(1.05,.72,.78),new THREE.MeshStandardMaterial({color:0xe65b27,metalness:.62,roughness:.3}));
+ head.position.z=-4.45;head.castShadow=true;arm.add(head);
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.06,.08,.8),new THREE.MeshStandardMaterial({color:0xffc34d,emissive:0x9b3c05,emissiveIntensity:1.2}));
+ stripe.position.set(0,.27,-4.45);arm.add(stripe);
+ base.hammerArm=arm;base.hammerSpeed=2.15;base.hammerPhase=0;
+ notify('SPIN HAMMER PLATZIERT');
+}
+function spawnTurboFan(){
+ const base=addPart([0,.42,-5],[1.5,.8,1.5],0x263e59,0,'box');if(!base)return;
+ const rotor=new THREE.Group();rotor.position.set(0,.7,-.82);base.mesh.add(rotor);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.24,16),new THREE.MeshStandardMaterial({color:0x91cfff,metalness:.8,roughness:.2}));
+ hub.rotation.x=Math.PI/2;rotor.add(hub);
+ const bladeMat=new THREE.MeshStandardMaterial({color:0x4caeff,metalness:.55,roughness:.28});
+ for(let n=0;n<5;n++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.19,.95,.1),bladeMat);blade.position.y=.48;blade.rotation.z=n*Math.PI*2/5;rotor.add(blade)}
+ base.fanRotor=rotor;base.fanRadius=7;base.fanPower=115;
+ notify('TURBO FAN ONLINE · OBJEKTE WERDEN ANGEWEHT');
+}
+let aiEnabled=true;
+
 function prop(type){
  if(objects.length>=MAX_OBJECTS){notify('Objekt-Limit erreicht. Lösche zuerst einige Objekte.');return null;}
  const x=(Math.random()-.5)*3,z=(Math.random()-.5)*3;
@@ -438,6 +472,33 @@ function spawnMagnet(x=0,z=-2){
  item.fieldRing=ring;magnetUnits.push(item);notify('MAGNET PLATZIERT · FELD ÜBER BUTTON');return item;
 }
 function updateSpecialProps(dt){
+ for(const item of objects){
+  if(item.hammerArm){item.hammerPhase=(item.hammerPhase||0)+dt*(item.hammerSpeed||2);item.hammerArm.rotation.y=Math.sin(item.hammerPhase)*1.12}
+  if(item.fanRotor){
+   item.fanRotor.rotation.z+=dt*13;
+   const origin=item.body.position;
+   for(const target of objects){
+    if(target===item||target.body.mass<=0||target.body.type===CANNON.Body.STATIC)continue;
+    const dx=target.body.position.x-origin.x,dy=target.body.position.y-(origin.y+.7),dz=target.body.position.z-(origin.z-1.2);
+    const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);
+    if(dist<item.fanRadius&&dist>.5){const force=(1-dist/item.fanRadius)*item.fanPower;target.body.wakeUp();target.body.applyForce(new CANNON.Vec3(dx/dist*force*.45,Math.max(-8,dy/dist*force*.2),dz/dist*force))}
+   }
+  }
+ }
+ if(aiEnabled){
+  const groups=new Set(objects.map(o=>o.ragdollGroup).filter(g=>g&&g.ai));
+  const targets=vehicles.filter(v=>objects.includes(v.item)&&v.item.body.mass>0).map(v=>v.item.body);
+  for(const group of groups){
+   const pelvis=group.items?.[0];if(!pelvis||!objects.includes(pelvis))continue;
+   group.aiClock=(group.aiClock||0)+dt;group.aiJump=(group.aiJump||0)-dt;
+   let target=targets.sort((a,b)=>a.position.distanceSquared(pelvis.body.position)-b.position.distanceSquared(pelvis.body.position))[0];
+   const tx=target?target.position.x:Math.sin(group.aiClock*.7)*3,tz=target?target.position.z:Math.cos(group.aiClock*.7)*3;
+   const dx=tx-pelvis.body.position.x,dz=tz-pelvis.body.position.z,len=Math.hypot(dx,dz)||1;
+   if(len>.65){pelvis.body.wakeUp();pelvis.body.applyForce(new CANNON.Vec3(dx/len*17,0,dz/len*17));for(const p of group.items.slice(8,12))if(p&&p.body.mass>0)p.body.applyForce(new CANNON.Vec3(dx/len*4,0,dz/len*4))}
+   if(group.aiJump<=0&&pelvis.body.position.y<.3){pelvis.body.applyImpulse(new CANNON.Vec3(dx/len*1.2,3.8,dz/len*1.2));group.aiJump=2.4+Math.random()*1.8}
+  }
+ }
+
  for(const item of [...objects]){
   if(item.trampoline){item.padGlow.emissiveIntensity=1.1+Math.sin(performance.now()*.006)*.35}
   if(item.magnet){item.coils.forEach((coil,i)=>{coil.rotation.y+=dt*(magnetFieldActive?2.8:0.65)*(i%2?-1:1)});item.fieldRing.visible=magnetFieldActive}
@@ -647,7 +708,11 @@ function setDriveButton(id,key){const el=document.querySelector('#'+id);const do
 setDriveButton('carGas','gas');setDriveButton('carNitro','nitro');setDriveButton('carBrake','brake');setDriveButton('carHandbrake','handbrake');setDriveButton('carLeft','left');setDriveButton('carRight','right');
 document.querySelector('#spawnCar').onclick=()=>makeCar();
 document.querySelector('#spawnBarrel').onclick=()=>spawnExplosiveBarrel();document.querySelector('#spawnRamp').onclick=()=>spawnStuntRamp();document.querySelector('#spawnJumpPad').onclick=()=>spawnJumpPad();
-document.querySelector('#spawnTrampoline').onclick=()=>spawnTrampoline();document.querySelector('#spawnMagnet').onclick=()=>spawnMagnet();document.querySelector('#toggleMagnet').onclick=()=>{magnetFieldActive=!magnetFieldActive;document.querySelector('#toggleMagnet').textContent='MAGNET FIELD: '+(magnetFieldActive?'ON':'OFF');notify('MAGNETFELD '+(magnetFieldActive?'AKTIV':'DEAKTIV'))};
+document.querySelector('#spawnTrampoline').onclick=()=>spawnTrampoline();document.querySelector('#spawnAI').onclick=spawnAIDummy;
+document.querySelector('#spawnHammer').onclick=spawnSpinHammer;
+document.querySelector('#spawnFan').onclick=spawnTurboFan;
+document.querySelector('#aiToggle').onclick=()=>{aiEnabled=!aiEnabled;document.querySelector('#aiToggle').textContent='AI: '+(aiEnabled?'ON':'OFF');notify('AI '+(aiEnabled?'AKTIV':'PAUSIERT'))};
+document.querySelector('#spawnMagnet').onclick=()=>spawnMagnet();document.querySelector('#toggleMagnet').onclick=()=>{magnetFieldActive=!magnetFieldActive;document.querySelector('#toggleMagnet').textContent='MAGNET FIELD: '+(magnetFieldActive?'ON':'OFF');notify('MAGNETFELD '+(magnetFieldActive?'AKTIV':'DEAKTIV'))};
 document.querySelector('#weaponToggle').onclick=e=>{equipNextWeapon()};
 document.querySelector('#reloadWeapon').onclick=reloadWeapon;
 document.querySelector('#fireWeapon').onclick=fireWeapon;
