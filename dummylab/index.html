@@ -692,7 +692,7 @@ function impactSelected(){
  if(!item){notify('Erzeuge zuerst einen Gegenstand.');return}
  shakeTime=.16;shakeStrength=.055;
  // Apply one impulse to the picked body part; the joints transmit the force through the ragdoll.
- item.body.wakeUp();item.body.applyImpulse(new CANNON.Vec3((Math.random()-.5)*3,7,-10));
+ if(item.ragdollGroup)for(const member of item.ragdollGroup.items)member.body.wakeUp();else item.body.wakeUp();item.body.applyImpulse(new CANNON.Vec3((Math.random()-.5)*3,7,-10));
  if(item.ragdollGroup)bloodBurst(new THREE.Vector3(item.body.position.x,Math.max(.08,item.body.position.y),item.body.position.z),6,item);
  notify('IMPACT · IMPULS ÜBER GELENKE VERTEILT');
 }
