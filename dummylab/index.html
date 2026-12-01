@@ -245,8 +245,8 @@ function hingeJoint(a,b,worldPoint,worldAxis=[1,0,0]){
 }
 function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
  if(objects.length+14>MAX_OBJECTS){notify('Nicht genug freie Plätze für einen weiteren Dummy.');return [];}
- const parts=[],ragdollGroup={items:parts};
- const add=(px,y,pz,w,h,d,c,m,shape='capsule')=>{const p=addPart([x+px,y,z+pz],[w,h,d],c,m,shape);if(p){p.ragdollGroup=ragdollGroup;parts.push(p)}return p};
+ const parts=[],ragdollGroup={items:parts,extraBones:[]};
+ const add=(px,y,pz,w,h,d,c,m,shape='capsule')=>{const p=addPart([x+px,y,z+pz],[w,h,d],c,m,shape);if(p){p.ragdollGroup=ragdollGroup;if(skeletonView){p.mesh.material.transparent=true;p.mesh.material.opacity=.22;p.mesh.material.depthWrite=false}parts.push(p)}return p};
  const pelvis=add(0,1.12,0,.42,.3,.27,0x245d91,3,'box');
  const torso=add(0,1.57,0,.48,.68,.3,0x328dcc,4,'box');
  const neck=add(0,1.99,0,.15,.19,.15,0xc59f83,.45);
@@ -270,6 +270,9 @@ function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
  link(pelvis,leftThigh,-.13,.94,0);link(pelvis,rightThigh,.13,.94,0);
  hinge(leftThigh,leftShin,-.13,.55,0);hinge(rightThigh,rightShin,.13,.55,0);
  link(leftShin,leftFoot,-.13,.16,.04);link(rightShin,rightFoot,.13,.16,.04);
+  const makeBone=(parent,geometry,pos,rot=[0,0,0])=>{const bone=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0xd7d0b8,roughness:.82,metalness:.04}));bone.position.set(...pos);bone.rotation.set(...rot);bone.visible=skeletonView;bone.castShadow=true;parent.mesh.add(bone);ragdollGroup.extraBones.push(bone)};
+  if(torso){makeBone(torso,new THREE.CylinderGeometry(.025,.03,.5,8),[0,0,.025]);for(const y of [-.2,-.08,.04,.16])for(const side of [-1,1])makeBone(torso,new THREE.CylinderGeometry(.01,.01,.23,6),[side*.08,y,.045],[0,0,side*.5])}
+  if(pelvis)makeBone(pelvis,new THREE.CylinderGeometry(.018,.018,.34,8),[0,0,.02],[0,0,Math.PI/2]);
  // Small attached face and chest details make the mannequin readable from the camera.
  if(pelvis){addJointCap(pelvis,-.15,.02,0,.105,0x173f68);addJointCap(pelvis,.15,.02,0,.105,0x173f68)}
  if(leftThigh)addJointCap(leftThigh,0,-.22,0,.085,0x245d91);
@@ -372,7 +375,7 @@ document.querySelector('#dummy').onclick=()=>dummy();document.querySelector('#du
 document.querySelector('#slow').onclick=e=>{slow=!slow;e.target.textContent='Slow motion: '+(slow?'ON':'OFF')};document.querySelector('#throw').onclick=()=>{const o=selectedItem||objects.at(-1);if(o){o.body.wakeUp();o.body.applyImpulse(new CANNON.Vec3(0,5,-18))}else notify('Erzeuge zuerst einen Gegenstand.')};
 document.querySelector('#gravity').onclick=()=>{gravityIndex=(gravityIndex+1)%gravityModes.length;const mode=gravityModes[gravityIndex];world.gravity.set(0,mode.value,0);document.querySelector('#gravity').textContent='Gravity: '+mode.label;notify('Gravitation: '+mode.label)};
 const bloodButton=document.querySelector('#bloodToggle');bloodButton.textContent='Blood FX: '+['OFF','LOW','HIGH'][bloodLevel];bloodButton.onclick=e=>{bloodLevel=(bloodLevel+1)%3;const label=['OFF','LOW','HIGH'][bloodLevel];e.currentTarget.textContent='Blood FX: '+label;try{localStorage.setItem('dummylab-blood-level',String(bloodLevel))}catch(_){}notify('Blood FX: '+label)};
-document.querySelector('#skeletonToggle').onclick=e=>{skeletonView=!skeletonView;e.currentTarget.textContent='Skeleton View: '+(skeletonView?'ON':'OFF');for(const item of objects){if(item.bone)item.bone.visible=skeletonView;if(item.shape==='capsule'){item.mesh.material.transparent=skeletonView;item.mesh.material.opacity=skeletonView?.22:1;item.mesh.material.depthWrite=!skeletonView}}notify('Skeleton View '+(skeletonView?'aktiviert':'deaktiviert'))};
+document.querySelector('#skeletonToggle').onclick=e=>{skeletonView=!skeletonView;e.currentTarget.textContent='Skeleton View: '+(skeletonView?'ON':'OFF');const groups=new Set(objects.map(item=>item.ragdollGroup).filter(Boolean));for(const item of objects){if(item.bone)item.bone.visible=skeletonView;if(item.ragdollGroup){item.mesh.material.transparent=skeletonView;item.mesh.material.opacity=skeletonView?.22:1;item.mesh.material.depthWrite=!skeletonView}}for(const group of groups)for(const bone of group.extraBones)bone.visible=skeletonView;notify('Skeleton View '+(skeletonView?'aktiviert':'deaktiviert'))};
 function setPointer(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera)}
 let orbiting=false,lastX=0,lastY=0,orbitTheta=Math.atan2(camera.position.x,camera.position.z),orbitPhi=Math.acos(camera.position.y/ camera.position.length()),cameraRadius=camera.position.length(),cameraBasePosition=camera.position.clone(),shakeTime=0,shakeStrength=0,activePointers=new Map(),pinchStart=0;
 function updateCamera(){orbitPhi=Math.max(.18,Math.min(1.42,orbitPhi));cameraRadius=Math.max(4,Math.min(28,cameraRadius));camera.position.set(Math.sin(orbitPhi)*Math.sin(orbitTheta)*cameraRadius,Math.cos(orbitPhi)*cameraRadius,Math.sin(orbitPhi)*Math.cos(orbitTheta)*cameraRadius);camera.lookAt(0,1.3,0);cameraBasePosition.copy(camera.position)}
