@@ -430,7 +430,7 @@ const batCap=new THREE.Mesh(new THREE.SphereGeometry(.049,12,8),new THREE.MeshSt
 batCap.position.y=.53;batRig.add(batCap);
 function updateWeaponRig(){const isBat=equippedWeapon==='bat',isPipe=equippedWeapon==='pipe';batRig.visible=isBat;pipeRig.visible=isPipe;weaponRig.visible=!isBat&&!isPipe;scope.visible=equippedWeapon==='sniper';document.querySelector('#weaponToggle').textContent='WEAPON: '+equippedWeapon.toUpperCase();document.querySelector('#weaponStatus').textContent=equippedWeapon==='blaster'?(reloading?'RELOADING…':'AMMO '+ammo+' / 12'):equippedWeapon==='sniper'?(reloading?'BOLT / RELOAD…':'SNIPER · AMMO '+ammo+'/5'):equippedWeapon.toUpperCase()+' READY · HOLD SWING TO CHARGE';}
 function equipNextWeapon(){const choices=['bat','pipe','blaster','sniper'];equippedWeapon=choices[(choices.indexOf(equippedWeapon)+1)%choices.length];ammo=equippedWeapon==='sniper'?5:12;reloading=false;sniperCycle=0;updateWeaponRig();notify('Ausgerüstet: '+equippedWeapon.toUpperCase());}
-function reloadWeapon(){if(equippedWeapon!=='blaster'){equipNextWeapon();return}if(reloading||ammo===12)return;reloading=true;reloadTime=1.05;document.querySelector('#weaponStatus').textContent='MAGAZINE RELOAD…';notify('Nachladen…');}
+function reloadWeapon(){if(!['blaster','sniper'].includes(equippedWeapon)){equipNextWeapon();return}const capacity=equippedWeapon==='sniper'?5:12;if(reloading||ammo===capacity)return;reloading=true;reloadTime=equippedWeapon==='sniper'?1.65:1.05;document.querySelector('#weaponStatus').textContent=equippedWeapon==='sniper'?'SNIPER RELOAD…':'MAGAZINE RELOAD…';notify('Nachladen…');}
 function fireSniperRound(origin,dir){
  const maxRange=34;let best=null,bestAlong=maxRange;
  for(const item of objects){if(item===activeVehicle?.item)continue;const center=new THREE.Vector3(item.body.position.x,item.body.position.y,item.body.position.z);const delta=center.clone().sub(origin),along=delta.dot(dir);if(along<.35||along>maxRange)continue;const closest=origin.clone().addScaledVector(dir,along),side=center.distanceTo(closest),radius=Math.max(.22,Math.min(.78,Math.max(...item.size)*.34));if(side<radius&&along<bestAlong){best=item;bestAlong=along}}
@@ -481,7 +481,7 @@ function makeCar(x=(Math.random()-.5)*3,z=-3){
  const trunk=new THREE.Mesh(new THREE.BoxGeometry(1.58,.18,.48),paint);trunk.position.set(0,.24,1.22);carGroup.add(trunk);
  const wheels=[];
  for(const side of [-1,1])for(const front of [-1,1]){
-  const wheel=new THREE.Group();wheel.position.set(side*.91,-.16,front*1.02);
+  const wheel=new THREE.Group();wheel.position.set(side*.91,-.38,front*1.02);
   const tire=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.2,18),trim);tire.rotation.z=Math.PI/2;tire.castShadow=true;wheel.add(tire);
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.205,16),new THREE.MeshStandardMaterial({color:0x9aa9b8,metalness:.9,roughness:.2}));hub.rotation.z=Math.PI/2;wheel.add(hub);
   carGroup.add(wheel);wheels.push(wheel);
@@ -525,8 +525,8 @@ function updateVehicleAndWeapon(dt){
    const relative=new CANNON.Vec3(anchor.x-b.position.x,anchor.y-b.position.y,anchor.z-b.position.z),velocity=new CANNON.Vec3();b.getVelocityAtWorldPoint(anchor,velocity);
    const compression=Math.max(0,Math.min(.28,.22+.34-anchor.y)),force=Math.max(0,Math.min(2600,compression*spring-velocity.y*damper));
    if(force>0)b.applyForce(new CANNON.Vec3(0,force,0),relative);
-   const offset=Math.max(-.12,Math.min(.1,.22-compression));v.suspensionOffsets[i]+=(offset-v.suspensionOffsets[i])*Math.min(1,dt*14);
-   wheel.position.y=-.16+v.suspensionOffsets[i];wheel.rotation.x+=Math.min(1.5,speed*dt*1.7);if(i%2===0)wheel.rotation.y=v.steer*.28;
+   const offset=Math.max(0,Math.min(.22,compression));v.suspensionOffsets[i]+=(offset-v.suspensionOffsets[i])*Math.min(1,dt*14);
+   wheel.position.y=-.38+v.suspensionOffsets[i];wheel.rotation.x+=Math.min(1.5,speed*dt*1.7);if(i%2===0)wheel.rotation.y=v.steer*.28;
   });
  }
  if(meleeCharging){meleeCharge=Math.min(1,meleeCharge+dt*.62);const rig=equippedWeapon==='pipe'?pipeRig:batRig;rig.rotation.x=-.18-meleeCharge*.55;rig.rotation.z=-.12-meleeCharge*.3;document.querySelector('#weaponStatus').textContent='CHARGING SWING '+Math.round(meleeCharge*100)+'%'}
