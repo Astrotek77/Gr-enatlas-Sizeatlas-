@@ -196,7 +196,7 @@ document.querySelectorAll('.quality-option').forEach(btn=>btn.addEventListener('
  applyQuality(name);
 }));
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
-const explosions=[],bloodEffects=[],bloodSplats=[];let bloodLevel=2;
+const explosions=[],bloodEffects=[],bloodSplats=[],bloodMarks=[];let bloodLevel=2;
 function notify(message){
  const el=document.querySelector('#toast');if(!el)return;el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1900);
 }
@@ -221,8 +221,8 @@ function addPart(pos,size,color,mass=1,shape='box'){
   body.addShape(new CANNON.Sphere(radius),new CANNON.Vec3(0,-segment/2,0));
  }else body.addShape(phys);
  body.allowSleep=true;
- const item={mesh,body,originalMass:mass,frozen:false,flashTimer:0,bloodCooldown:0};
- body.addEventListener('collide',event=>{const normalImpact=Math.abs(event.contact?.getImpactVelocityAlongNormal?.()||0);const speed=Math.max(body.velocity.length(),normalImpact);if(speed>3.2)item.flashTimer=.22;if(item.ragdollGroup&&speed>4.5&&item.bloodCooldown<=0){item.bloodCooldown=.38;bloodBurst(new THREE.Vector3(body.position.x,Math.max(.05,body.position.y),body.position.z),Math.min(9,speed))}});
+ const item={mesh,body,size,originalMass:mass,frozen:false,flashTimer:0,bloodCooldown:0};
+ body.addEventListener('collide',event=>{const normalImpact=Math.abs(event.contact?.getImpactVelocityAlongNormal?.()||0);const speed=Math.max(body.velocity.length(),normalImpact);if(speed>3.2)item.flashTimer=.22;if(item.ragdollGroup&&speed>4.5&&item.bloodCooldown<=0){item.bloodCooldown=.38;bloodBurst(new THREE.Vector3(body.position.x,Math.max(.05,body.position.y),body.position.z),Math.min(9,speed),item)}});
  world.addBody(body);objects.push(item);return item;
 }
 // Strong anchors keep the mannequin connected under heavy impacts.
@@ -321,14 +321,15 @@ function explosionVisual(center){
  const ring=new THREE.Mesh(new THREE.RingGeometry(.12,.2,48),ringMaterial);ring.rotation.x=-Math.PI/2;ring.position.set(center.x,.035,center.z);scene.add(ring);
  explosions.push({points,ring,velocities,life:1.1,maxLife:1.1});
 }
-function bloodBurst(center,impact=5){
+function bloodBurst(center,impact=5,target=null){
  if(bloodLevel===0||bloodEffects.length>=20)return;
  const qualityCap=currentQuality==='ultraLow'?12:currentQuality==='low'?18:currentQuality==='medium'?28:40;const count=Math.min(qualityCap,Math.max(5,Math.round((10+impact*3)*(bloodLevel===1?.45:1))));const positions=new Float32Array(count*3),velocities=[];
  for(let i=0;i<count;i++){const dir=new THREE.Vector3((Math.random()-.5)*2,Math.random()*1.25+.15,(Math.random()-.5)*2).normalize();const speed=.8+Math.random()*(.7+impact*.22);velocities.push(dir.multiplyScalar(speed));positions[i*3]=center.x;positions[i*3+1]=center.y;positions[i*3+2]=center.z}
  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));const material=new THREE.PointsMaterial({color:0x9b1024,size:.065,transparent:true,opacity:.94,depthWrite:false,sizeAttenuation:true});const points=new THREE.Points(geometry,material);scene.add(points);bloodEffects.push({points,velocities,life:1.05,maxLife:1.05});
+ if(target?.mesh){if(bloodMarks.length>=32){const oldest=bloodMarks.shift();oldest.parent.remove(oldest.mesh);oldest.mesh.geometry.dispose();oldest.mesh.material.dispose()}const mark=new THREE.Mesh(new THREE.CircleGeometry(.025+Math.random()*.035,12),new THREE.MeshBasicMaterial({color:0x650b19,transparent:true,opacity:.82,depthWrite:false,side:THREE.DoubleSide}));mark.position.set((Math.random()-.5)*target.size[0]*.42,(Math.random()-.5)*target.size[1]*.42,target.size[2]/2+.003);mark.rotation.z=Math.random()*Math.PI;target.mesh.add(mark);bloodMarks.push({mesh:mark,parent:target.mesh,life:10,maxLife:10})}
  if(center.y<1.25){for(let i=0;i<(bloodLevel===1||currentQuality==='ultraLow'?1:2);i++){if(bloodSplats.length>=40){const oldest=bloodSplats.shift();scene.remove(oldest.mesh);oldest.mesh.geometry.dispose();oldest.mesh.material.dispose()}const radius=.09+Math.random()*.13;const stain=new THREE.Mesh(new THREE.CircleGeometry(radius,18),new THREE.MeshBasicMaterial({color:0x590b18,transparent:true,opacity:.62,depthWrite:false,side:THREE.DoubleSide}));stain.rotation.x=-Math.PI/2;stain.rotation.z=Math.random()*Math.PI;stain.position.set(center.x+(Math.random()-.5)*.34,.026,center.z+(Math.random()-.5)*.34);scene.add(stain);bloodSplats.push({mesh:stain,life:8,maxLife:8})}}
 }
-function blast(){const center=new CANNON.Vec3(0,0,0);explosionVisual(new THREE.Vector3(0,.7,0));for(const o of objects){const d=o.body.position.vsub(center);const len=d.length();if(len<7){d.y+=2;d.normalize();o.body.wakeUp();o.body.applyImpulse(d.scale(22*(1-len/7)),o.body.position);if(o.ragdollGroup&&len<6)bloodBurst(new THREE.Vector3(o.body.position.x,Math.max(.1,o.body.position.y),o.body.position.z),7)}}notify('BLAST ausgelöst');}
+function blast(){const center=new CANNON.Vec3(0,0,0);explosionVisual(new THREE.Vector3(0,.7,0));for(const o of objects){const d=o.body.position.vsub(center);const len=d.length();if(len<7){d.y+=2;d.normalize();o.body.wakeUp();o.body.applyImpulse(d.scale(22*(1-len/7)),o.body.position);if(o.ragdollGroup&&len<6)bloodBurst(new THREE.Vector3(o.body.position.x,Math.max(.1,o.body.position.y),o.body.position.z),7,o)}}notify('BLAST ausgelöst');}
 function toggleFreezeSelected(){
  if(!selectedItem){notify('Tippe zuerst einen Dummy oder Gegenstand an.');return}
  const targets=selectedItems.length?selectedItems:[selectedItem],freeze=!selectedItem.frozen;
@@ -342,7 +343,7 @@ function toggleFreezeSelected(){
 }
 function impactSelected(){
  const targets=selectedItems.length?selectedItems:(selectedItem?[selectedItem]:[objects.at(-1)]);
- let hit=false;for(const item of targets){if(!item)continue;hit=true;item.body.wakeUp();item.body.applyImpulse(new CANNON.Vec3((Math.random()-.5)*3,7,-10),item.body.position);if(item.ragdollGroup)bloodBurst(new THREE.Vector3(item.body.position.x,Math.max(.08,item.body.position.y),item.body.position.z),6)}
+ let hit=false;for(const item of targets){if(!item)continue;hit=true;item.body.wakeUp();item.body.applyImpulse(new CANNON.Vec3((Math.random()-.5)*3,7,-10),item.body.position);if(item.ragdollGroup)bloodBurst(new THREE.Vector3(item.body.position.x,Math.max(.08,item.body.position.y),item.body.position.z),6,item)}
  if(hit)notify('IMPACT!');else notify('Erzeuge zuerst einen Gegenstand.');
 }
 function disposeMeshTree(root){
@@ -358,7 +359,7 @@ function removeSelected(){
  for(const item of targets){world.removeBody(item.body);scene.remove(item.mesh);disposeMeshTree(item.mesh);const i=objects.indexOf(item);if(i>=0)objects.splice(i,1)}
  selected=null;selectedItem=null;selectedItems=[];document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}stats();
 }
-function reset(){for(const o of objects){scene.remove(o.mesh);world.removeBody(o.body);disposeMeshTree(o.mesh)}objects.length=0;world.constraints.slice().forEach(c=>world.removeConstraint(c));selected=null;selectedItem=null;selectedItems=[];document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}for(const fx of explosions){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose()}explosions.length=0;for(const fx of bloodEffects){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose()}bloodEffects.length=0;for(const stain of bloodSplats){scene.remove(stain.mesh);stain.mesh.geometry.dispose();stain.mesh.material.dispose()}bloodSplats.length=0;dummy(0,0);stats()}
+function reset(){for(const o of objects){scene.remove(o.mesh);world.removeBody(o.body);disposeMeshTree(o.mesh)}objects.length=0;world.constraints.slice().forEach(c=>world.removeConstraint(c));selected=null;selectedItem=null;selectedItems=[];document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}for(const fx of explosions){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose()}explosions.length=0;for(const fx of bloodEffects){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose()}bloodEffects.length=0;for(const stain of bloodSplats){scene.remove(stain.mesh);stain.mesh.geometry.dispose();stain.mesh.material.dispose()}bloodSplats.length=0;bloodMarks.length=0;dummy(0,0);stats()}
 let fpsValue=0,fpsFrames=0,fpsStamp=performance.now();
 function stats(){const groups=new Set(objects.map(o=>o.ragdollGroup).filter(Boolean));document.querySelector('#stats').textContent='BODIES '+objects.length+' // DUMMIES '+groups.size+' // FPS '+fpsValue+' // GFX '+currentQuality.toUpperCase()+' // SOLVER '+world.solver.iterations}
 document.querySelector('#dummy').onclick=()=>dummy();document.querySelector('#dummyBatch').onclick=()=>{for(const [x,z] of [[-2.5,-1.5],[0,2],[2.5,-1.5]])dummy(x+(Math.random()-.5)*.35,z+(Math.random()-.5)*.35)};document.querySelector('#crate').onclick=()=>prop('crate');document.querySelector('#ball').onclick=()=>prop('ball');document.querySelector('#crateBatch').onclick=()=>{for(let i=0;i<5;i++)prop('crate')};document.querySelector('#blast').onclick=blast;document.querySelector('#kickSelected').onclick=impactSelected;document.querySelector('#deleteSelected').onclick=removeSelected;document.querySelector('#freezeSelected').onclick=toggleFreezeSelected;document.querySelector('#reset').onclick=reset;
@@ -397,6 +398,7 @@ function animate(){requestAnimationFrame(animate);const now=performance.now();fp
  if(selectionBox&&selectedItem){selectionBox.box.makeEmpty();for(const item of (selectedItems.length?selectedItems:[selectedItem]))selectionBox.box.expandByObject(item.mesh)}
  for(let i=bloodEffects.length-1;i>=0;i--){const fx=bloodEffects[i];fx.life-=dt;const attr=fx.points.geometry.attributes.position;for(let j=0;j<fx.velocities.length;j++){const v=fx.velocities[j];v.y-=7.5*dt;attr.array[j*3]+=v.x*dt;attr.array[j*3+1]+=v.y*dt;attr.array[j*3+2]+=v.z*dt}attr.needsUpdate=true;fx.points.material.opacity=Math.max(0,fx.life/fx.maxLife);if(fx.life<=0){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();bloodEffects.splice(i,1)}}
  for(let i=bloodSplats.length-1;i>=0;i--){const stain=bloodSplats[i];stain.life-=dt;stain.mesh.material.opacity=.62*Math.max(0,stain.life/stain.maxLife);if(stain.life<=0){scene.remove(stain.mesh);stain.mesh.geometry.dispose();stain.mesh.material.dispose();bloodSplats.splice(i,1)}}
+ for(let i=bloodMarks.length-1;i>=0;i--){const mark=bloodMarks[i];if(!mark.mesh.parent){bloodMarks.splice(i,1);continue}mark.life-=dt;mark.mesh.material.opacity=.82*Math.max(0,mark.life/mark.maxLife);if(mark.life<=0){mark.parent.remove(mark.mesh);mark.mesh.geometry.dispose();mark.mesh.material.dispose();bloodMarks.splice(i,1)}}
  for(let i=explosions.length-1;i>=0;i--){const fx=explosions[i];fx.life-=dt;const attr=fx.points.geometry.attributes.position;for(let j=0;j<fx.velocities.length;j++){const v=fx.velocities[j];v.y-=9*dt;attr.array[j*3]+=v.x*dt;attr.array[j*3+1]+=v.y*dt;attr.array[j*3+2]+=v.z*dt}attr.needsUpdate=true;fx.points.material.opacity=Math.max(0,fx.life/fx.maxLife);const progress=1-fx.life/fx.maxLife;fx.ring.scale.setScalar(1+progress*48);fx.ring.material.opacity=Math.max(0,.8*(1-progress));if(fx.life<=0){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose();explosions.splice(i,1)}}
  renderer.render(scene,camera)}
 function resize(){const w=innerWidth,h=innerHeight-58;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
