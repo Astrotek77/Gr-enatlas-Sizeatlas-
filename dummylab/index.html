@@ -78,7 +78,7 @@ button:active{transform:scale(.97);background:#244466}.wide{grid-column:1/-1}
 <div class="control-title">VEHICLE CONTROLS</div>
 <div class="touch-grid">
 <button id="carLeft">◀ LEFT</button><button id="carBrake">BRAKE</button><button id="carRight">RIGHT ▶</button>
-<button id="carGas" class="wide">HOLD TO DRIVE · GAS</button>
+<button id="carGas" class="wide">HOLD TO DRIVE · GAS</button><button id="carNitro" class="wide">HOLD · NITRO BOOST</button>
 </div>
 <div class="control-title">WEAPONS & MELEE</div>
 <div class="action-row"><button id="weaponToggle">WEAPON: BAT</button><button id="reloadWeapon">↻ RELOAD</button></div>
@@ -266,20 +266,27 @@ function hingeJoint(a,b,worldPoint,worldAxis=[1,0,0]){
 function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
  if(objects.length+14>MAX_OBJECTS){notify('Nicht genug freie Plätze für einen weiteren Dummy.');return [];}
  const parts=[],ragdollGroup={items:parts,extraBones:[]};
+ const outfitPalettes=[
+  {torso:0x328dcc,arms:0x2879b7,legs:0x194f83,boots:0x101d30,armor:0xe2a52d},
+  {torso:0x697b42,arms:0x536638,legs:0x394b2d,boots:0x20271d,armor:0x9ca78a},
+  {torso:0x9a4545,arms:0x783535,legs:0x552d38,boots:0x201923,armor:0xd5d9df},
+  {torso:0x4b5366,arms:0x343d50,legs:0x242d3e,boots:0x111722,armor:0x48b8c9}
+ ];
+ const outfit=outfitPalettes[Math.floor(Math.random()*outfitPalettes.length)];
  const add=(px,y,pz,w,h,d,c,m,shape='capsule')=>{const p=addPart([x+px,y,z+pz],[w,h,d],c,m,shape);if(p){p.ragdollGroup=ragdollGroup;if(skeletonView){p.mesh.material.transparent=true;p.mesh.material.opacity=.22;p.mesh.material.depthWrite=false}parts.push(p)}return p};
  const pelvis=add(0,1.12,0,.42,.3,.27,0x245d91,3,'box');
- const torso=add(0,1.57,0,.48,.68,.3,0x328dcc,4,'box');
+ const torso=add(0,1.57,0,.48,.68,.3,outfit.torso,4,'box');
  const neck=add(0,1.99,0,.15,.19,.15,0xc59f83,.45);
  const head=add(0,2.22,0,.2,.2,.2,0xd7b59b,1,'sphere');
- const leftUpperArm=add(-.36,1.61,0,.17,.43,.17,0x2879b7,1);
+ const leftUpperArm=add(-.36,1.61,0,.17,.43,.17,outfit.arms,1);
  const rightUpperArm=add(.36,1.61,0,.17,.43,.17,0x2879b7,1);
  const leftForearm=add(-.39,1.22,0,.15,.38,.15,0x246ca8,.8);
  const rightForearm=add(.39,1.22,0,.15,.38,.15,0x246ca8,.8);
- const leftThigh=add(-.13,.79,0,.21,.48,.22,0x194f83,1.8);
+ const leftThigh=add(-.13,.79,0,.21,.48,.22,outfit.legs,1.8);
  const rightThigh=add(.13,.79,0,.21,.48,.22,0x194f83,1.8);
- const leftShin=add(-.13,.34,0,.18,.42,.19,0x163f6c,1.3);
+ const leftShin=add(-.13,.34,0,.18,.42,.19,outfit.legs,1.3);
  const rightShin=add(.13,.34,0,.18,.42,.19,0x163f6c,1.3);
- const leftFoot=add(-.13,.12,.1,.2,.16,.34,0x101d30,.6,'box');
+ const leftFoot=add(-.13,.12,.1,.2,.16,.34,outfit.boots,.6,'box');
  const rightFoot=add(.13,.12,.1,.2,.16,.34,0x101d30,.6,'box');
  const link=(a,b,px,py,pz)=>{if(a&&b)joint(a,b,[x+px,py,z+pz])};
   const hinge=(a,b,px,py,pz)=>{if(a&&b)hingeJoint(a,b,[x+px,py,z+pz],[1,0,0])};
@@ -298,7 +305,7 @@ function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
  const armorMat=new THREE.MeshStandardMaterial({color:0x202d3b,metalness:.48,roughness:.42});
  const accentMat=new THREE.MeshStandardMaterial({color:0xf0a52b,metalness:.35,roughness:.38});
  if(head){
-  const helmet=new THREE.Mesh(new THREE.SphereGeometry(.116,18,12,0,Math.PI*2,0,Math.PI*.56),new THREE.MeshStandardMaterial({color:0xe2a52d,metalness:.38,roughness:.34}));
+  const helmet=new THREE.Mesh(new THREE.SphereGeometry(.116,18,12,0,Math.PI*2,0,Math.PI*.56),new THREE.MeshStandardMaterial({color:outfit.armor,metalness:.38,roughness:.34}));
   helmet.position.set(0,.045,0);head.mesh.add(helmet);
   const visor=new THREE.Mesh(new THREE.BoxGeometry(.15,.035,.025),new THREE.MeshStandardMaterial({color:0x142536,metalness:.65,roughness:.18}));
   visor.position.set(0,.012,.09);head.mesh.add(visor);
@@ -412,7 +419,7 @@ function removeSelected(){
  for(const item of targets){if(activeVehicle&&activeVehicle.item===item){activeVehicle=null;vehicles.splice(vehicles.findIndex(v=>v.item===item),1)}world.removeBody(item.body);scene.remove(item.mesh);disposeMeshTree(item.mesh);const i=objects.indexOf(item);if(i>=0)objects.splice(i,1)}
  selected=null;selectedItem=null;selectedItems=[];document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}stats();
 }
-function reset(){vehicles.length=0;activeVehicle=null;driveInput.gas=driveInput.brake=driveInput.left=driveInput.right=false;for(const o of objects){scene.remove(o.mesh);world.removeBody(o.body);disposeMeshTree(o.mesh)}objects.length=0;world.constraints.slice().forEach(c=>world.removeConstraint(c));selected=null;selectedItem=null;selectedItems=[];document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}for(const fx of explosions){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose()}explosions.length=0;for(const flash of impactLights)scene.remove(flash.light);impactLights.length=0;for(const tracer of sniperTracers){scene.remove(tracer.mesh);tracer.mesh.geometry.dispose();tracer.mesh.material.dispose()}sniperTracers.length=0;for(const fx of bloodEffects){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose()}bloodEffects.length=0;for(const stain of bloodSplats){scene.remove(stain.mesh);stain.mesh.geometry.dispose();stain.mesh.material.dispose()}bloodSplats.length=0;bloodMarks.length=0;for(const smear of bloodSmears){scene.remove(smear.mesh);smear.mesh.geometry.dispose();smear.mesh.material.dispose()}bloodSmears.length=0;dummy(0,0);makeCar(0,-3);stats()}
+function reset(){vehicles.length=0;activeVehicle=null;driveInput.gas=driveInput.brake=driveInput.left=driveInput.right=driveInput.nitro=false;for(const o of objects){scene.remove(o.mesh);world.removeBody(o.body);disposeMeshTree(o.mesh)}objects.length=0;world.constraints.slice().forEach(c=>world.removeConstraint(c));selected=null;selectedItem=null;selectedItems=[];document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}for(const fx of explosions){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose()}explosions.length=0;for(const flash of impactLights)scene.remove(flash.light);impactLights.length=0;for(const tracer of sniperTracers){scene.remove(tracer.mesh);tracer.mesh.geometry.dispose();tracer.mesh.material.dispose()}sniperTracers.length=0;for(const fx of bloodEffects){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose()}bloodEffects.length=0;for(const stain of bloodSplats){scene.remove(stain.mesh);stain.mesh.geometry.dispose();stain.mesh.material.dispose()}bloodSplats.length=0;bloodMarks.length=0;for(const smear of bloodSmears){scene.remove(smear.mesh);smear.mesh.geometry.dispose();smear.mesh.material.dispose()}bloodSmears.length=0;dummy(0,0);makeCar(0,-3);stats()}
 let fpsValue=0,fpsFrames=0,fpsStamp=performance.now(),lowFpsStreak=0,lastPerfHint=0;
 function stats(){const groups=new Set(objects.map(o=>o.ragdollGroup).filter(Boolean));document.querySelector('#stats').textContent='BODIES '+objects.length+' // DUMMIES '+groups.size+' // JOINTS '+world.constraints.length+' // FPS '+fpsValue+' // GFX '+currentQuality.toUpperCase()+' // SOLVER '+world.solver.iterations+' // DRAW '+renderer.info.render.calls}
 document.querySelector('#dummy').onclick=()=>dummy();document.querySelector('#dummyBatch').onclick=()=>{for(const [x,z] of [[-2.5,-1.5],[0,2],[2.5,-1.5]])dummy(x+(Math.random()-.5)*.35,z+(Math.random()-.5)*.35)};document.querySelector('#crate').onclick=()=>prop('crate');document.querySelector('#ball').onclick=()=>prop('ball');document.querySelector('#crateBatch').onclick=()=>{for(let i=0;i<5;i++)prop('crate')};document.querySelector('#blast').onclick=blast;document.querySelector('#kickSelected').onclick=impactSelected;document.querySelector('#deleteSelected').onclick=removeSelected;document.querySelector('#freezeSelected').onclick=toggleFreezeSelected;document.querySelector('#reset').onclick=reset;
@@ -424,7 +431,7 @@ document.querySelector('#skeletonToggle').onclick=e=>{skeletonView=!skeletonView
 // --- VEHICLES, WEAPON ANIMATIONS & CHARGED MELEE ---
 const vehicles=[];
 let activeVehicle=null;
-const driveInput={gas:false,brake:false,left:false,right:false};
+const driveInput={gas:false,brake:false,left:false,right:false,nitro:false};
 let equippedWeapon='bat',ammo=12,reloading=false,reloadTime=0,weaponKick=0,sniperCycle=0;
 let meleeCharging=false,meleeCharge=0,meleeSwing=0,meleeHitDone=false;
 const sniperTracers=[];
@@ -519,12 +526,17 @@ function makeCar(x=(Math.random()-.5)*3,z=-3){
   const mirror=new THREE.Mesh(new THREE.BoxGeometry(.16,.12,.2),trim);mirror.position.set(side*.78,.48,-.62);carGroup.add(mirror);
   const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.22,12),new THREE.MeshStandardMaterial({color:0x7d8995,metalness:.9,roughness:.24}));exhaust.rotation.x=Math.PI/2;exhaust.position.set(side*.48,-.19,1.52);carGroup.add(exhaust);
  }
+ const nitroFlames=[];
+ for(const side of [-1,1]){
+  const flame=new THREE.Mesh(new THREE.ConeGeometry(.075,.42,10),new THREE.MeshBasicMaterial({color:0x45baff,transparent:true,opacity:.88}));
+  flame.rotation.x=-Math.PI/2;flame.position.set(side*.48,-.19,1.82);flame.visible=false;carGroup.add(flame);nitroFlames.push(flame);
+ }
  const bumperMat=new THREE.MeshStandardMaterial({color:0x182431,metalness:.55,roughness:.38});
  const frontBumper=new THREE.Mesh(new THREE.BoxGeometry(1.72,.18,.16),bumperMat);frontBumper.position.set(0,-.17,-1.52);carGroup.add(frontBumper);
  const rearBumper=new THREE.Mesh(new THREE.BoxGeometry(1.72,.18,.16),bumperMat);rearBumper.position.set(0,-.17,1.52);carGroup.add(rearBumper);
  const spoiler=new THREE.Group();const spoilerWing=new THREE.Mesh(new THREE.BoxGeometry(1.35,.07,.28),paint);spoilerWing.position.y=.38;spoiler.add(spoilerWing);for(const side of [-1,1]){const support=new THREE.Mesh(new THREE.BoxGeometry(.07,.38,.08),trim);support.position.set(side*.42,.18,0);spoiler.add(support)}spoiler.position.set(0,.27,1.18);carGroup.add(spoiler);
  const suspensionAnchors=wheels.map(w=>new CANNON.Vec3(w.position.x,-.16,w.position.z));
- const vehicle={item,wheels,suspensionAnchors,suspensionOffsets:[0,0,0,0],suspensionCompression:[0,0,0,0],rayFrom:wheels.map(()=>new CANNON.Vec3()),rayTo:wheels.map(()=>new CANNON.Vec3()),rayResults:wheels.map(()=>new CANNON.RaycastResult()),headlamps,brakeLamps,indicators,steer:0,speed:0,damage:0,hood,cabin,trunk};
+ const vehicle={item,wheels,suspensionAnchors,suspensionOffsets:[0,0,0,0],suspensionCompression:[0,0,0,0],rayFrom:wheels.map(()=>new CANNON.Vec3()),rayTo:wheels.map(()=>new CANNON.Vec3()),rayResults:wheels.map(()=>new CANNON.RaycastResult()),headlamps,brakeLamps,indicators,nitroFlames,nitro:100,steer:0,speed:0,damage:0,hood,cabin,trunk};
  item.body.addEventListener('collide',event=>{
   const impact=Math.abs(event.contact?.getImpactVelocityAlongNormal?.()||0);if(impact<3.2)return;
   vehicle.damage=Math.min(1,vehicle.damage+Math.min(.32,(impact-2.8)*.018));
@@ -538,7 +550,7 @@ function makeCar(x=(Math.random()-.5)*3,z=-3){
  notify('AUTO ERZEUGT · GAS HALTEN ZUM FAHREN');return vehicle;
 }
 function setDriveButton(id,key){const el=document.querySelector('#'+id);const down=e=>{e.preventDefault();driveInput[key]=true;el.classList.add('active');if(el.setPointerCapture&&e.pointerId!==undefined)try{el.setPointerCapture(e.pointerId)}catch(_){}};const up=e=>{e.preventDefault();driveInput[key]=false;el.classList.remove('active')};el.addEventListener('pointerdown',down);['pointerup','pointercancel','lostpointercapture'].forEach(type=>el.addEventListener(type,up));}
-setDriveButton('carGas','gas');setDriveButton('carBrake','brake');setDriveButton('carLeft','left');setDriveButton('carRight','right');
+setDriveButton('carGas','gas');setDriveButton('carNitro','nitro');setDriveButton('carBrake','brake');setDriveButton('carLeft','left');setDriveButton('carRight','right');
 document.querySelector('#spawnCar').onclick=()=>makeCar();
 document.querySelector('#weaponToggle').onclick=e=>{equipNextWeapon()};
 document.querySelector('#reloadWeapon').onclick=reloadWeapon;
@@ -555,6 +567,11 @@ function updateVehicleAndWeapon(dt){
   const steerTarget=(driveInput.left?1:0)-(driveInput.right?1:0);v.steer+=(steerTarget-v.steer)*Math.min(1,dt*5);
   if(Math.abs(steerTarget)>.01&&speed>.15){const turn=v.steer*dt*(.45+Math.min(speed,10)*.075);b.quaternion.setFromAxisAngle(new CANNON.Vec3(0,1,0),turn).mult(b.quaternion,b.quaternion);b.quaternion.normalize()}
   if(driveInput.gas){b.wakeUp();b.applyForce(forward.scale(105),new CANNON.Vec3(0,0,0))}
+  const boosting=driveInput.nitro&&v.nitro>0&&driveInput.gas;
+  if(boosting){b.wakeUp();b.applyForce(forward.scale(285),new CANNON.Vec3(0,0,0));v.nitro=Math.max(0,v.nitro-dt*34)}
+  else v.nitro=Math.min(100,v.nitro+dt*13);
+  v.nitroFlames.forEach((flame,i)=>{flame.visible=boosting;flame.scale.setScalar(boosting?.85+Math.random()*.45:0.01)});
+  const nitroButton=document.querySelector('#carNitro');if(nitroButton)nitroButton.textContent='NITRO '+Math.round(v.nitro)+'% · HOLD';
   if(driveInput.brake){b.velocity.scale(Math.max(0,1-dt*3.8),b.velocity);b.angularVelocity.scale(.82,b.angularVelocity)}
   const brakeGlow=driveInput.brake?3.5:0.35;
   v.brakeLamps.forEach(l=>{l.material.emissiveIntensity=brakeGlow});
