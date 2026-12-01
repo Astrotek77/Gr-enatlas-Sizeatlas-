@@ -134,11 +134,13 @@ function makeIndustrialTexture(base='floor'){
 }
 const floorTexture=makeIndustrialTexture('floor');
 const wallTexture=makeIndustrialTexture('wall');
-const floorMat=new THREE.MeshStandardMaterial({color:0x263344,map:floorTexture,roughness:.88,metalness:.12});
+const floorBump=floorTexture.clone();floorBump.colorSpace=THREE.NoColorSpace;floorBump.needsUpdate=true;
+const wallBump=wallTexture.clone();wallBump.colorSpace=THREE.NoColorSpace;wallBump.needsUpdate=true;
+const floorMat=new THREE.MeshStandardMaterial({color:0x263344,map:floorTexture,bumpMap:floorBump,bumpScale:.035,roughness:.88,metalness:.12});
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(36,36),floorMat);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
 const grid=new THREE.GridHelper(36,72,0x42617e,0x263c55);grid.position.y=.012;grid.material.transparent=true;grid.material.opacity=.26;scene.add(grid);
 // Industrial test chamber: perimeter walls, luminous floor rails and overhead structure.
-const wallMat=new THREE.MeshStandardMaterial({color:0x111d2b,map:wallTexture,roughness:.78,metalness:.28});
+const wallMat=new THREE.MeshStandardMaterial({color:0x111d2b,map:wallTexture,bumpMap:wallBump,bumpScale:.02,roughness:.78,metalness:.28});
 function wall(x,y,z,w,h,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);m.position.set(x,y,z);m.receiveShadow=true;m.castShadow=true;scene.add(m);return m;}
 wall(0,3,-18,36,6,.45);wall(-18,3,0,.45,6,36);wall(18,3,0,.45,6,36);
 const railMat=new THREE.MeshStandardMaterial({color:0x168cff,emissive:0x087bff,emissiveIntensity:2.4,metalness:.45,roughness:.25});
@@ -165,7 +167,7 @@ function applyQuality(name){
 
  renderer.setSize(innerWidth,innerHeight-58);
  const anisotropy={ultraLow:1,low:2,medium:4,high:8,ultraHigh:16}[name]||1;floorTexture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),anisotropy);wallTexture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),anisotropy);floorTexture.needsUpdate=true;wallTexture.needsUpdate=true;
- world.solver.iterations={ultraLow:8,low:10,medium:14,high:18,ultraHigh:24}[name]||18;world.solver.tolerance={ultraLow:.004,low:.003,medium:.0015,high:.0008,ultraHigh:.0005}[name]||.0008;
+ world.solver.iterations={ultraLow:8,low:10,medium:14,high:18,ultraHigh:24}[name]||18;world.solver.tolerance={ultraLow:.004,low:.003,medium:.0015,high:.0008,ultraHigh:.0005}[name]||.0008;floorMat.bumpScale={ultraLow:0,low:.008,medium:.018,high:.035,ultraHigh:.055}[name]||0;wallMat.bumpScale={ultraLow:0,low:.006,medium:.012,high:.02,ultraHigh:.035}[name]||0;
  renderer.shadowMap.enabled=q.shadow;
  sun.castShadow=q.shadow;
  sun.shadow.map?.dispose();sun.shadow.map=null;
