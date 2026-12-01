@@ -346,8 +346,8 @@ function emitImpact(sourceBody,event){
  impactSystem.lastPair.set(pairKey,now);impactSystem.events++;
  if(impactSystem.lastPair.size>900){for(const [key,time] of impactSystem.lastPair)if(now-time>1200)impactSystem.lastPair.delete(key)}
  const itemA=itemByBody.get(bodyA)||null,itemB=itemByBody.get(bodyB)||null;
- const typeOf=(body,item)=>item?.ragdollGroup?'ragdoll':vehicleByBody.has(body)?'vehicle':body.mass>0?'prop':'terrain';
- const materialOf=body=>body.material?.name||body.material?.id||'default';
+ const typeOf=(body,item)=>item?.ragdollGroup?'ragdoll':vehicleByBody.has(body)?'vehicle':body.mass>0?'prop':body.material===matBody?'obstacle':'terrain';
+ const materialOf=body=>body.material===matFloor?'floor':body.material===matBody?'standard-body':body.material?.name||body.material?.id||'default';
  const eventData={
   point:new THREE.Vector3(point.x,point.y,point.z),
   normal:new THREE.Vector3(normal.x,normal.y,normal.z),
