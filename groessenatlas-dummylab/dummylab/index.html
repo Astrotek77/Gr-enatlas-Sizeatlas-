@@ -54,10 +54,10 @@ button:active{transform:scale(.97);background:#244466}.wide{grid-column:1/-1}
 <button id="dummy">+ Dummy</button><button id="crate">+ Crate</button>
 <button id="ball">+ Ball</button><button id="blast">BLAST</button>
 <button id="slow">Slow motion: OFF</button><button id="reset">Reset</button>
-<button class="wide" id="throw">Throw object</button>
+<button id="throw">Throw object</button><button id="cameraReset">Camera reset</button>
 </div>
 <div id="stats">INITIALIZING…</div>
-<div class="tip">Objekte antippen und ziehen. Tippe auf den Boden, um nahe Objekte wegzustoßen.</div>
+<div class="tip">Objekte ziehen. Freie Fläche ziehen = Kamera drehen; zwei Finger = zoomen.</div>
 </div>
 <div id="graphicsPage" class="menu-page" hidden>
 <strong>GRAFIK-EINSTELLUNGEN</strong>
@@ -150,6 +150,7 @@ function applyQuality(name){
  document.querySelector('#qualitySummary').textContent='Aktuell: '+label;
 }
 const graphicsMenu=document.querySelector('#graphicsMenu');
+const cameraStart={theta:Math.atan2(camera.position.x,camera.position.z),phi:Math.acos(camera.position.y/camera.position.length()),radius:camera.position.length()};
 function openGraphics(){graphicsMenu.classList.add('open')}
 function closeGraphics(){graphicsMenu.classList.remove('open')}
 document.querySelector('#playTab').onclick=()=>{document.querySelector('#playMenu').hidden=false;document.querySelector('#graphicsPage').hidden=true;document.querySelector('#playTab').classList.add('active');document.querySelector('#graphicsTab').classList.remove('active')};
@@ -190,6 +191,7 @@ document.querySelector('#slow').onclick=e=>{slow=!slow;e.target.textContent='Slo
 function setPointer(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera)}
 let orbiting=false,lastX=0,lastY=0,orbitTheta=Math.atan2(camera.position.x,camera.position.z),orbitPhi=Math.acos(camera.position.y/ camera.position.length()),cameraRadius=camera.position.length(),activePointers=new Map(),pinchStart=0;
 function updateCamera(){orbitPhi=Math.max(.18,Math.min(1.42,orbitPhi));cameraRadius=Math.max(4,Math.min(28,cameraRadius));camera.position.set(Math.sin(orbitPhi)*Math.sin(orbitTheta)*cameraRadius,Math.cos(orbitPhi)*cameraRadius,Math.sin(orbitPhi)*Math.cos(orbitTheta)*cameraRadius);camera.lookAt(0,1.3,0)}
+document.querySelector('#cameraReset').onclick=()=>{orbitTheta=cameraStart.theta;orbitPhi=cameraStart.phi;cameraRadius=cameraStart.radius;updateCamera()};
 canvas.addEventListener('pointerdown',e=>{
  activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(activePointers.size===2){const p=[...activePointers.values()];pinchStart=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);orbiting=false;selected=null;return}
