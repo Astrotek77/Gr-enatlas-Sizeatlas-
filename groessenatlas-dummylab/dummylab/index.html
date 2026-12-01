@@ -294,6 +294,28 @@ function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
   if(torso){makeBone(torso,new THREE.CylinderGeometry(.025,.03,.5,8),[0,0,.025]);for(const y of [-.2,-.08,.04,.16])for(const side of [-1,1])makeBone(torso,new THREE.CylinderGeometry(.01,.01,.23,6),[side*.08,y,.045],[0,0,side*.5])}
   if(pelvis)makeBone(pelvis,new THREE.CylinderGeometry(.018,.018,.34,8),[0,0,.02],[0,0,Math.PI/2]);
   if(head)makeBone(head,new THREE.SphereGeometry(.13,14,10),[0,0,0]);
+ // Outfit details: helmet, shoulder protection, chest harness, gloves and knee pads.
+ const armorMat=new THREE.MeshStandardMaterial({color:0x202d3b,metalness:.48,roughness:.42});
+ const accentMat=new THREE.MeshStandardMaterial({color:0xf0a52b,metalness:.35,roughness:.38});
+ if(head){
+  const helmet=new THREE.Mesh(new THREE.SphereGeometry(.116,18,12,0,Math.PI*2,0,Math.PI*.56),new THREE.MeshStandardMaterial({color:0xe2a52d,metalness:.38,roughness:.34}));
+  helmet.position.set(0,.045,0);head.mesh.add(helmet);
+  const visor=new THREE.Mesh(new THREE.BoxGeometry(.15,.035,.025),new THREE.MeshStandardMaterial({color:0x142536,metalness:.65,roughness:.18}));
+  visor.position.set(0,.012,.09);head.mesh.add(visor);
+ }
+ for(const arm of [leftUpperArm,rightUpperArm])if(arm){
+  const pad=new THREE.Mesh(new THREE.SphereGeometry(.125,14,10),armorMat);pad.scale.set(1,.72,1);pad.position.y=.15;arm.mesh.add(pad);
+ }
+ for(const forearm of [leftForearm,rightForearm])if(forearm){
+  const glove=new THREE.Mesh(new THREE.SphereGeometry(.095,12,10),accentMat);glove.scale.set(1,.9,.8);glove.position.y=-.16;forearm.mesh.add(glove);
+ }
+ for(const leg of [leftThigh,rightThigh])if(leg){
+  const kneePad=new THREE.Mesh(new THREE.BoxGeometry(.22,.14,.24),armorMat);kneePad.position.y=-.19;kneePad.position.z=.015;leg.mesh.add(kneePad);
+ }
+ if(torso){
+  const harness=new THREE.Mesh(new THREE.BoxGeometry(.5,.09,.33),accentMat);harness.position.set(0,-.12,.015);harness.rotation.z=.12;torso.mesh.add(harness);
+  const chestPlate=new THREE.Mesh(new THREE.BoxGeometry(.34,.28,.035),armorMat);chestPlate.position.set(0,.06,.17);torso.mesh.add(chestPlate);
+ }
  // Small attached face and chest details make the mannequin readable from the camera.
  if(pelvis){addJointCap(pelvis,-.15,.02,0,.105,0x173f68);addJointCap(pelvis,.15,.02,0,.105,0x173f68)}
  if(leftThigh)addJointCap(leftThigh,0,-.22,0,.085,0x245d91);
@@ -486,13 +508,28 @@ function makeCar(x=(Math.random()-.5)*3,z=-3){
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.205,16),new THREE.MeshStandardMaterial({color:0x9aa9b8,metalness:.9,roughness:.2}));hub.rotation.z=Math.PI/2;wheel.add(hub);
   carGroup.add(wheel);wheels.push(wheel);
  }
- for(const side of [-1,1]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.28,.12,.06),new THREE.MeshStandardMaterial({color:0xe9f5ff,emissive:0x8dbfff,emissiveIntensity:1.2}));lamp.position.set(side*.55,.02,-1.53);carGroup.add(lamp)}
+ const headlamps=[],brakeLamps=[],indicators=[];
+ for(const side of [-1,1]){
+  const headMat=new THREE.MeshStandardMaterial({color:0xe9f5ff,emissive:0x8dbfff,emissiveIntensity:2.2});
+  const lamp=new THREE.Mesh(new THREE.BoxGeometry(.3,.13,.055),headMat);lamp.position.set(side*.55,.02,-1.53);carGroup.add(lamp);headlamps.push(lamp);
+  const tailMat=new THREE.MeshStandardMaterial({color:0x8b111b,emissive:0xff1428,emissiveIntensity:.35});
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(.34,.14,.06),tailMat);tail.position.set(side*.57,.04,1.55);carGroup.add(tail);brakeLamps.push(tail);
+  const signalMat=new THREE.MeshStandardMaterial({color:0xff9d27,emissive:0xff7a00,emissiveIntensity:.2});
+  const signal=new THREE.Mesh(new THREE.BoxGeometry(.13,.1,.07),signalMat);signal.position.set(side*.79,.04,1.55);carGroup.add(signal);indicators.push(signal);
+  const mirror=new THREE.Mesh(new THREE.BoxGeometry(.16,.12,.2),trim);mirror.position.set(side*.78,.48,-.62);carGroup.add(mirror);
+  const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.22,12),new THREE.MeshStandardMaterial({color:0x7d8995,metalness:.9,roughness:.24}));exhaust.rotation.x=Math.PI/2;exhaust.position.set(side*.48,-.19,1.52);carGroup.add(exhaust);
+ }
+ const bumperMat=new THREE.MeshStandardMaterial({color:0x182431,metalness:.55,roughness:.38});
+ const frontBumper=new THREE.Mesh(new THREE.BoxGeometry(1.72,.18,.16),bumperMat);frontBumper.position.set(0,-.17,-1.52);carGroup.add(frontBumper);
+ const rearBumper=new THREE.Mesh(new THREE.BoxGeometry(1.72,.18,.16),bumperMat);rearBumper.position.set(0,-.17,1.52);carGroup.add(rearBumper);
+ const spoiler=new THREE.Group();const spoilerWing=new THREE.Mesh(new THREE.BoxGeometry(1.35,.07,.28),paint);spoilerWing.position.y=.38;spoiler.add(spoilerWing);for(const side of [-1,1]){const support=new THREE.Mesh(new THREE.BoxGeometry(.07,.38,.08),trim);support.position.set(side*.42,.18,0);spoiler.add(support)}spoiler.position.set(0,.27,1.18);carGroup.add(spoiler);
  const suspensionAnchors=wheels.map(w=>new CANNON.Vec3(w.position.x,-.16,w.position.z));
- const vehicle={item,wheels,suspensionAnchors,suspensionOffsets:[0,0,0,0],suspensionCompression:[0,0,0,0],rayFrom:wheels.map(()=>new CANNON.Vec3()),rayTo:wheels.map(()=>new CANNON.Vec3()),rayResults:wheels.map(()=>new CANNON.RaycastResult()),steer:0,speed:0,damage:0,hood,cabin,trunk};
+ const vehicle={item,wheels,suspensionAnchors,suspensionOffsets:[0,0,0,0],suspensionCompression:[0,0,0,0],rayFrom:wheels.map(()=>new CANNON.Vec3()),rayTo:wheels.map(()=>new CANNON.Vec3()),rayResults:wheels.map(()=>new CANNON.RaycastResult()),headlamps,brakeLamps,indicators,steer:0,speed:0,damage:0,hood,cabin,trunk};
  item.body.addEventListener('collide',event=>{
   const impact=Math.abs(event.contact?.getImpactVelocityAlongNormal?.()||0);if(impact<3.2)return;
   vehicle.damage=Math.min(1,vehicle.damage+Math.min(.32,(impact-2.8)*.018));
   hood.position.y=.24-vehicle.damage*.12;hood.rotation.x=-vehicle.damage*.2;trunk.position.y=.24-vehicle.damage*.045;cabin.position.y=.55-vehicle.damage*.035;
+  frontBumper.position.y=-.17-vehicle.damage*.08;rearBumper.position.y=-.17-vehicle.damage*.06;spoiler.rotation.x=vehicle.damage*.12;
   if(currentQuality==='ultraHigh'||currentQuality==='high'){const flash=new THREE.PointLight(0xff9a42,Math.min(8,impact),4);flash.position.set(item.body.position.x,item.body.position.y+.35,item.body.position.z);scene.add(flash);impactLights.push({light:flash,life:.16,maxLife:.16});shakeTime=.12;shakeStrength=Math.min(.11,.025+impact*.008)}
   notify('CRASH IMPACT · DAMAGE '+Math.round(vehicle.damage*100)+'%');
  });
@@ -519,6 +556,10 @@ function updateVehicleAndWeapon(dt){
   if(Math.abs(steerTarget)>.01&&speed>.15){const turn=v.steer*dt*(.45+Math.min(speed,10)*.075);b.quaternion.setFromAxisAngle(new CANNON.Vec3(0,1,0),turn).mult(b.quaternion,b.quaternion);b.quaternion.normalize()}
   if(driveInput.gas){b.wakeUp();b.applyForce(forward.scale(105),new CANNON.Vec3(0,0,0))}
   if(driveInput.brake){b.velocity.scale(Math.max(0,1-dt*3.8),b.velocity);b.angularVelocity.scale(.82,b.angularVelocity)}
+  const brakeGlow=driveInput.brake?3.5:0.35;
+  v.brakeLamps.forEach(l=>{l.material.emissiveIntensity=brakeGlow});
+  const signalOn=(driveInput.left||driveInput.right)&&Math.sin(performance.now()*.012)>0;
+  v.indicators.forEach((lamp,i)=>{const side=i===0?-1:1;lamp.material.emissiveIntensity=((side<0&&driveInput.left)||(side>0&&driveInput.right))&&signalOn?3:.2});
   const preset=qualityPresets[currentQuality]||qualityPresets.high,spring=preset.suspension||820,damper=preset.damper||76;
   const forwardSpeed=b.velocity.dot(forward);
   v.wheels.forEach((wheel,i)=>{
