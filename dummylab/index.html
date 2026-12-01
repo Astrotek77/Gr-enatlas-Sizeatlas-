@@ -232,7 +232,7 @@ function addPart(pos,size,color,mass=1,shape='box'){
 function joint(a,b,worldPoint){
  const wp=new CANNON.Vec3(...worldPoint);
  const pivotA=a.body.pointToLocalFrame(wp),pivotB=b.body.pointToLocalFrame(wp);
- const c=new CANNON.PointToPointConstraint(a.body,b.body,pivotA,pivotB,100000);
+ const c=new CANNON.PointToPointConstraint(a.body,pivotA,b.body,pivotB,100000);
  c.collideConnected=false;world.addConstraint(c);return c;
 }
 function hingeJoint(a,b,worldPoint,worldAxis=[1,0,0]){
