@@ -273,6 +273,7 @@ function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
   const makeBone=(parent,geometry,pos,rot=[0,0,0])=>{const bone=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0xd7d0b8,roughness:.82,metalness:.04}));bone.position.set(...pos);bone.rotation.set(...rot);bone.visible=skeletonView;bone.castShadow=true;parent.mesh.add(bone);ragdollGroup.extraBones.push(bone)};
   if(torso){makeBone(torso,new THREE.CylinderGeometry(.025,.03,.5,8),[0,0,.025]);for(const y of [-.2,-.08,.04,.16])for(const side of [-1,1])makeBone(torso,new THREE.CylinderGeometry(.01,.01,.23,6),[side*.08,y,.045],[0,0,side*.5])}
   if(pelvis)makeBone(pelvis,new THREE.CylinderGeometry(.018,.018,.34,8),[0,0,.02],[0,0,Math.PI/2]);
+  if(head)makeBone(head,new THREE.SphereGeometry(.13,14,10),[0,0,0]);
  // Small attached face and chest details make the mannequin readable from the camera.
  if(pelvis){addJointCap(pelvis,-.15,.02,0,.105,0x173f68);addJointCap(pelvis,.15,.02,0,.105,0x173f68)}
  if(leftThigh)addJointCap(leftThigh,0,-.22,0,.085,0x245d91);
