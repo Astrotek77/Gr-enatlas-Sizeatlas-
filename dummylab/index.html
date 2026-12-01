@@ -204,6 +204,7 @@ canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();notify
 canvas.addEventListener('webglcontextrestored',()=>notify('Grafik-Kontext wiederhergestellt.'));
 function addPart(pos,size,color,mass=1,shape='box'){
  const dimensions=Array.isArray(size)?{x:size[0],y:size[1],z:size[2]}:size;
+ if(!dimensions||![dimensions.x,dimensions.y,dimensions.z].every(value=>Number.isFinite(value)&&value>0)){notify('Ungültige Objektmaße – Spawn abgebrochen.');return null;}
  if(objects.length>=MAX_OBJECTS){notify('Objekt-Limit erreicht. Lösche zuerst einige Objekte.');return null;}
  const material=new THREE.MeshStandardMaterial({color,roughness:shape==='sphere'?.3:shape==='capsule'?.48:.68,metalness:shape==='sphere'?.12:.16});
  let geo,phys;
