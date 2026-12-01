@@ -35,7 +35,7 @@ h1{font-size:17px;letter-spacing:.08em;margin:0}h1 span{color:var(--blue)}a{colo
 button{border:1px solid #35516f;background:#17283e;color:var(--text);border-radius:8px;padding:10px 8px;font-weight:600}
 button:active{transform:scale(.97);background:#244466}.wide{grid-column:1/-1}
 #stats{font:11px ui-monospace,monospace;color:var(--muted);margin:9px 0}
-#fpsPanel{position:fixed;top:72px;right:12px;z-index:5;width:112px;padding:9px 10px;border:1px solid #34516e;border-radius:10px;background:#081321ef;box-shadow:0 8px 26px #0008;backdrop-filter:blur(10px);font:10px ui-monospace,monospace;color:#c9d9eb;pointer-events:none}#fpsTop{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;letter-spacing:.08em}#fpsValue{font-size:15px;font-weight:800;color:#75d7ff}#fpsTrack{height:6px;border-radius:8px;background:#24364b;overflow:hidden}#fpsFill{height:100%;width:0;background:#48d597;border-radius:8px;transition:width .25s,background .25s}#fpsMeta{margin-top:5px;color:#829ab4;font-size:9px}@media(max-width:420px){#fpsPanel{top:68px;right:8px;width:98px;padding:7px 8px}}
+#debugPanel{position:fixed;right:12px;top:194px;z-index:6;width:min(330px,calc(100vw - 24px));max-height:42dvh;overflow:auto;display:none;padding:10px;border:1px solid #34516e;border-radius:10px;background:#07111fee;color:#cfe4fa;font:10px/1.5 ui-monospace,monospace;white-space:pre-wrap;pointer-events:none}#debugPanel.show{display:block}#fpsPanel{position:fixed;top:72px;right:12px;z-index:5;width:112px;padding:9px 10px;border:1px solid #34516e;border-radius:10px;background:#081321ef;box-shadow:0 8px 26px #0008;backdrop-filter:blur(10px);font:10px ui-monospace,monospace;color:#c9d9eb;pointer-events:none}#fpsTop{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;letter-spacing:.08em}#fpsValue{font-size:15px;font-weight:800;color:#75d7ff}#fpsTrack{height:6px;border-radius:8px;background:#24364b;overflow:hidden}#fpsFill{height:100%;width:0;background:#48d597;border-radius:8px;transition:width .25s,background .25s}#fpsMeta{margin-top:5px;color:#829ab4;font-size:9px}@media(max-width:420px){#fpsPanel{top:68px;right:8px;width:98px;padding:7px 8px}}
 @media(max-width:360px){.hud{width:205px}#fpsPanel{width:90px}}
 #toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,18px);opacity:0;pointer-events:none;z-index:20;background:#10243a;border:1px solid #438ac2;color:#eaf5ff;padding:10px 15px;border-radius:10px;box-shadow:0 10px 35px #0009;font-size:12px;max-width:calc(100vw - 28px);text-align:center;transition:opacity .18s,transform .18s}
 #toast.show{opacity:1;transform:translate(-50%,0)}
@@ -71,7 +71,7 @@ button:active{transform:scale(.97);background:#244466}.wide{grid-column:1/-1}
 <button id="blast">BLAST</button><button id="kickSelected">Impact selected</button>
 <button id="freezeSelected" class="wide">Freeze selected</button>
 <button id="deleteSelected" class="wide">Delete selected</button>
-<button id="slow">Slow motion: OFF</button><button id="reset">Reset</button>
+<button id="slow">Slow motion: OFF</button><button id="debugToggle">DEBUG: OFF</button><button id="reset">Reset</button>
 <button id="throw">Throw object</button><button id="cameraReset">Camera reset</button>
 <button id="gravity" class="wide">Gravity: EARTH</button><button id="weatherToggle" class="wide">WEATHER: CLEAR</button><button id="bloodToggle" class="wide">Blood FX: HIGH</button><button id="skeletonToggle" class="wide">Skeleton View: OFF</button>
 <button id="spawnCar" class="wide">+ SPORT CAR</button><div class="action-row wide"><button id="spawnHeavyCar">+ HEAVY VEHICLE</button><button id="spawnOffroadCar">+ OFFROAD</button></div><div class="control-title wide">TEST MAPS</div><div class="action-row wide"><button id="mapArena">INDUSTRIAL</button><button id="mapBeach">BEACH</button></div><div class="action-row wide"><button id="mapMountain">MOUNTAIN</button><button id="mapSnow">SNOW</button></div><div class="action-row wide"><button id="mapForest">FOREST LAKE</button><button id="mapFarm">FARM / AGRAR</button></div><div class="action-row wide"><button id="mapSpace">✦ SPACE STATION</button><span class="tip">LOW-G · ORBITAL TEST ZONE</span></div><div class="action-row wide"><button id="mapCoast">COASTAL PASS</button><button id="mapNeon">NEON RAIN CITY</button></div><button id="mapCrash" class="wide">MEGA-CRASH ARENA</button><div id="terrainStatus" class="wide tip">SURFACE: CONCRETE</div>
@@ -103,7 +103,7 @@ button:active{transform:scale(.97);background:#244466}.wide{grid-column:1/-1}
 <div id="qualitySummary" class="tip">Aktuell: HIGH</div>
 </div>
 </section>
-<div id="toast" role="status" aria-live="polite"></div>
+<div id="debugPanel" aria-live="off">DUMMYLAB DIAGNOSTICS · WAITING FOR FRAME</div><div id="toast" role="status" aria-live="polite"></div>
 <script>
 (()=>{const report=message=>{const el=document.querySelector('#toast');if(!el)return;el.textContent='DUMMYLAB DEBUG: '+message;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),4200)};window.addEventListener('error',event=>report(event.message||'Unbekannter Laufzeitfehler'));window.addEventListener('unhandledrejection',event=>report(String(event.reason?.message||event.reason||'Promise-Fehler')));})();
 </script>
@@ -298,7 +298,7 @@ canvas.addEventListener('webglcontextrestored',()=>notify('Grafik-Kontext wieder
 // ================================================================
 // DUMMYLAB IMPACT BUS — one normalized contact event for all systems
 // ================================================================
-const impactSystem={listeners:new Set(),lastPair:new Map(),events:0,dropped:0};
+const impactSystem={listeners:new Set(),lastPair:new Map(),events:0,dropped:0,lastEvent:null};
 const itemByBody=new WeakMap(),vehicleByBody=new WeakMap();
 let ragdollSerial=0;
 function subscribeImpact(listener){impactSystem.listeners.add(listener);return()=>impactSystem.listeners.delete(listener)}
@@ -323,7 +323,7 @@ function emitImpact(sourceBody,event){
  const bodyA=contact.bi||sourceBody,bodyB=contact.bj||event.body;
  if(!bodyA||!bodyB||bodyA===bodyB)return;
  const now=performance.now(),lo=Math.min(bodyA.id,bodyB.id),hi=Math.max(bodyA.id,bodyB.id),pairKey=lo+':'+hi;
- const previous=impactSystem.lastPair.get(pairKey)||0;if(now-previous<72){impactSystem.dropped++;return}
+ const previous=impactSystem.lastPair.get(pairKey);if(previous&&now-previous.time<72&&impactEnergy<Math.max(8,previous.energy*1.65)){impactSystem.dropped++;return}
  const normal=contact.ni?contact.ni.clone():new CANNON.Vec3(0,1,0);
  if(![normal.x,normal.y,normal.z].every(Number.isFinite)||normal.lengthSquared()<.5)return;
  normal.normalize();
@@ -343,8 +343,8 @@ function emitImpact(sourceBody,event){
  const effectiveMass=clampNumber(1/inverseEffectiveMass,.001,100000);
  const impactEnergy=clampNumber(.5*effectiveMass*normalSpeed*normalSpeed,0,1e8);
  if(normalSpeed<1.35&&impactEnergy<2.5)return;
- impactSystem.lastPair.set(pairKey,now);impactSystem.events++;
- if(impactSystem.lastPair.size>900){for(const [key,time] of impactSystem.lastPair)if(now-time>1200)impactSystem.lastPair.delete(key)}
+ impactSystem.lastPair.set(pairKey,{time:now,energy:impactEnergy});impactSystem.events++;
+ if(impactSystem.lastPair.size>900){for(const [key,entry] of impactSystem.lastPair)if(now-entry.time>1200)impactSystem.lastPair.delete(key)}
  const itemA=itemByBody.get(bodyA)||null,itemB=itemByBody.get(bodyB)||null;
  const typeOf=(body,item)=>item?.ragdollGroup?'ragdoll':vehicleByBody.has(body)?'vehicle':body.mass>0?'prop':body.material===matBody?'obstacle':'terrain';
  const materialOf=body=>body.material===matFloor?'floor':body.material===matBody?'standard-body':body.material?.name||body.material?.id||'default';
@@ -358,7 +358,7 @@ function emitImpact(sourceBody,event){
   zoneA:impactZoneFor(itemA,point),zoneB:impactZoneFor(itemB,point),
   timestamp:now,frame:Math.floor(now/16.667)
  };
- for(const listener of impactSystem.listeners){try{listener(eventData)}catch(error){console.error('Impact listener failed',error)}}
+ impactSystem.lastEvent=eventData;for(const listener of impactSystem.listeners){try{listener(eventData)}catch(error){console.error('Impact listener failed',error)}}
 }
 function applyVehicleImpact(event,vehicle){
  if(!vehicle||event.normalSpeed<2.1)return;
@@ -1489,8 +1489,11 @@ function validateRagdollBody(item){
  }
  const now=performance.now();if(now-lastPhysicsRecovery>1800){lastPhysicsRecovery=now;notify('PHYSICS SAFETY · kompletter Dummy stabilisiert')}
 }
-const clock=new THREE.Clock();let accumulator=0;
-function animate(){requestAnimationFrame(animate);const now=performance.now();terrainClock+=.016;if(terrainGroup.userData.spaceClouds)terrainGroup.userData.spaceClouds.rotation.y+=.00065;if(terrainGroup.userData.spaceDebris)for(const rock of terrainGroup.userData.spaceDebris){rock.rotation.x+=rock.userData.spin;rock.rotation.y+=rock.userData.spin*.7}if(terrainGroup.userData.windmill)terrainGroup.userData.windmill.rotation.z=Math.sin(terrainClock*.16)*.035+terrainClock*.32;if(waterSurface&&waterBase){const a=waterSurface.geometry.attributes.position;for(let i=0;i<a.count;i++){const x=waterBase[i*3],z=waterBase[i*3+1];a.array[i*3+2]=Math.sin(x*.72+terrainClock*1.8)*.045+Math.sin(z*.48-terrainClock*1.25)*.035}a.needsUpdate=true;waterSurface.geometry.computeVertexNormals()}const splashes=terrainGroup.userData.splashes||[];for(let i=splashes.length-1;i>=0;i--){const d=splashes[i];d.life-=.016;d.v.y-=5*.016;d.mesh.position.addScaledVector(d.v,.016);d.mesh.material.opacity=Math.max(0,d.life/.55);if(d.life<=0){terrainGroup.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose();splashes.splice(i,1)}}fpsFrames++;if(now-fpsStamp>=500){fpsValue=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;stats();lowFpsStreak=fpsValue<25?lowFpsStreak+1:0;if(lowFpsStreak>=3&&now-lastPerfHint>12000&&currentQuality!=='ultraLow'){lastPerfHint=now;notify('FPS niedrig – im Grafik-Menü MEDIUM oder LOW wählen.')};if(currentQuality==='ultraHigh'&&now>=adaptiveCheckAt){adaptiveCheckAt=now+1800;const target=Math.min(devicePixelRatio,qualityPresets.ultraHigh.pixel);if(fpsValue<47)adaptivePixelRatio=Math.max(1.2,adaptivePixelRatio-.12);else if(fpsValue>57)adaptivePixelRatio=Math.min(target,adaptivePixelRatio+.06);renderer.setPixelRatio(adaptivePixelRatio)}const shown=Math.min(60,fpsValue);document.querySelector('#fpsValue').textContent=fpsValue;const fill=document.querySelector('#fpsFill');fill.style.width=(shown/60*100)+'%';fill.style.background=fpsValue>=50?'#48d597':fpsValue>=30?'#f2bd4b':'#ff5364';document.querySelector('#fpsMeta').textContent=(1000/Math.max(1,fpsValue)).toFixed(1)+' MS / '+(fpsValue>=50?'SMOOTH':fpsValue>=30?'MID':'LOW')}const dt=Math.min(clock.getDelta(),.04)*(slow?.25:1);updateWeather(dt);updateVehicleAndWeapon(dt);updateSpecialProps(dt);accumulator+=dt;while(accumulator>=physicsStep){updateAIDummies(physicsStep);applySpaceMagnetForces();applyVehicleSweepSafety();world.step(physicsStep);accumulator-=physicsStep}updateRagdollGroupStates(dt);updateSpaceRecovery(dt);validateGeneralPhysics();
+let accumulator=0;const maxFrameDelta=.05,maxSubSteps=5;let loopRunning=false,rafId=0,lastFrameTime=0,debugEnabled=false,debugStamp=0;const debugPanel=document.querySelector('#debugPanel');
+function clearHeldInputs(){driveInput.gas=false;driveInput.brake=false;driveInput.left=false;driveInput.right=false;driveInput.nitro=false;driveInput.handbrake=false;meleeCharging=false;meleeSwing=0;}
+function stopLoop(){loopRunning=false;if(rafId)cancelAnimationFrame(rafId);rafId=0;lastFrameTime=0;accumulator=0;clearHeldInputs();}
+function startLoop(){if(loopRunning||document.hidden)return;loopRunning=true;lastFrameTime=performance.now();rafId=requestAnimationFrame(animate);}
+function animate(now){if(!loopRunning)return;rafId=0;const rawDelta=lastFrameTime?Math.max(0,(now-lastFrameTime)/1000):0;lastFrameTime=now;const realDt=Math.min(rawDelta,maxFrameDelta);terrainClock+=realDt;if(terrainGroup.userData.spaceClouds)terrainGroup.userData.spaceClouds.rotation.y+=.00065;if(terrainGroup.userData.spaceDebris)for(const rock of terrainGroup.userData.spaceDebris){rock.rotation.x+=rock.userData.spin;rock.rotation.y+=rock.userData.spin*.7}if(terrainGroup.userData.windmill)terrainGroup.userData.windmill.rotation.z=Math.sin(terrainClock*.16)*.035+terrainClock*.32;if(waterSurface&&waterBase){const a=waterSurface.geometry.attributes.position;for(let i=0;i<a.count;i++){const x=waterBase[i*3],z=waterBase[i*3+1];a.array[i*3+2]=Math.sin(x*.72+terrainClock*1.8)*.045+Math.sin(z*.48-terrainClock*1.25)*.035}a.needsUpdate=true;waterSurface.geometry.computeVertexNormals()}const splashes=terrainGroup.userData.splashes||[];for(let i=splashes.length-1;i>=0;i--){const d=splashes[i];d.life-=realDt;d.v.y-=5*realDt;d.mesh.position.addScaledVector(d.v,realDt);d.mesh.material.opacity=Math.max(0,d.life/.55);if(d.life<=0){terrainGroup.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose();splashes.splice(i,1)}}fpsFrames++;if(now-fpsStamp>=500){fpsValue=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;stats();lowFpsStreak=fpsValue<25?lowFpsStreak+1:0;if(lowFpsStreak>=3&&now-lastPerfHint>12000&&currentQuality!=='ultraLow'){lastPerfHint=now;notify('FPS niedrig – im Grafik-Menü MEDIUM oder LOW wählen.')};if(currentQuality==='ultraHigh'&&now>=adaptiveCheckAt){adaptiveCheckAt=now+1800;const target=Math.min(devicePixelRatio,qualityPresets.ultraHigh.pixel);if(fpsValue<47)adaptivePixelRatio=Math.max(1.2,adaptivePixelRatio-.12);else if(fpsValue>57)adaptivePixelRatio=Math.min(target,adaptivePixelRatio+.06);renderer.setPixelRatio(adaptivePixelRatio)}const shown=Math.min(60,fpsValue);document.querySelector('#fpsValue').textContent=fpsValue;const fill=document.querySelector('#fpsFill');fill.style.width=(shown/60*100)+'%';fill.style.background=fpsValue>=50?'#48d597':fpsValue>=30?'#f2bd4b':'#ff5364';document.querySelector('#fpsMeta').textContent=(1000/Math.max(1,fpsValue)).toFixed(1)+' MS / '+(fpsValue>=50?'SMOOTH':fpsValue>=30?'MID':'LOW')}const timeScale=slow?.25:1,dt=Math.min(maxFrameDelta,realDt*timeScale);updateWeather(dt);updateVehicleAndWeapon(dt);updateSpecialProps(dt);accumulator=Math.min(accumulator+dt,physicsStep*maxSubSteps);let subSteps=0;while(accumulator>=physicsStep&&subSteps<maxSubSteps){updateAIDummies(physicsStep);applySpaceMagnetForces();applyVehicleSweepSafety();world.step(physicsStep);accumulator-=physicsStep;subSteps++}updateRagdollGroupStates(dt);updateSpaceRecovery(dt);validateGeneralPhysics();
  for(const o of objects){
   if(o.ragdollGroup)validateRagdollBody(o);
   o.bloodCooldown=Math.max(0,o.bloodCooldown-dt);o.smearCooldown=Math.max(0,o.smearCooldown-dt);if(o.ragdollGroup&&bloodLevel>0&&o.body.position.y<.38&&o.body.velocity.length()>1.5&&o.smearCooldown<=0){o.smearCooldown=.24;bloodSmear(o)}
@@ -1509,11 +1512,13 @@ function animate(){requestAnimationFrame(animate);const now=performance.now();te
  for(let i=impactLights.length-1;i>=0;i--){const flash=impactLights[i];flash.life-=dt;flash.light.intensity=flash.baseIntensity*Math.max(0,flash.life/flash.maxLife);if(flash.life<=0){flash.light.intensity=0;flash.light.visible=false;scene.remove(flash.light);impactFlashPool.release(flash);impactLights.splice(i,1)}}
  for(let i=explosions.length-1;i>=0;i--){const fx=explosions[i];fx.life-=dt;const attr=fx.points.geometry.attributes.position;for(let j=0;j<fx.velocities.length;j++){const v=fx.velocities[j];v.y-=9*dt;attr.array[j*3]+=v.x*dt;attr.array[j*3+1]+=v.y*dt;attr.array[j*3+2]+=v.z*dt}attr.needsUpdate=true;fx.points.material.opacity=Math.max(0,fx.life/fx.maxLife);const progress=1-fx.life/fx.maxLife;fx.ring.scale.setScalar(1+progress*48);fx.ring.material.opacity=Math.max(0,.8*(1-progress));if(fx.life<=0){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose();explosions.splice(i,1)}}
  updateCameraFollow(dt);if(shakeTime>0){shakeTime=Math.max(0,shakeTime-dt);const strength=shakeStrength*(shakeTime/.32);camera.position.copy(cameraBasePosition);camera.position.x+=(Math.random()-.5)*strength;camera.position.y+=(Math.random()-.5)*strength;camera.position.z+=(Math.random()-.5)*strength;camera.lookAt(cameraFocus);if(shakeTime===0)shakeStrength=0}else{camera.position.copy(cameraBasePosition);camera.lookAt(cameraFocus)}
- renderer.render(scene,camera)}
+ renderer.render(scene,camera);if(debugEnabled&&now-debugStamp>180){debugStamp=now;const last=impactSystem.lastEvent,groups=new Map();for(const obj of objects)if(obj.ragdollGroup)groups.set(obj.ragdollGroup.id,obj.ragdollGroup.status);debugPanel.textContent='DUMMYLAB // LIVE DIAGNOSTICS\nFPS '+fpsValue+' · FRAME '+(realDt*1000).toFixed(1)+' ms · PHYSICS '+subSteps+'/'+maxSubSteps+'\nTIME SCALE '+timeScale.toFixed(2)+' · ACCUM '+(accumulator*1000).toFixed(2)+' ms\nMAP '+terrainMode.toUpperCase()+' · QUALITY '+currentQuality.toUpperCase()+'\nBODIES '+world.bodies.length+' · OBJECTS '+objects.length+' · VEHICLES '+vehicles.length+'\nIMPACTS '+impactSystem.events+' · FILTERED '+impactSystem.dropped+' · PAIRS '+impactSystem.lastPair.size+'\nLAST IMPACT '+(last?last.severity.toUpperCase()+' · '+last.normalSpeed.toFixed(2)+' m/s · '+last.impactEnergy.toFixed(1)+' J':'NONE')+'\nRAGDOLLS '+[...groups.values()].join(', ')+'\nEFFECTS '+bloodEffects.length+' BLOOD · '+impactLights.length+' LIGHTS · '+bloodSplats.length+' DECALS';}if(loopRunning)rafId=requestAnimationFrame(animate)}
 function getViewportSize(){return {w:Math.max(1,innerWidth),h:Math.max(1,innerHeight-58)}}
-function resize(){const {w,h}=getViewportSize();camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
-addEventListener('resize',resize);
+function resize(){const {w,h}=getViewportSize();camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,Math.max(.65,qualityPresets[currentQuality]?.pixel||1.5),1.75))}
+addEventListener('resize',resize,{passive:true});
+window.addEventListener('blur',clearHeldInputs);document.addEventListener('visibilitychange',()=>{clearHeldInputs();if(document.hidden)stopLoop();else startLoop()});
+document.querySelector('#debugToggle').addEventListener('click',()=>{debugEnabled=!debugEnabled;debugPanel.classList.toggle('show',debugEnabled);document.querySelector('#debugToggle').textContent='DEBUG: '+(debugEnabled?'ON':'OFF')});
 let savedQuality='high';try{const stored=localStorage.getItem('dummylab-quality');if(stored&&qualityPresets[stored])savedQuality=stored}catch(_){}
-applyQuality(savedQuality);dummy(0,0);makeCar(0,-3);animate();
+applyQuality(savedQuality);dummy(0,0);makeCar(0,-3);startLoop();
 </script>
 </body></html>
