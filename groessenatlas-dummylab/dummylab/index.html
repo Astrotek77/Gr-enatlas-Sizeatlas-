@@ -265,7 +265,7 @@ function dummy(x=(Math.random()-.5)*2,z=(Math.random()-.5)*2){
   const hinge=(a,b,px,py,pz)=>{if(a&&b)hingeJoint(a,b,[x+px,py,z+pz],[1,0,0])};
  link(pelvis,torso,0,1.25,0);
  link(torso,neck,0,1.91,0);link(neck,head,0,2.12,0);
- link(torso,leftUpperArm,-.32,1.76,0);link(torso,rightUpperArm,.32,1.76,0);
+ link(torso,leftUpperArm,-.26,1.76,0);link(torso,rightUpperArm,.26,1.76,0);
  hinge(leftUpperArm,leftForearm,-.38,1.415,0);hinge(rightUpperArm,rightForearm,.38,1.415,0);
  link(pelvis,leftThigh,-.13,.94,0);link(pelvis,rightThigh,.13,.94,0);
  hinge(leftThigh,leftShin,-.13,.55,0);hinge(rightThigh,rightShin,.13,.55,0);
