@@ -387,10 +387,10 @@ function removeSelected(){
  if(!selectedItem){notify('Wähle zuerst ein Objekt zum Löschen aus.');return}
  const targets=selectedItems.length?[...selectedItems]:[selectedItem],bodies=new Set(targets.map(item=>item.body));
  world.constraints.slice().forEach(c=>{if(bodies.has(c.bodyA)||bodies.has(c.bodyB))world.removeConstraint(c)});
- for(const item of targets){world.removeBody(item.body);scene.remove(item.mesh);disposeMeshTree(item.mesh);const i=objects.indexOf(item);if(i>=0)objects.splice(i,1)}
+ for(const item of targets){if(activeVehicle&&activeVehicle.item===item){activeVehicle=null;vehicles.splice(vehicles.findIndex(v=>v.item===item),1)}world.removeBody(item.body);scene.remove(item.mesh);disposeMeshTree(item.mesh);const i=objects.indexOf(item);if(i>=0)objects.splice(i,1)}
  selected=null;selectedItem=null;selectedItems=[];document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}stats();
 }
-function reset(){for(const o of objects){scene.remove(o.mesh);world.removeBody(o.body);disposeMeshTree(o.mesh)}objects.length=0;world.constraints.slice().forEach(c=>world.removeConstraint(c));selected=null;selectedItem=null;selectedItems=[];document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}for(const fx of explosions){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose()}explosions.length=0;for(const flash of impactLights)scene.remove(flash.light);impactLights.length=0;for(const fx of bloodEffects){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose()}bloodEffects.length=0;for(const stain of bloodSplats){scene.remove(stain.mesh);stain.mesh.geometry.dispose();stain.mesh.material.dispose()}bloodSplats.length=0;bloodMarks.length=0;for(const smear of bloodSmears){scene.remove(smear.mesh);smear.mesh.geometry.dispose();smear.mesh.material.dispose()}bloodSmears.length=0;dummy(0,0);stats()}
+function reset(){vehicles.length=0;activeVehicle=null;driveInput.gas=driveInput.brake=driveInput.left=driveInput.right=false;for(const o of objects){scene.remove(o.mesh);world.removeBody(o.body);disposeMeshTree(o.mesh)}objects.length=0;world.constraints.slice().forEach(c=>world.removeConstraint(c));selected=null;selectedItem=null;selectedItems=[];document.querySelector('#freezeSelected').textContent='Freeze selected';if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}for(const fx of explosions){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose();scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ring.material.dispose()}explosions.length=0;for(const flash of impactLights)scene.remove(flash.light);impactLights.length=0;for(const fx of bloodEffects){scene.remove(fx.points);fx.points.geometry.dispose();fx.points.material.dispose()}bloodEffects.length=0;for(const stain of bloodSplats){scene.remove(stain.mesh);stain.mesh.geometry.dispose();stain.mesh.material.dispose()}bloodSplats.length=0;bloodMarks.length=0;for(const smear of bloodSmears){scene.remove(smear.mesh);smear.mesh.geometry.dispose();smear.mesh.material.dispose()}bloodSmears.length=0;dummy(0,0);stats()}
 let fpsValue=0,fpsFrames=0,fpsStamp=performance.now(),lowFpsStreak=0,lastPerfHint=0;
 function stats(){const groups=new Set(objects.map(o=>o.ragdollGroup).filter(Boolean));document.querySelector('#stats').textContent='BODIES '+objects.length+' // DUMMIES '+groups.size+' // JOINTS '+world.constraints.length+' // FPS '+fpsValue+' // GFX '+currentQuality.toUpperCase()+' // SOLVER '+world.solver.iterations+' // DRAW '+renderer.info.render.calls}
 document.querySelector('#dummy').onclick=()=>dummy();document.querySelector('#dummyBatch').onclick=()=>{for(const [x,z] of [[-2.5,-1.5],[0,2],[2.5,-1.5]])dummy(x+(Math.random()-.5)*.35,z+(Math.random()-.5)*.35)};document.querySelector('#crate').onclick=()=>prop('crate');document.querySelector('#ball').onclick=()=>prop('ball');document.querySelector('#crateBatch').onclick=()=>{for(let i=0;i<5;i++)prop('crate')};document.querySelector('#blast').onclick=blast;document.querySelector('#kickSelected').onclick=impactSelected;document.querySelector('#deleteSelected').onclick=removeSelected;document.querySelector('#freezeSelected').onclick=toggleFreezeSelected;document.querySelector('#reset').onclick=reset;
@@ -412,17 +412,21 @@ const weaponTop=new THREE.Mesh(new THREE.BoxGeometry(.09,.07,.42),new THREE.Mesh
 weaponTop.position.set(0,.105,-.04);weaponRig.add(weaponTop);
 const weaponGrip=new THREE.Mesh(new THREE.BoxGeometry(.105,.22,.14),new THREE.MeshStandardMaterial({color:0x17202b,roughness:.8}));
 weaponGrip.position.set(0,-.17,.16);weaponRig.add(weaponGrip);
+const magazine=new THREE.Mesh(new THREE.BoxGeometry(.09,.2,.13),new THREE.MeshStandardMaterial({color:0x111923,metalness:.55,roughness:.48}));magazine.position.set(0,-.16,.11);weaponRig.add(magazine);
 const muzzle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.09,12),new THREE.MeshStandardMaterial({color:0x111820,metalness:.8}));
 muzzle.rotation.x=Math.PI/2;muzzle.position.set(0,0,-.34);weaponRig.add(muzzle);
 const batRig=new THREE.Group();camera.add(batRig);batRig.position.set(.52,-.42,-.78);
+const pipeRig=new THREE.Group();camera.add(pipeRig);pipeRig.position.set(.52,-.42,-.78);
+const pipeMesh=new THREE.Mesh(new THREE.CylinderGeometry(.047,.047,.92,14),new THREE.MeshStandardMaterial({color:0x8795a3,metalness:.9,roughness:.22}));pipeMesh.rotation.z=-.16;pipeMesh.position.y=.12;pipeRig.add(pipeMesh);
+const pipeGrip=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.2,12),new THREE.MeshStandardMaterial({color:0x29323d,metalness:.4,roughness:.7}));pipeGrip.position.y=-.31;pipeRig.add(pipeGrip);
 const batHandle=new THREE.Mesh(new THREE.CylinderGeometry(.027,.032,.25,12),new THREE.MeshStandardMaterial({color:0x684329,roughness:.75}));
 batHandle.position.y=-.28;batRig.add(batHandle);
 const batBody=new THREE.Mesh(new THREE.CylinderGeometry(.048,.03,.72,14),new THREE.MeshStandardMaterial({color:0xb77b3e,roughness:.48}));
 batBody.position.y=.17;batRig.add(batBody);
 const batCap=new THREE.Mesh(new THREE.SphereGeometry(.049,12,8),new THREE.MeshStandardMaterial({color:0x3c271c,roughness:.7}));
 batCap.position.y=.53;batRig.add(batCap);
-function updateWeaponRig(){const isBat=equippedWeapon==='bat';batRig.visible=isBat;weaponRig.visible=!isBat;document.querySelector('#weaponToggle').textContent='WEAPON: '+(isBat?'BAT':'BLASTER');document.querySelector('#weaponStatus').textContent=isBat?'BAT READY · HOLD SWING TO CHARGE':(reloading?'RELOADING…':'AMMO '+ammo+' / 12');}
-function equipNextWeapon(){equippedWeapon=equippedWeapon==='bat'?'blaster':'bat';updateWeaponRig();notify('Ausgerüstet: '+equippedWeapon.toUpperCase());}
+function updateWeaponRig(){const isBat=equippedWeapon==='bat',isPipe=equippedWeapon==='pipe';batRig.visible=isBat;pipeRig.visible=isPipe;weaponRig.visible=!isBat&&!isPipe;document.querySelector('#weaponToggle').textContent='WEAPON: '+equippedWeapon.toUpperCase();document.querySelector('#weaponStatus').textContent=equippedWeapon==='blaster'?(reloading?'RELOADING…':'AMMO '+ammo+' / 12'):equippedWeapon.toUpperCase()+' READY · HOLD SWING TO CHARGE';}
+function equipNextWeapon(){const choices=['bat','pipe','blaster'];equippedWeapon=choices[(choices.indexOf(equippedWeapon)+1)%choices.length];updateWeaponRig();notify('Ausgerüstet: '+equippedWeapon.toUpperCase());}
 function reloadWeapon(){if(equippedWeapon!=='blaster'){equipNextWeapon();return}if(reloading||ammo===12)return;reloading=true;reloadTime=1.05;document.querySelector('#weaponStatus').textContent='MAGAZINE RELOAD…';notify('Nachladen…');}
 function fireWeapon(){
  if(equippedWeapon==='bat'){startMeleeSwing(Math.max(.28,meleeCharge));return}
@@ -436,7 +440,7 @@ function fireWeapon(){
  const flash=new THREE.PointLight(0xffc36b,5,3);flash.position.copy(origin).addScaledVector(dir,.55);scene.add(flash);impactLights.push({light:flash,life:.07,maxLife:.07});
  if(ammo===0)notify('Magazin leer · RELOAD drücken');
 }
-function startMeleeCharge(){if(equippedWeapon!=='bat'){fireWeapon();return}if(!meleeSwing){meleeCharging=true;meleeCharge=0;meleeHitDone=false}}
+function startMeleeCharge(){if(equippedWeapon==='blaster'){fireWeapon();return}if(!meleeSwing){meleeCharging=true;meleeCharge=0;meleeHitDone=false}}
 function startMeleeSwing(power){meleeCharging=false;meleeSwing=0;meleeCharge=Math.max(0,Math.min(1,power));meleeHitDone=false;notify('SCHWUNG '+Math.round(meleeCharge*100)+'%');}
 function releaseMeleeCharge(){if(!meleeCharging)return;const power=Math.min(1,meleeCharge);startMeleeSwing(power)}
 function hitWithBat(power){
@@ -486,7 +490,7 @@ document.querySelector('#weaponToggle').onclick=e=>{equipNextWeapon()};
 document.querySelector('#reloadWeapon').onclick=reloadWeapon;
 document.querySelector('#fireWeapon').onclick=fireWeapon;
 const swingButton=document.querySelector('#swingWeapon');
-swingButton.addEventListener('pointerdown',e=>{e.preventDefault();startMeleeCharge();});
+swingButton.addEventListener('pointerdown',e=>{e.preventDefault();try{swingButton.setPointerCapture(e.pointerId)}catch(_){}startMeleeCharge();});
 ['pointerup','pointercancel','lostpointercapture'].forEach(type=>swingButton.addEventListener(type,e=>{e.preventDefault();releaseMeleeCharge()}));
 document.addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();if(k==='w'||k==='arrowup')driveInput.gas=true;if(k==='s'||k==='arrowdown')driveInput.brake=true;if(k==='a'||k==='arrowleft')driveInput.left=true;if(k==='d'||k==='arrowright')driveInput.right=true;if(k==='r')reloadWeapon();if(k==='f')fireWeapon();if(k===' ')startMeleeCharge()});
 document.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='w'||k==='arrowup')driveInput.gas=false;if(k==='s'||k==='arrowdown')driveInput.brake=false;if(k==='a'||k==='arrowleft')driveInput.left=false;if(k==='d'||k==='arrowright')driveInput.right=false;if(k===' ')releaseMeleeCharge()});
@@ -501,9 +505,9 @@ function updateVehicleAndWeapon(dt){
   if(driveInput.brake){b.velocity.scale(Math.max(0,1-dt*3.8),b.velocity);b.angularVelocity.scale(.82,b.angularVelocity)}
   v.wheels.forEach((wheel,i)=>{wheel.rotation.x+=Math.min(1.5,speed*dt*1.7);if(i%2===0)wheel.rotation.y=v.steer*.28});
  }
- if(meleeCharging){meleeCharge=Math.min(1,meleeCharge+dt*.62);batRig.rotation.x=-.18-meleeCharge*.55;batRig.rotation.z=-.12-meleeCharge*.3;document.querySelector('#weaponStatus').textContent='CHARGING SWING '+Math.round(meleeCharge*100)+'%'}
- if(meleeSwing>0){meleeSwing=Math.min(1,meleeSwing+dt*4.8);const t=meleeSwing;batRig.rotation.x=-Math.sin(t*Math.PI)*1.75;batRig.rotation.z=-.35+Math.sin(t*Math.PI)*.65;if(!meleeHitDone&&t>.38){meleeHitDone=true;hitWithBat(meleeCharge)}if(t>=1){meleeSwing=0;batRig.rotation.set(0,0,0);document.querySelector('#weaponStatus').textContent='BAT READY · HOLD SWING TO CHARGE'}}
- if(reloading){reloadTime-=dt;weaponRig.rotation.x=Math.sin((1.05-reloadTime)*Math.PI*2)*.34;weaponRig.rotation.z=-.18;if(reloadTime<=0){reloading=false;ammo=12;weaponRig.rotation.set(0,0,0);document.querySelector('#weaponStatus').textContent='AMMO 12 / 12';notify('MAGAZIN GELADEN')}}
+ if(meleeCharging){meleeCharge=Math.min(1,meleeCharge+dt*.62);const rig=equippedWeapon==='pipe'?pipeRig:batRig;rig.rotation.x=-.18-meleeCharge*.55;rig.rotation.z=-.12-meleeCharge*.3;document.querySelector('#weaponStatus').textContent='CHARGING SWING '+Math.round(meleeCharge*100)+'%'}
+ if(meleeSwing>0){meleeSwing=Math.min(1,meleeSwing+dt*4.8);const t=meleeSwing,rig=equippedWeapon==='pipe'?pipeRig:batRig;rig.rotation.x=-Math.sin(t*Math.PI)*1.75;rig.rotation.z=-.35+Math.sin(t*Math.PI)*.65;if(!meleeHitDone&&t>.38){meleeHitDone=true;hitWithBat(meleeCharge)}if(t>=1){meleeSwing=0;batRig.rotation.set(0,0,0);pipeRig.rotation.set(0,0,0);document.querySelector('#weaponStatus').textContent=equippedWeapon.toUpperCase()+' READY · HOLD SWING TO CHARGE'}}
+ if(reloading){reloadTime-=dt;const progress=1-reloadTime/1.05;weaponRig.rotation.x=Math.sin(progress*Math.PI*2)*.34;weaponRig.rotation.z=-.18;magazine.position.y=progress<.34?-.16-Math.sin(progress/.34*Math.PI)*.23:-.16+Math.sin((progress-.34)/.66*Math.PI)*.02;if(reloadTime<=0){reloading=false;ammo=12;magazine.position.y=-.16;weaponRig.rotation.set(0,0,0);document.querySelector('#weaponStatus').textContent='AMMO 12 / 12';notify('MAGAZIN GELADEN')}}
  if(weaponKick>0){weaponKick=Math.max(0,weaponKick-dt);weaponRig.position.z=-.82+weaponKick*.5;weaponRig.rotation.x=-weaponKick*2.2}else if(!reloading){weaponRig.position.z=-.82;weaponRig.rotation.x=0;weaponRig.rotation.z=0}
 }
 updateWeaponRig();
