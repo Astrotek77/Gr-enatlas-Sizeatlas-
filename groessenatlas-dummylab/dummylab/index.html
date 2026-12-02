@@ -521,8 +521,8 @@ function updateSpaceRecovery(dt){
   if(safe(body.position)){vehicle.lastSafePosition.copy(body.position);vehicle.lastSafeQuaternion.copy(body.quaternion)}
   const p=body.position,escaped=Math.hypot(p.x,p.z)>43||p.y<-17||p.y>48;
   if(escaped&&now-(vehicle.lastRecovery||0)>1800){
-   vehicle.lastRecovery=now;body.position.copy(vehicle.lastSafePosition||new CANNON.Vec3(0,1.2,0));if(vehicle.lastSafeQuaternion)body.quaternion.copy(vehicle.lastSafeQuaternion);body.previousPosition.copy(body.position);body.interpolatedPosition.copy(body.position);
-   body.velocity.set(0,0,0);body.angularVelocity.set(0,0,0);body.force.set(0,0,0);body.torque.set(0,0,0);body.aabbNeedsUpdate=true;body.wakeUp();
+   vehicle.lastRecovery=now;body.position.copy(vehicle.lastSafePosition||new CANNON.Vec3(0,1.2,0));body.position.y=Math.min(11.5,body.position.y+.55);if(vehicle.lastSafeQuaternion)body.quaternion.copy(vehicle.lastSafeQuaternion);body.previousPosition.copy(body.position);body.interpolatedPosition.copy(body.position);
+   body.velocity.set(0,0,0);body.angularVelocity.set(0,0,0);body.force.set(0,0,0);body.torque.set(0,0,0);body.aabbNeedsUpdate=true;body.updateAABB();body.wakeUp();world.broadphase.dirty=true;
    notify('ORBITAL RECOVERY · FAHRZEUG ZUR STATION ZURÜCKGEBRACHT');
   }
  }
@@ -533,7 +533,7 @@ function updateSpaceRecovery(dt){
   const count=Math.max(1,group.items.length);cx/=count;cy/=count;cz/=count;
   if(Math.hypot(cx,cz)<18.5&&cy>-1.2&&cy<13)group.lastSafePosition.set(cx,cy,cz);
   if((Math.hypot(cx,cz)>43||cy<-17||cy>48)&&now-(group.lastRecovery||0)>1800){
-   group.lastRecovery=now;const target=group.lastSafePosition,ox=target.x-cx,oy=target.y-cy,oz=target.z-cz;
+   group.lastRecovery=now;const target=group.lastSafePosition,resetY=Math.min(11.2,target.y+1.15),ox=target.x-cx,oy=resetY-cy,oz=target.z-cz;
    for(const part of group.items){const b=part.body;b.position.x+=ox;b.position.y+=oy;b.position.z+=oz;b.previousPosition.x+=ox;b.previousPosition.y+=oy;b.previousPosition.z+=oz;b.interpolatedPosition.x+=ox;b.interpolatedPosition.y+=oy;b.interpolatedPosition.z+=oz;b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0);b.force.set(0,0,0);b.torque.set(0,0,0);b.aabbNeedsUpdate=true;b.updateAABB();b.wakeUp()}
    world.broadphase.dirty=true;group.status='ACTIVE';group.sleepTimer=0;group.sleepingSynced=false;group.impactUntil=now+180;notify('ORBITAL RECOVERY · GANZER DUMMY ZUR STATION ZURÜCKGEBRACHT');
   }
@@ -1627,8 +1627,7 @@ function updateCameraFollow(dt){
  const offset=new THREE.Vector3(Math.sin(orbitPhi)*Math.sin(orbitTheta)*cameraRadius,Math.cos(orbitPhi)*cameraRadius,Math.sin(orbitPhi)*Math.cos(orbitTheta)*cameraRadius);
  let desired=cameraFocus.clone().add(offset),direction=desired.clone().sub(cameraFocus),distance=direction.length();direction.normalize();
  if(distance>1){
-  const candidates=[...arenaEnvironment,...terrainGroup.children].filter(root=>root.userData?.cameraBlock||root.traverse&&root.children?.some(child=>child.userData?.cameraBlock));
-  const cameraBlocks=[];for(const root of candidates)root.traverse?.(node=>{if(node.userData?.cameraBlock)cameraBlocks.push(node)});
+  const cameraBlocks=[];for(const root of [...arenaEnvironment,...terrainGroup.children]){if(root.userData?.cameraBlock)cameraBlocks.push(root);else root.traverse?.(node=>{if(node.userData?.cameraBlock)cameraBlocks.push(node)})}
   cameraRaycaster.set(cameraFocus,direction);cameraRaycaster.far=distance;
   const hits=cameraRaycaster.intersectObjects(cameraBlocks,true);
   for(const hit of hits){if(hit.distance>.65&&hit.distance<distance-.15){distance=Math.max(1.8,hit.distance-.42);break}}
