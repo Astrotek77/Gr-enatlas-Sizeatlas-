@@ -531,10 +531,10 @@ function updateSpaceRecovery(dt){
  const frame=++spaceRecoveryFrame;
  for(const item of objects){
   const group=item.ragdollGroup;if(!group||group.lastRecoveryFrame===frame)continue;group.lastRecoveryFrame=frame;
-  let cx=0,cy=0,cz=0;for(const part of group.items){cx+=part.body.position.x;cy+=part.body.position.y;cz+=part.body.position.z}
+  let cx=0,cy=0,cz=0,allPartsSafe=true,partEscaped=false;for(const part of group.items){const p=part.body.position;cx+=p.x;cy+=p.y;cz+=p.z;if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isFinite(p.z)||Math.hypot(p.x,p.z)>=18.5||p.y<=-1.2||p.y>=13)allPartsSafe=false;if(Math.hypot(p.x,p.z)>43||p.y<-17||p.y>48)partEscaped=true}
   const count=Math.max(1,group.items.length);cx/=count;cy/=count;cz/=count;
-  if(Number.isFinite(cx)&&Number.isFinite(cy)&&Number.isFinite(cz)&&Math.hypot(cx,cz)<18.5&&cy>-1.2&&cy<13)group.lastSafePosition.set(cx,cy,cz);
-  if((Math.hypot(cx,cz)>43||cy<-17||cy>48)&&now-(group.lastRecovery||0)>1800){
+  if(allPartsSafe&&Number.isFinite(cx)&&Number.isFinite(cy)&&Number.isFinite(cz))group.lastSafePosition.set(cx,cy,cz);
+  if((partEscaped||Math.hypot(cx,cz)>43||cy<-17||cy>48)&&now-(group.lastRecovery||0)>1800){
    group.lastRecovery=now;const saved=group.lastSafePosition&&[group.lastSafePosition.x,group.lastSafePosition.y,group.lastSafePosition.z].every(Number.isFinite)?group.lastSafePosition:new CANNON.Vec3(0,1.1,0),target=saved,resetY=Math.max(target.y,Math.min(11.2,target.y+1.15)),ox=target.x-cx,oy=resetY-cy,oz=target.z-cz;
    for(const part of group.items){const b=part.body;b.position.x+=ox;b.position.y+=oy;b.position.z+=oz;b.previousPosition.x+=ox;b.previousPosition.y+=oy;b.previousPosition.z+=oz;b.interpolatedPosition.x+=ox;b.interpolatedPosition.y+=oy;b.interpolatedPosition.z+=oz;b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0);b.force.set(0,0,0);b.torque.set(0,0,0);b.aabbNeedsUpdate=true;b.updateAABB();b.wakeUp()}
    world.broadphase.dirty=true;group.status='ACTIVE';group.sleepTimer=0;group.sleepingSynced=false;group.impactUntil=now+180;notify('ORBITAL RECOVERY · GANZER DUMMY ZUR STATION ZURÜCKGEBRACHT');
