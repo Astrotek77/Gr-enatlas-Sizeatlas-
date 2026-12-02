@@ -690,11 +690,11 @@ function applyVehicleSweepSafety(){
   });
   if(!nearest)continue;
   const contactTravel=nearestDistance;if(contactTravel>planned+.035)continue;
-  const incoming=body.velocity.clone(),target=nearest.body,targetVelocity=new CANNON.Vec3();
-  if(target.getVelocityAtWorldPoint)target.getVelocityAtWorldPoint(nearest.point,targetVelocity);else targetVelocity.copy(target.velocity||new CANNON.Vec3());
-  const impactAccepted=emitSyntheticImpact(body,target,nearest.point,direction,incoming,targetVelocity);
+  const incoming=body.velocity.clone(),target=nearest.body,targetPointVelocity=new CANNON.Vec3(),targetLinearVelocity=target.velocity?.clone()||new CANNON.Vec3();
+  if(target.getVelocityAtWorldPoint)target.getVelocityAtWorldPoint(nearest.point,targetPointVelocity);else targetPointVelocity.copy(targetLinearVelocity);
+  const impactAccepted=emitSyntheticImpact(body,target,nearest.point,direction,incoming,targetLinearVelocity);
   if(impactAccepted&&target.mass>0&&!itemByBody.get(target)?.ragdollGroup){
-   const relativeSpeed=Math.max(0,incoming.dot(direction)-targetVelocity.dot(direction));
+   const relativeSpeed=Math.max(0,incoming.dot(direction)-targetPointVelocity.dot(direction));
    const reducedMass=body.mass*target.mass/Math.max(.001,body.mass+target.mass);
    const impulseMagnitude=clampNumber(relativeSpeed*reducedMass*.18,.35,22);
    const impulse=direction.clone().scale(impulseMagnitude),targetArm=nearest.point.vsub(target.position),vehicleArm=nearest.point.vsub(body.position);
