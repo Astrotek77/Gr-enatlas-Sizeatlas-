@@ -325,9 +325,9 @@ function impactZoneFor(item,point){
  return local.x<0?'left':'right';
 }
 function emitImpact(sourceBody,event,velocityOverrides=null){
- const contact=event?.contact;if(!contact)return;
+ const contact=event?.contact;if(!contact)return false;
  const bodyA=contact.bi||sourceBody,bodyB=contact.bj||event.body;
- if(!bodyA||!bodyB||bodyA===bodyB)return;
+ if(!bodyA||!bodyB||bodyA===bodyB)return false;
  const now=performance.now();
  const itemA=itemByBody.get(bodyA)||null,itemB=itemByBody.get(bodyB)||null;
  const entityKey=item=>!item?null:(item.ragdollGroup?item.ragdollGroup.id:(vehicleByBody.get(item.body)?.impactId||('body-'+item.body.id)));
@@ -335,7 +335,7 @@ function emitImpact(sourceBody,event,velocityOverrides=null){
  const pairKey=keyA<keyB?keyA+'|'+keyB:keyB+'|'+keyA;
  const previous=impactSystem.lastPair.get(pairKey);
  const normal=contact.ni?contact.ni.clone():new CANNON.Vec3(0,1,0);
- if(![normal.x,normal.y,normal.z].every(Number.isFinite)||normal.lengthSquared()<.5)return;
+ if(![normal.x,normal.y,normal.z].every(Number.isFinite)||normal.lengthSquared()<.5)return false;
  normal.normalize();
  const point=new CANNON.Vec3();
  if(contact.ri&&bodyA.position)bodyA.position.vadd(contact.ri,point);
@@ -351,11 +351,11 @@ function emitImpact(sourceBody,event,velocityOverrides=null){
  const rotationalTerm=(body,arm)=>{if(!body.invInertiaWorld||body.invMass<=0)return 0;const cross=arm.cross(normal),rotated=new CANNON.Vec3();body.invInertiaWorld.vmult(cross,rotated);return Math.max(0,rotated.cross(arm).dot(normal))};
  const armA=point.vsub(bodyA.position),armB=point.vsub(bodyB.position);
  const inverseEffectiveMass=invMassA+invMassB+rotationalTerm(bodyA,armA)+rotationalTerm(bodyB,armB);
- if(!Number.isFinite(inverseEffectiveMass)||inverseEffectiveMass<=1e-9)return;
+ if(!Number.isFinite(inverseEffectiveMass)||inverseEffectiveMass<=1e-9)return false;
  const effectiveMass=clampNumber(1/inverseEffectiveMass,.001,100000);
  const impactEnergy=clampNumber(.5*effectiveMass*normalSpeed*normalSpeed,0,1e8);
- if(previous&&now-previous.time<72&&impactEnergy<Math.max(8,previous.energy*1.65)){impactSystem.dropped++;return}
- if(normalSpeed<1.35&&impactEnergy<2.5)return;
+ if(previous&&now-previous.time<72&&impactEnergy<Math.max(8,previous.energy*1.65)){impactSystem.dropped++;return false}
+ if(normalSpeed<1.35&&impactEnergy<2.5)return false;
  impactSystem.lastPair.set(pairKey,{time:now,energy:impactEnergy});impactSystem.events++;
  if(impactSystem.lastPair.size>900){for(const [key,entry] of impactSystem.lastPair)if(now-entry.time>1200)impactSystem.lastPair.delete(key)}
  const typeOf=(body,item)=>item?.ragdollGroup?'ragdoll':vehicleByBody.has(body)?'vehicle':body.mass>0?'prop':body.material===matBody?'obstacle':'terrain';
@@ -370,7 +370,7 @@ function emitImpact(sourceBody,event,velocityOverrides=null){
   zoneA:impactZoneFor(itemA,point),zoneB:impactZoneFor(itemB,point),
   timestamp:now,frame:Math.floor(now/16.667)
  };
- impactSystem.lastEvent=eventData;for(const listener of impactSystem.listeners){try{listener(eventData)}catch(error){console.error('Impact listener failed',error)}}
+ impactSystem.lastEvent=eventData;for(const listener of impactSystem.listeners){try{listener(eventData)}catch(error){console.error('Impact listener failed',error)}}return true;
 }
 function deformVehicleStructure(vehicle,zone,delta){
  const nodes=vehicle.structure?.nodes;if(!nodes)return;
@@ -645,10 +645,10 @@ const bloodParticlePool=new EffectPool(
 
 let lastGeneralPhysicsSafety=0;
 function emitSyntheticImpact(bodyA,bodyB,point,normal,velocityA,velocityB){
- if(!bodyA||!bodyB||!point||!normal)return;
- const ni=normal.clone();if(ni.lengthSquared()<.5)return;ni.normalize();
+ if(!bodyA||!bodyB||!point||!normal)return false;
+ const ni=normal.clone();if(ni.lengthSquared()<.5)return false;ni.normalize();
  const contact={bi:bodyA,bj:bodyB,ri:point.vsub(bodyA.position),rj:point.vsub(bodyB.position),ni};
- emitImpact(bodyA,{body:bodyB,contact},{velocityA,velocityB});
+ return emitImpact(bodyA,{body:bodyB,contact},{velocityA,velocityB});
 }
 function applyProjectileSweepSafety(){
  for(const projectile of objects){
@@ -666,24 +666,41 @@ function applyProjectileSweepSafety(){
   const stop=nearest.point.vsub(direction.scale(projectile.projectileRadius+.012),new CANNON.Vec3());
   body.position.copy(stop);body.previousPosition.copy(stop);body.interpolatedPosition.copy(stop);body.aabbNeedsUpdate=true;body.updateAABB();
   const incoming=body.velocity.clone(),impactNormal=direction.clone();
-  emitSyntheticImpact(body,nearest.body,nearest.point,impactNormal,incoming,nearest.body.velocity.clone());
+  const impactAccepted=emitSyntheticImpact(body,nearest.body,nearest.point,impactNormal,incoming,nearest.body.velocity.clone());
   const targetArm=nearest.point.vsub(nearest.body.position),projectileImpulse=incoming.clone().scale(clampNumber(body.mass,.02,1));
-  if(nearest.body.mass>0){nearest.body.wakeUp();nearest.body.applyImpulse(projectileImpulse,targetArm)}
+  if(impactAccepted&&nearest.body.mass>0){nearest.body.wakeUp();nearest.body.applyImpulse(projectileImpulse,targetArm)}
   body.velocity.scale(.04,body.velocity);body.angularVelocity.set(0,0,0);body.wakeUp();projectile.projectileSpent=true;
   const target=itemByBody.get(nearest.body);if(target){target.body.wakeUp();target.flashTimer=.22;const point=new THREE.Vector3(nearest.point.x,nearest.point.y,nearest.point.z),impact=spawnImpactFlash(point,0xffbd66,4.2,2.8,.15);if(impact)impactLights.push(impact);if(target.ragdollGroup&&bloodLevel>0)bloodBurst(point,4,target,new THREE.Vector3(nearest.normal.x,nearest.normal.y,nearest.normal.z))}
  }
 }
 function applyVehicleSweepSafety(){
  for(const vehicle of vehicles){
-  const body=vehicle.item.body,speed=body.velocity.length();if(speed<12)continue;
+  const body=vehicle.item.body,speed=body.velocity.length();if(speed<12||body.type!==CANNON.Body.DYNAMIC)continue;
   const direction=body.velocity.clone();direction.normalize();
   const forward=new CANNON.Vec3(0,0,-1),right=new CANNON.Vec3(1,0,0);body.quaternion.vmult(forward,forward);body.quaternion.vmult(right,right);
   const projectedRadius=1.525*Math.abs(direction.dot(forward))+.875*Math.abs(direction.dot(right))+.08;
-  const start=body.position.vadd(direction.clone().scale(projectedRadius),new CANNON.Vec3()),end=start.vadd(direction.clone().scale(speed*physicsStep+.28),new CANNON.Vec3()),result=vehicle.sweepResult;result.reset();
-  if(world.raycastClosest(start,end,{skipBackfaces:true},result)&&result.hasHit&&result.body&&result.body.mass===0){
-   const allowed=Math.max(0,result.distance-.12),planned=speed*physicsStep;
-   if(allowed<planned)body.velocity.scale(clampNumber(allowed/Math.max(.001,planned),0,1),body.velocity);
+  const planned=speed*physicsStep,start=body.position.vadd(direction.clone().scale(projectedRadius),new CANNON.Vec3()),end=start.vadd(direction.clone().scale(planned+.34),new CANNON.Vec3());
+  let nearest=null,nearestDistance=Infinity;
+  world.raycastAll(start,end,{skipBackfaces:true},result=>{
+   const hitBody=result.body;if(!hitBody||hitBody===body||(hitBody.type===CANNON.Body.STATIC&&hitBody.collisionResponse===false))return;
+   const hitPoint=result.hitPointWorld||result.hitPoint;if(!hitPoint)return;
+   const distance=start.distanceTo(hitPoint);if(distance<nearestDistance){nearestDistance=distance;nearest={body:hitBody,point:hitPoint.clone()}}
+  });
+  if(!nearest)continue;
+  const contactTravel=nearestDistance+projectedRadius;if(contactTravel>planned+.035)continue;
+  const incoming=body.velocity.clone(),target=nearest.body,targetVelocity=new CANNON.Vec3();
+  if(target.getVelocityAtWorldPoint)target.getVelocityAtWorldPoint(nearest.point,targetVelocity);else targetVelocity.copy(target.velocity||new CANNON.Vec3());
+  const impactAccepted=emitSyntheticImpact(body,target,nearest.point,direction,incoming,targetVelocity);
+  if(impactAccepted&&target.mass>0&&!itemByBody.get(target)?.ragdollGroup){
+   const relativeSpeed=Math.max(0,incoming.dot(direction)-targetVelocity.dot(direction));
+   const reducedMass=body.mass*target.mass/Math.max(.001,body.mass+target.mass);
+   const impulseMagnitude=clampNumber(relativeSpeed*reducedMass*.18,.35,22);
+   const impulse=direction.clone().scale(impulseMagnitude),targetArm=nearest.point.vsub(target.position),vehicleArm=nearest.point.vsub(body.position);
+   target.wakeUp();target.applyImpulse(impulse,targetArm);
+   body.applyImpulse(impulse.clone().scale(-.12),vehicleArm);
   }
+  const allowedTravel=Math.max(0,contactTravel-.10),allowedSpeed=allowedTravel/Math.max(physicsStep,.0001),closing=body.velocity.dot(direction);
+  if(closing>allowedSpeed){const reduction=closing-allowedSpeed;body.velocity.x-=direction.x*reduction;body.velocity.y-=direction.y*reduction;body.velocity.z-=direction.z*reduction;body.wakeUp()}
  }
 }
 function validateGeneralPhysics(){
