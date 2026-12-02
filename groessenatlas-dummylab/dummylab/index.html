@@ -687,7 +687,7 @@ function applyVehicleSweepSafety(){
    const distance=start.distanceTo(hitPoint);if(distance<nearestDistance){nearestDistance=distance;nearest={body:hitBody,point:hitPoint.clone()}}
   });
   if(!nearest)continue;
-  const contactTravel=nearestDistance+projectedRadius;if(contactTravel>planned+.035)continue;
+  const contactTravel=nearestDistance;if(contactTravel>planned+.035)continue;
   const incoming=body.velocity.clone(),target=nearest.body,targetVelocity=new CANNON.Vec3();
   if(target.getVelocityAtWorldPoint)target.getVelocityAtWorldPoint(nearest.point,targetVelocity);else targetVelocity.copy(target.velocity||new CANNON.Vec3());
   const impactAccepted=emitSyntheticImpact(body,target,nearest.point,direction,incoming,targetVelocity);
