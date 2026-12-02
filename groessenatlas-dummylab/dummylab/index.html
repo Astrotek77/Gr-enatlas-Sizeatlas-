@@ -1325,6 +1325,7 @@ function tmesh(g,m,x=0,y=0,z=0){const o=new THREE.Mesh(g,m);o.position.set(x,y,z
 function tplane(color){const o=tmesh(new THREE.PlaneGeometry(36,36),new THREE.MeshStandardMaterial({color,roughness:.98}));o.rotation.x=-Math.PI/2;o.position.y=-.012}
 function disposeTerrainTree(root,disposed){root.traverse(node=>{if(node.geometry&&!disposed.geometries.has(node.geometry)){disposed.geometries.add(node.geometry);node.geometry.dispose()}const materials=Array.isArray(node.material)?node.material:node.material?[node.material]:[];for(const material of materials){if(disposed.materials.has(material))continue;disposed.materials.add(material);for(const value of Object.values(material))if(value?.isTexture&&!disposed.textures.has(value)){disposed.textures.add(value);value.dispose()}material.dispose()}})}
 function clearTerrain(){
+ cameraBlockCache.length=0;
  for(const body of terrainGroup.userData.colliders||[])world.removeBody(body);
  terrainGroup.userData.colliders=[];
  const disposed={geometries:new Set(),materials:new Set(),textures:new Set()};
