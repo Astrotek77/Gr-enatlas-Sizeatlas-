@@ -324,7 +324,7 @@ function impactZoneFor(item,point){
  if(local.z>.82)return 'rear';
  return local.x<0?'left':'right';
 }
-function emitImpact(sourceBody,event){
+function emitImpact(sourceBody,event,velocityOverrides=null){
  const contact=event?.contact;if(!contact)return;
  const bodyA=contact.bi||sourceBody,bodyB=contact.bj||event.body;
  if(!bodyA||!bodyB||bodyA===bodyB)return;
@@ -344,6 +344,8 @@ function emitImpact(sourceBody,event){
  const velocityA=new CANNON.Vec3(),velocityB=new CANNON.Vec3();
  if(bodyA.getVelocityAtWorldPoint)bodyA.getVelocityAtWorldPoint(point,velocityA);else velocityA.copy(bodyA.velocity||new CANNON.Vec3());
  if(bodyB.getVelocityAtWorldPoint)bodyB.getVelocityAtWorldPoint(point,velocityB);else velocityB.copy(bodyB.velocity||new CANNON.Vec3());
+ if(velocityOverrides?.velocityA)velocityA.vadd(velocityOverrides.velocityA.vsub(bodyA.velocity),velocityA);
+ if(velocityOverrides?.velocityB)velocityB.vadd(velocityOverrides.velocityB.vsub(bodyB.velocity),velocityB);
  const relativeVelocity=velocityB.vsub(velocityA),normalSpeed=Math.max(0,-relativeVelocity.dot(normal));
  const invMassA=Math.max(0,bodyA.invMass||0),invMassB=Math.max(0,bodyB.invMass||0);
  const rotationalTerm=(body,arm)=>{if(!body.invInertiaWorld||body.invMass<=0)return 0;const cross=arm.cross(normal),rotated=new CANNON.Vec3();body.invInertiaWorld.vmult(cross,rotated);return Math.max(0,rotated.cross(arm).dot(normal))};
@@ -521,7 +523,7 @@ function updateSpaceRecovery(dt){
   if(safe(body.position)){vehicle.lastSafePosition.copy(body.position);vehicle.lastSafeQuaternion.copy(body.quaternion)}
   const p=body.position,escaped=Math.hypot(p.x,p.z)>43||p.y<-17||p.y>48;
   if(escaped&&now-(vehicle.lastRecovery||0)>1800){
-   vehicle.lastRecovery=now;body.position.copy(vehicle.lastSafePosition||new CANNON.Vec3(0,1.2,0));body.position.y=Math.min(11.5,body.position.y+.55);if(vehicle.lastSafeQuaternion)body.quaternion.copy(vehicle.lastSafeQuaternion);body.previousPosition.copy(body.position);body.interpolatedPosition.copy(body.position);
+   vehicle.lastRecovery=now;const safePosition=vehicle.lastSafePosition&&[vehicle.lastSafePosition.x,vehicle.lastSafePosition.y,vehicle.lastSafePosition.z].every(Number.isFinite)?vehicle.lastSafePosition:vehicle.item.spawnPosition||new CANNON.Vec3(0,1.2,0);body.position.copy(safePosition);body.position.y=Math.max(safePosition.y,Math.min(12.5,safePosition.y+.55));if(vehicle.lastSafeQuaternion)body.quaternion.copy(vehicle.lastSafeQuaternion);body.previousPosition.copy(body.position);body.interpolatedPosition.copy(body.position);if(body.previousQuaternion)body.previousQuaternion.copy(body.quaternion);if(body.interpolatedQuaternion)body.interpolatedQuaternion.copy(body.quaternion);
    body.velocity.set(0,0,0);body.angularVelocity.set(0,0,0);body.force.set(0,0,0);body.torque.set(0,0,0);body.aabbNeedsUpdate=true;body.updateAABB();body.wakeUp();world.broadphase.dirty=true;
    notify('ORBITAL RECOVERY · FAHRZEUG ZUR STATION ZURÜCKGEBRACHT');
   }
@@ -531,9 +533,9 @@ function updateSpaceRecovery(dt){
   const group=item.ragdollGroup;if(!group||group.lastRecoveryFrame===frame)continue;group.lastRecoveryFrame=frame;
   let cx=0,cy=0,cz=0;for(const part of group.items){cx+=part.body.position.x;cy+=part.body.position.y;cz+=part.body.position.z}
   const count=Math.max(1,group.items.length);cx/=count;cy/=count;cz/=count;
-  if(Math.hypot(cx,cz)<18.5&&cy>-1.2&&cy<13)group.lastSafePosition.set(cx,cy,cz);
+  if(Number.isFinite(cx)&&Number.isFinite(cy)&&Number.isFinite(cz)&&Math.hypot(cx,cz)<18.5&&cy>-1.2&&cy<13)group.lastSafePosition.set(cx,cy,cz);
   if((Math.hypot(cx,cz)>43||cy<-17||cy>48)&&now-(group.lastRecovery||0)>1800){
-   group.lastRecovery=now;const target=group.lastSafePosition,resetY=Math.min(11.2,target.y+1.15),ox=target.x-cx,oy=resetY-cy,oz=target.z-cz;
+   group.lastRecovery=now;const saved=group.lastSafePosition&&[group.lastSafePosition.x,group.lastSafePosition.y,group.lastSafePosition.z].every(Number.isFinite)?group.lastSafePosition:new CANNON.Vec3(0,1.1,0),target=saved,resetY=Math.max(target.y,Math.min(11.2,target.y+1.15)),ox=target.x-cx,oy=resetY-cy,oz=target.z-cz;
    for(const part of group.items){const b=part.body;b.position.x+=ox;b.position.y+=oy;b.position.z+=oz;b.previousPosition.x+=ox;b.previousPosition.y+=oy;b.previousPosition.z+=oz;b.interpolatedPosition.x+=ox;b.interpolatedPosition.y+=oy;b.interpolatedPosition.z+=oz;b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0);b.force.set(0,0,0);b.torque.set(0,0,0);b.aabbNeedsUpdate=true;b.updateAABB();b.wakeUp()}
    world.broadphase.dirty=true;group.status='ACTIVE';group.sleepTimer=0;group.sleepingSynced=false;group.impactUntil=now+180;notify('ORBITAL RECOVERY · GANZER DUMMY ZUR STATION ZURÜCKGEBRACHT');
   }
@@ -542,17 +544,21 @@ function updateSpaceRecovery(dt){
 function applySpaceMagnetForces(){
  if(terrainMode!=='space'||!terrainGroup.userData.spaceMagnets)return;
  for(const item of objects){
-  const body=item.body;if(!body||body.mass<=0||item.frozen||item.projectileSpent)continue;
+  const body=item.body;if(!body||body.mass<=0||item.frozen||item.projectileSpent||body.type!==CANNON.Body.DYNAMIC)continue;
+  let totalAcceleration=0;
   for(const zone of terrainGroup.userData.spaceMagnets){
    const dx=Math.abs(body.position.x-zone.x),dz=Math.abs(body.position.z-zone.z),height=body.position.y-zone.top;
    const nx=1-dx/(zone.width*.5),nz=1-dz/(zone.depth*.5);
-   if(nx<=0||nz<=0||height<-.08||height>zone.range)continue;
+   if(nx<=0||nz<=0||height<=-.12||height>=zone.range)continue;
    const edge=Math.min(nx,nz),edgeFade=edge*edge*(3-2*edge);
-   const verticalFade=clampNumber(1-height/zone.range,0,1);const strength=edgeFade*verticalFade;
-   if(strength<.025)continue;
-   const acceleration=clampNumber(zone.pull*strength,0,6.4);
-   body.applyForce(new CANNON.Vec3(0,-body.mass*acceleration,0),new CANNON.Vec3(0,0,0));
+   const lowerT=clampNumber((height+.12)/.32,0,1),lowerFade=lowerT*lowerT*(3-2*lowerT);
+   const upperT=clampNumber(1-height/zone.range,0,1),upperFade=upperT*upperT*(3-2*upperT);
+   const strength=edgeFade*lowerFade*upperFade;
+   if(strength<.015)continue;
+   totalAcceleration+=zone.pull*strength;
   }
+  const acceleration=clampNumber(totalAcceleration,0,6.4);
+  if(acceleration>.01)body.applyForce(new CANNON.Vec3(0,-body.mass*acceleration,0),new CANNON.Vec3(0,0,0));
  }
 }
 
@@ -581,10 +587,7 @@ function emitSyntheticImpact(bodyA,bodyB,point,normal,velocityA,velocityB){
  if(!bodyA||!bodyB||!point||!normal)return;
  const ni=normal.clone();if(ni.lengthSquared()<.5)return;ni.normalize();
  const contact={bi:bodyA,bj:bodyB,ri:point.vsub(bodyA.position),rj:point.vsub(bodyB.position),ni};
- const originalA=bodyA.velocity,originalB=bodyB.velocity;
- if(velocityA)bodyA.velocity.copy(velocityA);if(velocityB)bodyB.velocity.copy(velocityB);
- emitImpact(bodyA,{body:bodyB,contact});
- if(velocityA&&originalA)bodyA.velocity.copy(originalA);if(velocityB&&originalB)bodyB.velocity.copy(originalB);
+ emitImpact(bodyA,{body:bodyB,contact},{velocityA,velocityB});
 }
 function applyProjectileSweepSafety(){
  for(const projectile of objects){
@@ -1240,9 +1243,19 @@ function setWeather(mode){weatherMode=mode==='rain'?'rain':'clear';rainPoints.vi
 function updateWeather(dt){if(weatherMode!=='rain')return;const p=rainGeometry.attributes.position;for(let i=0;i<p.count;i++){p.array[i*3+1]-=dt*17;if(p.array[i*3+1]<0){p.array[i*3]=(Math.random()-.5)*42;p.array[i*3+1]=10+Math.random()*9;p.array[i*3+2]=(Math.random()-.5)*42}}p.needsUpdate=true}
 function tmesh(g,m,x=0,y=0,z=0){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.receiveShadow=true;o.castShadow=true;terrainGroup.add(o);return o}
 function tplane(color){const o=tmesh(new THREE.PlaneGeometry(36,36),new THREE.MeshStandardMaterial({color,roughness:.98}));o.rotation.x=-Math.PI/2;o.position.y=-.012}
-function clearTerrain(){for(const b of terrainGroup.userData.colliders||[])world.removeBody(b);terrainGroup.userData.colliders=[];if(terrainGroup.userData.spaceTextures){for(const texture of terrainGroup.userData.spaceTextures)texture.dispose();terrainGroup.userData.spaceTextures=[]}else if(terrainGroup.userData.spaceTexture)terrainGroup.userData.spaceTexture.dispose();terrainGroup.userData.spaceTexture=null;terrainGroup.userData.spaceClouds=null;terrainGroup.userData.spaceDebris=null;for(const o of [...terrainGroup.children]){terrainGroup.remove(o);o.traverse?.(child=>{if(child.geometry)child.geometry.dispose();if(child.material){if(Array.isArray(child.material))child.material.forEach(m=>m.dispose());else child.material.dispose()}});if(!o.traverse){o.geometry?.dispose();if(o.material)o.material.dispose()}}for(const p of terrainPatches.values())if(p.mesh){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose()}terrainPatches.clear();waterSurface=null;waterBase=null;terrainGroup.userData.windmill=null;terrainGroup.userData.splashes=[];terrainGroup.userData.spaceMagnets=null}
+function disposeTerrainTree(root,disposed){root.traverse(node=>{if(node.geometry&&!disposed.geometries.has(node.geometry)){disposed.geometries.add(node.geometry);node.geometry.dispose()}const materials=Array.isArray(node.material)?node.material:node.material?[node.material]:[];for(const material of materials){if(disposed.materials.has(material))continue;disposed.materials.add(material);for(const value of Object.values(material))if(value?.isTexture&&!disposed.textures.has(value)){disposed.textures.add(value);value.dispose()}material.dispose()}})}
+function clearTerrain(){
+ for(const body of terrainGroup.userData.colliders||[])world.removeBody(body);
+ terrainGroup.userData.colliders=[];
+ const disposed={geometries:new Set(),materials:new Set(),textures:new Set()};
+ for(const root of [...terrainGroup.children]){terrainGroup.remove(root);disposeTerrainTree(root,disposed)}
+ for(const patch of terrainPatches.values())if(patch.mesh){scene.remove(patch.mesh);disposeTerrainTree(patch.mesh,disposed)}
+ terrainPatches.clear();waterSurface=null;waterBase=null;
+ terrainGroup.userData.spaceTexture=null;terrainGroup.userData.spaceTextures=[];terrainGroup.userData.spaceClouds=null;terrainGroup.userData.spaceDebris=null;terrainGroup.userData.windmill=null;terrainGroup.userData.splashes=[];terrainGroup.userData.spaceMagnets=null;
+ world.broadphase.dirty=true;
+}
 function mountainRamp(x,z,w,l,a,axis){const m=tmesh(new THREE.BoxGeometry(w,.48,l),new THREE.MeshStandardMaterial({color:0x626b72,roughness:1}),x,.34,z);m.rotation[axis]=a;const b=new CANNON.Body({mass:0,material:matFloor,shape:new CANNON.Box(new CANNON.Vec3(w/2,.24,l/2)),position:new CANNON.Vec3(x,.34,z)});b.quaternion.setFromEuler(axis==='x'?a:0,0,axis==='z'?a:0);world.addBody(b);terrainGroup.userData.colliders.push(b)}
-function setTerrain(mode){if(!['arena','beach','mountain','snow','forest','farm','space','coast','neon','crash'].includes(mode))return;const wasSpace=terrainMode==='space';slow=false;document.querySelector('#slow').textContent='Slow motion: OFF';accumulator=0;clearHeldInputs();clearTerrain();terrainMode=mode;if(mode==='space'){world.gravity.set(0,-1.62,0);gravityIndex=1;document.querySelector('#gravity').textContent='Gravity: MOON'}else if(wasSpace){world.gravity.set(0,-9.82,0);gravityIndex=0;document.querySelector('#gravity').textContent='Gravity: EARTH'}arenaEnvironment.forEach(o=>o.visible=mode==='arena');ultraDetailGroup.visible=mode==='arena'&&currentQuality==='ultraHigh';const labels={arena:'SURFACE: CONCRETE · INDUSTRIAL',beach:'SURFACE: LOOSE SAND + OCEAN',mountain:'SURFACE: ROCK / GRAVEL · STEEP SLOPES',snow:'SURFACE: DEEP SNOW · LOW GRIP',forest:'SURFACE: FOREST TRAIL · LAKE WATER',farm:'SURFACE: FARM SOIL · CROPS · GRAVEL ROAD',space:'SURFACE: ORBITAL DECK · MOON GRAVITY',coast:'SURFACE: GOLDEN-HOUR COASTAL ASPHALT',neon:'SURFACE: WET NEON ASPHALT',crash:'SURFACE: STUNT ARENA · STEEL & CONCRETE'};document.querySelector('#terrainStatus').textContent=labels[mode];for(const [k,id] of Object.entries({arena:'mapArena',beach:'mapBeach',mountain:'mapMountain',snow:'mapSnow',forest:'mapForest',farm:'mapFarm',space:'mapSpace',coast:'mapCoast',neon:'mapNeon',crash:'mapCrash'})){const e=document.querySelector('#'+id);e.style.borderColor=k===mode?'#48a8ff':'#35516f';e.style.background=k===mode?'#15375a':'#17283e'}
+function setTerrain(mode){if(!['arena','beach','mountain','snow','forest','farm','space','coast','neon','crash'].includes(mode))return;const wasSpace=terrainMode==='space',wasNeon=terrainMode==='neon';slow=false;document.querySelector('#slow').textContent='Slow motion: OFF';accumulator=0;clearHeldInputs();clearTerrain();terrainMode=mode;if(mode==='space'){world.gravity.set(0,-1.62,0);gravityIndex=1;document.querySelector('#gravity').textContent='Gravity: MOON'}else if(wasSpace){world.gravity.set(0,-9.82,0);gravityIndex=0;document.querySelector('#gravity').textContent='Gravity: EARTH'}arenaEnvironment.forEach(o=>o.visible=mode==='arena');ultraDetailGroup.visible=mode==='arena'&&currentQuality==='ultraHigh';const labels={arena:'SURFACE: CONCRETE · INDUSTRIAL',beach:'SURFACE: LOOSE SAND + OCEAN',mountain:'SURFACE: ROCK / GRAVEL · STEEP SLOPES',snow:'SURFACE: DEEP SNOW · LOW GRIP',forest:'SURFACE: FOREST TRAIL · LAKE WATER',farm:'SURFACE: FARM SOIL · CROPS · GRAVEL ROAD',space:'SURFACE: ORBITAL DECK · MOON GRAVITY',coast:'SURFACE: GOLDEN-HOUR COASTAL ASPHALT',neon:'SURFACE: WET NEON ASPHALT',crash:'SURFACE: STUNT ARENA · STEEL & CONCRETE'};document.querySelector('#terrainStatus').textContent=labels[mode];for(const [k,id] of Object.entries({arena:'mapArena',beach:'mapBeach',mountain:'mapMountain',snow:'mapSnow',forest:'mapForest',farm:'mapFarm',space:'mapSpace',coast:'mapCoast',neon:'mapNeon',crash:'mapCrash'})){const e=document.querySelector('#'+id);e.style.borderColor=k===mode?'#48a8ff':'#35516f';e.style.background=k===mode?'#15375a':'#17283e'}
 if(mode==='arena'){scene.background.set(0x080d18);scene.fog.color.set(0x080d18);scene.fog.near=18;scene.fog.far=42;sun.color.setHex(0xffe6c2);sun.intensity=3.2;ambient.color.setHex(0x6d8fb8);ambient.intensity=.32;cameraBasePosition.set(7,6,10);notify('INDUSTRIAL TEST CHAMBER')}
 if(mode==='beach'){scene.background.set(0x9bd5ed);scene.fog.color.set(0xb6dce9);scene.fog.near=30;scene.fog.far=75;sun.color.setHex(0xfff0d7);sun.intensity=3.6;ambient.color.setHex(0x91b6d2);ambient.intensity=.42;tplane(0xd8bd83);const sand=new THREE.MeshStandardMaterial({color:0xd9bd83,roughness:1});for(let i=0;i<32;i++){const d=tmesh(new THREE.SphereGeometry(1,12,8),sand,(Math.random()-.5)*34,-.16,(Math.random()-.5)*32);d.scale.set(1.4+Math.random()*2,.16,1.2+Math.random()*2)}const geo=new THREE.PlaneGeometry(18,36,64,96),mat=new THREE.MeshPhysicalMaterial({color:0x168dbb,roughness:.17,metalness:.08,transparent:true,opacity:.86,clearcoat:1});waterSurface=tmesh(geo,mat,9,.035,0);waterSurface.rotation.x=-Math.PI/2;waterBase=geo.attributes.position.array.slice();for(let i=0;i<5;i++){const x=-13+i*6,z=-12+(i%2)*23,tr=tmesh(new THREE.CylinderGeometry(.13,.22,3.8,7),new THREE.MeshStandardMaterial({color:0x80552f}),x,1.9,z);tr.rotation.z=-.12;for(let k=0;k<6;k++){const leaf=tmesh(new THREE.ConeGeometry(.25,2.1,5),new THREE.MeshStandardMaterial({color:0x287a46}),x+Math.cos(k*Math.PI/3)*.65,3.45,z+Math.sin(k*Math.PI/3)*.65);leaf.rotation.z=-Math.PI/2;leaf.rotation.y=k*Math.PI/3}}notify('BEACH · SAND, DUNES & OCEAN')}
 if(mode==='mountain'){scene.background.set(0x91a9bd);scene.fog.color.set(0x91a9bd);scene.fog.near=26;scene.fog.far=78;sun.color.setHex(0xffe9d1);sun.intensity=3.55;ambient.color.setHex(0x9bb7ce);ambient.intensity=.44;tplane(0x777d70);const rock=new THREE.MeshStandardMaterial({color:0x626b72,roughness:1});for(let i=0;i<18;i++){const h=4+Math.random()*8,m=tmesh(new THREE.ConeGeometry(3+Math.random()*3,h,7),rock,(Math.random()-.5)*34,h/2-1,(Math.random()-.5)*34);m.rotation.z=(Math.random()-.5)*.22}mountainRamp(-5,-1,8,12,-.32,'x');mountainRamp(6,-7,7,10,.4,'z');mountainRamp(1,9,10,8,-.25,'x');notify('MOUNTAIN · ROCK, GRAVEL & SLOPES')}
@@ -1332,7 +1345,7 @@ if(mode==='space'){
  addSpacePlatform(0,.08,-7,8,.35,18);addSpacePlatform(-7,.08,0,8,.35,5);addSpacePlatform(7,.08,0,8,.35,5);addSpacePlatform(0,.08,8,12,.35,5,goldMat);addSpacePlatform(0,2.1,-15,7,.35,7);addSpacePlatform(-12,1.1,-8,5,.35,8);addSpacePlatform(12,1.1,-8,5,.35,8);
  // Elevated connector bridges and a side access ramp; each visible deck has a matching static collision body.
  addSpacePlatform(-8,1.1,-8,8,.28,2.2,edgeMat);addSpacePlatform(8,1.1,-8,8,.28,2.2,edgeMat);addSpacePlatform(0,1.1,-16.2,2.4,.28,6,edgeMat);
- const addSpaceRamp=(x,y,z,w,h,d,angle)=>{const mesh=addSpacePlatform(x,y,z,w,h,d,deckMat);mesh.rotation.x=angle;const body=terrainGroup.userData.colliders.at(-1);body.quaternion.setFromEuler(angle,0,0);body.aabbNeedsUpdate=true;world.broadphase.dirty=true;return mesh};
+ const addSpaceRamp=(x,y,z,w,h,d,angle)=>{const mesh=addSpacePlatform(x,y,z,w,h,d,deckMat);mesh.rotation.x=angle;mesh.updateMatrixWorld(true);const body=terrainGroup.userData.colliders.at(-1);body.quaternion.setFromEuler(angle,0,0);body.aabbNeedsUpdate=true;body.updateAABB();world.broadphase.dirty=true;return mesh};
  addSpaceRamp(-7,.62,-3.6,4,.28,7,-.19);addSpaceRamp(7,.62,-3.6,4,.28,7,.19);
  terrainGroup.userData.spaceMagnets=[{x:-12,top:1.275,z:-8,width:5,depth:8,range:2.6,pull:7.5},{x:12,top:1.275,z:-8,width:5,depth:8,range:2.2,pull:6.2}];
  const magGlow=new THREE.MeshStandardMaterial({color:0x26dfff,emissive:0x087ca8,emissiveIntensity:2.2,metalness:.65,roughness:.25});for(const x of [-12,12]){const pad=new THREE.Mesh(new THREE.BoxGeometry(4.5,.035,7.5),magGlow);pad.position.set(x,1.292,-8);terrainGroup.add(pad);for(const z of [-11,-8,-5]){const line=new THREE.Mesh(new THREE.BoxGeometry(4.2,.018,.045),edgeMat);line.position.set(x,1.316,z);terrainGroup.add(line)}}
@@ -1341,7 +1354,7 @@ if(mode==='space'){
  const beaconMat=new THREE.MeshStandardMaterial({color:0x62e5ff,emissive:0x18b9ff,emissiveIntensity:2});for(const x of [-16,16])for(const z of [-16,16]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.13,.22,3.8,8),goldMat);p.position.set(x,1.8,z);terrainGroup.add(p);const beacon=new THREE.Mesh(new THREE.SphereGeometry(.28,12,8),beaconMat);beacon.position.set(x,3.8,z);terrainGroup.add(beacon)}
  cameraBasePosition.set(10,8,15);camera.far=260;camera.updateProjectionMatrix();notify('SPACE STATION · MOON GRAVITY · ORBITAL TEST ZONE');
 }
-for(const v of vehicles){v.sandSink.fill(0);v.snowPack.fill(0);v.stuckNotified=false;v.item.body.wakeUp()}for(const item of objects){if(item.ragdollGroup){const group=item.ragdollGroup;group.status='ACTIVE';group.sleepTimer=0;for(const part of group.items)part.body.wakeUp()}else item.body.wakeUp()}const cameraPos={arena:[7,6,10],beach:[7,6,13],mountain:[8,8,13],snow:[7,6,10],forest:[8,7,15],farm:[7,7,16],space:[10,8,15],coast:[9,7,13],neon:[8,7,12],crash:[10,9,15]}[mode];cameraFocus.set(0,1.3,0);cameraBasePosition.set(...cameraPos);camera.position.copy(cameraBasePosition);camera.lookAt(cameraFocus);const cameraOffset=cameraBasePosition.clone().sub(cameraFocus);cameraRadius=cameraOffset.length();orbitTheta=Math.atan2(cameraOffset.x,cameraOffset.z);orbitPhi=Math.acos(cameraOffset.y/cameraRadius)}
+for(const v of vehicles){v.sandSink.fill(0);v.snowPack.fill(0);v.stuckNotified=false;v.item.body.wakeUp()}for(const item of objects){if(item.ragdollGroup){const group=item.ragdollGroup;group.status='ACTIVE';group.sleepTimer=0;for(const part of group.items)part.body.wakeUp()}else item.body.wakeUp()}const cameraPos={arena:[7,6,10],beach:[7,6,13],mountain:[8,8,13],snow:[7,6,10],forest:[8,7,15],farm:[7,7,16],space:[10,8,15],coast:[9,7,13],neon:[8,7,12],crash:[10,9,15]}[mode];cameraFocus.set(0,1.3,0);cameraBasePosition.set(...cameraPos);camera.position.copy(cameraBasePosition);camera.lookAt(cameraFocus);const cameraOffset=cameraBasePosition.clone().sub(cameraFocus);cameraRadius=cameraOffset.length();orbitTheta=Math.atan2(cameraOffset.x,cameraOffset.z);orbitPhi=Math.acos(cameraOffset.y/cameraRadius);if(mode==='neon')setWeather('rain');else if(wasNeon)setWeather('clear')}
 function terrainCell(x,z){const ix=Math.round(x/.55),iz=Math.round(z/.55),key=ix+':'+iz;let p=terrainPatches.get(key);if(!p){p={x:ix*.55,z:iz*.55,depth:0,mesh:null};terrainPatches.set(key,p)}return p}
 function addSandRut(x,z,amount){const p=terrainCell(x,z);p.depth=Math.min(.48,p.depth+amount);if(!p.mesh&&p.depth>.025){p.mesh=new THREE.Mesh(new THREE.CircleGeometry(.25,16),new THREE.MeshStandardMaterial({color:0x92784f,roughness:1,transparent:true,opacity:.48}));p.mesh.rotation.x=-Math.PI/2;p.mesh.position.set(p.x,.025-p.depth*.12,p.z);scene.add(p.mesh)}if(p.mesh){p.mesh.scale.setScalar(1+p.depth*1.6);p.mesh.position.y=.025-p.depth*.12}}
 function waterPhysics(v,dt){const b=v.item.body,depth=Math.max(0,Math.min(1.3,1.05-b.position.y)),inWater=terrainMode==='beach'?b.position.x>0:terrainMode==='forest'?b.position.x>2.5&&b.position.x<17.5:false;if(depth<=0||!inWater)return;const sub=Math.min(1,depth/1.05);b.applyForce(new CANNON.Vec3(0,b.mass*9.82*sub*.92,0),new CANNON.Vec3());const drag=Math.max(.88,1-dt*(.9+sub*1.8));b.velocity.x*=drag;b.velocity.z*=drag;b.velocity.y*=Math.max(.9,1-dt*.55);if(Math.hypot(b.velocity.x,b.velocity.z)>4&&performance.now()-lastWaterSplash>260){lastWaterSplash=performance.now();for(let i=0;i<5;i++){const d=tmesh(new THREE.SphereGeometry(.035,6,5),new THREE.MeshBasicMaterial({color:0xbceeff,transparent:true,opacity:.8}),b.position.x,.12,b.position.z);terrainGroup.userData.splashes??=[];terrainGroup.userData.splashes.push({mesh:d,v:new THREE.Vector3((Math.random()-.5)*3,1+Math.random()*2,(Math.random()-.5)*3),life:.55})}}}
