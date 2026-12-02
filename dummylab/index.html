@@ -1780,6 +1780,6 @@ addEventListener('resize',resize,{passive:true});
 window.addEventListener('blur',clearHeldInputs);document.addEventListener('visibilitychange',()=>{clearHeldInputs();if(document.hidden)stopLoop();else startLoop()});
 document.querySelector('#debugToggle').addEventListener('click',()=>{debugEnabled=!debugEnabled;debugPanel.classList.toggle('show',debugEnabled);document.querySelector('#debugToggle').textContent='DEBUG: '+(debugEnabled?'ON':'OFF')});
 let savedQuality='high';try{const stored=localStorage.getItem('dummylab-quality');if(stored&&qualityPresets[stored])savedQuality=stored}catch(_){}
-applyQuality(savedQuality);dummy(0,0);makeCar(0,-3);startLoop();
+applyQuality(savedQuality);dummy(0,0);makeCar(0,-3);refreshCameraBlockCache();startLoop();
 </script>
 </body></html>
