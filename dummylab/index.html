@@ -1274,7 +1274,7 @@ function releaseMeleeCharge(){if(!meleeCharging)return;const power=Math.min(1,me
 function hitWithBat(power){
  const origin=new THREE.Vector3();camera.getWorldPosition(origin);
  const dir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion).normalize();
- let hits=0;
+ let hits=0;const source=new CANNON.Body({mass:0});source.position.set(origin.x,origin.y,origin.z);
  for(const item of objects){
   if(item===activeVehicle?.item)continue;
   const delta=new THREE.Vector3(item.body.position.x-origin.x,item.body.position.y-origin.y,item.body.position.z-origin.z);
@@ -1283,8 +1283,7 @@ function hitWithBat(power){
   const side=delta.distanceTo(closest);if(side>1.05)continue;
   const strength=5+power*27,impulse=dir.clone().add(new THREE.Vector3(0,.22+power*.22,0)).normalize().multiplyScalar(strength);
   const center=new THREE.Vector3(item.body.position.x,item.body.position.y,item.body.position.z),radius=Math.max(.15,Math.min(...item.size)*.45);
-  const hitPoint=center.clone().addScaledVector(dir,-radius),source=new CANNON.Body({mass:0});
-  source.position.set(origin.x,origin.y,origin.z);
+  const hitPoint=center.clone().addScaledVector(dir,-radius);
   const incoming=new CANNON.Vec3(impulse.x,impulse.y,impulse.z),normal=new CANNON.Vec3(impulse.x,impulse.y,impulse.z);normal.normalize();
   const impactAccepted=emitSyntheticImpact(source,item.body,new CANNON.Vec3(hitPoint.x,hitPoint.y,hitPoint.z),normal,incoming,item.body.velocity.clone());
   const arm=new CANNON.Vec3(hitPoint.x-item.body.position.x,hitPoint.y-item.body.position.y,hitPoint.z-item.body.position.z);
