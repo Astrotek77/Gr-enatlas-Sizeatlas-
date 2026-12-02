@@ -1563,7 +1563,7 @@ swingButton.addEventListener('pointerdown',e=>{e.preventDefault();try{swingButto
 ['pointerup','pointercancel','lostpointercapture'].forEach(type=>swingButton.addEventListener(type,e=>{e.preventDefault();releaseMeleeCharge()}));
 document.addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();if(k==='w'||k==='arrowup')driveInput.gas=true;if(k==='s'||k==='arrowdown')driveInput.brake=true;if(k==='a'||k==='arrowleft')driveInput.left=true;if(k==='d'||k==='arrowright')driveInput.right=true;if(k==='shift')driveInput.handbrake=true;if(k==='r')reloadWeapon();if(k==='f')fireWeapon();if(k===' ')startMeleeCharge()});
 document.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='w'||k==='arrowup')driveInput.gas=false;if(k==='s'||k==='arrowdown')driveInput.brake=false;if(k==='a'||k==='arrowleft')driveInput.left=false;if(k==='d'||k==='arrowright')driveInput.right=false;if(k==='shift')driveInput.handbrake=false;if(k===' ')releaseMeleeCharge()});
-function updateVehicleAndWeapon(dt){
+function updateVehiclePhysics(dt){
  if(activeVehicle&&vehicles.includes(activeVehicle)){
   const v=activeVehicle,b=v.item.body;
   const forward=new CANNON.Vec3(0,0,-1),right=new CANNON.Vec3(1,0,0);
