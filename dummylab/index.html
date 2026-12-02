@@ -515,49 +515,82 @@ function updateRagdollGroupStates(dt){
  }
 }
 let spaceRecoveryFrame=0;
+function resetOrbitalBody(item,safePosition,safeQuaternion,heightMargin=.45){
+ const body=item.body,position=safePosition&&[safePosition.x,safePosition.y,safePosition.z].every(Number.isFinite)?safePosition:item.spawnPosition||new CANNON.Vec3(0,1.1,0);
+ body.position.copy(position);body.position.y=Math.max(position.y,Math.min(12.5,position.y+heightMargin));
+ if(safeQuaternion)body.quaternion.copy(safeQuaternion);else body.quaternion.set(0,0,0,1);
+ body.previousPosition.copy(body.position);body.interpolatedPosition.copy(body.position);
+ body.previousQuaternion?.copy(body.quaternion);body.interpolatedQuaternion?.copy(body.quaternion);
+ body.velocity.set(0,0,0);body.angularVelocity.set(0,0,0);body.force.set(0,0,0);body.torque.set(0,0,0);
+ body.vlambda?.set(0,0,0);body.wlambda?.set(0,0,0);
+ body.aabbNeedsUpdate=true;body.updateAABB();body.updateBoundingRadius?.();body.wakeUp();world.broadphase.dirty=true;
+}
 function updateSpaceRecovery(dt){
  if(terrainMode!=='space')return;
- const now=performance.now(),safe=(p)=>p&&Math.hypot(p.x,p.z)<18.5&&p.y>-1.2&&p.y<13;
+ const now=performance.now(),safe=p=>p&&[p.x,p.y,p.z].every(Number.isFinite)&&Math.hypot(p.x,p.z)<18.5&&p.y>-1.2&&p.y<13;
  for(const vehicle of vehicles){
-  const body=vehicle.item.body;if(!objects.includes(vehicle.item))continue;
-  if(safe(body.position)){vehicle.lastSafePosition.copy(body.position);vehicle.lastSafeQuaternion.copy(body.quaternion)}
-  const p=body.position,escaped=Math.hypot(p.x,p.z)>43||p.y<-17||p.y>48;
+  const item=vehicle.item,body=item.body;if(!objects.includes(item))continue;
+  const p=body.position,valid=[p.x,p.y,p.z].every(Number.isFinite),escaped=!valid||Math.hypot(p.x,p.z)>43||p.y<-17||p.y>48;
+  if(safe(p)){vehicle.lastSafePosition.copy(p);vehicle.lastSafeQuaternion.copy(body.quaternion)}
   if(escaped&&now-(vehicle.lastRecovery||0)>1800){
-   vehicle.lastRecovery=now;const safePosition=vehicle.lastSafePosition&&[vehicle.lastSafePosition.x,vehicle.lastSafePosition.y,vehicle.lastSafePosition.z].every(Number.isFinite)?vehicle.lastSafePosition:vehicle.item.spawnPosition||new CANNON.Vec3(0,1.2,0);body.position.copy(safePosition);body.position.y=Math.max(safePosition.y,Math.min(12.5,safePosition.y+.55));if(vehicle.lastSafeQuaternion)body.quaternion.copy(vehicle.lastSafeQuaternion);body.previousPosition.copy(body.position);body.interpolatedPosition.copy(body.position);if(body.previousQuaternion)body.previousQuaternion.copy(body.quaternion);if(body.interpolatedQuaternion)body.interpolatedQuaternion.copy(body.quaternion);
-   body.velocity.set(0,0,0);body.angularVelocity.set(0,0,0);body.force.set(0,0,0);body.torque.set(0,0,0);body.aabbNeedsUpdate=true;body.updateAABB();body.wakeUp();world.broadphase.dirty=true;
+   vehicle.lastRecovery=now;resetOrbitalBody(item,vehicle.lastSafePosition,vehicle.lastSafeQuaternion,.55);
    notify('ORBITAL RECOVERY · FAHRZEUG ZUR STATION ZURÜCKGEBRACHT');
   }
  }
- const frame=++spaceRecoveryFrame;
+ const frame=++spaceRecoveryFrame,checkedGroups=new Set();
  for(const item of objects){
-  const group=item.ragdollGroup;if(!group||group.lastRecoveryFrame===frame)continue;group.lastRecoveryFrame=frame;
-  let cx=0,cy=0,cz=0,allPartsSafe=true,partEscaped=false;for(const part of group.items){const p=part.body.position;cx+=p.x;cy+=p.y;cz+=p.z;if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isFinite(p.z)||Math.hypot(p.x,p.z)>=18.5||p.y<=-1.2||p.y>=13)allPartsSafe=false;if(Math.hypot(p.x,p.z)>43||p.y<-17||p.y>48)partEscaped=true}
-  const count=Math.max(1,group.items.length);cx/=count;cy/=count;cz/=count;
-  if(allPartsSafe&&Number.isFinite(cx)&&Number.isFinite(cy)&&Number.isFinite(cz))group.lastSafePosition.set(cx,cy,cz);
-  if((partEscaped||Math.hypot(cx,cz)>43||cy<-17||cy>48)&&now-(group.lastRecovery||0)>1800){
-   group.lastRecovery=now;const saved=group.lastSafePosition&&[group.lastSafePosition.x,group.lastSafePosition.y,group.lastSafePosition.z].every(Number.isFinite)?group.lastSafePosition:new CANNON.Vec3(0,1.1,0),target=saved,resetY=Math.max(target.y,Math.min(11.2,target.y+1.15)),ox=target.x-cx,oy=resetY-cy,oz=target.z-cz;
-   for(const part of group.items){const b=part.body;b.position.x+=ox;b.position.y+=oy;b.position.z+=oz;b.previousPosition.x+=ox;b.previousPosition.y+=oy;b.previousPosition.z+=oz;b.interpolatedPosition.x+=ox;b.interpolatedPosition.y+=oy;b.interpolatedPosition.z+=oz;b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0);b.force.set(0,0,0);b.torque.set(0,0,0);b.aabbNeedsUpdate=true;b.updateAABB();b.wakeUp()}
-   world.broadphase.dirty=true;group.status='ACTIVE';group.sleepTimer=0;group.sleepingSynced=false;group.impactUntil=now+180;notify('ORBITAL RECOVERY · GANZER DUMMY ZUR STATION ZURÜCKGEBRACHT');
+  const group=item.ragdollGroup;
+  if(group){
+   if(checkedGroups.has(group))continue;checkedGroups.add(group);
+   if(group.lastRecoveryFrame===frame)continue;group.lastRecoveryFrame=frame;
+   let cx=0,cy=0,cz=0,valid=true,allPartsSafe=true,partEscaped=false;
+   for(const part of group.items){
+    const p=part.body.position,partValid=[p.x,p.y,p.z].every(Number.isFinite);
+    if(!partValid){valid=false;partEscaped=true;allPartsSafe=false;continue}
+    cx+=p.x;cy+=p.y;cz+=p.z;
+    if(!safe(p))allPartsSafe=false;
+    if(Math.hypot(p.x,p.z)>43||p.y<-17||p.y>48)partEscaped=true;
+   }
+   const count=Math.max(1,group.items.length);if(valid){cx/=count;cy/=count;cz/=count}
+   if(valid&&allPartsSafe&&safe({x:cx,y:cy,z:cz}))group.lastSafePosition.set(cx,cy,cz);
+   const centerEscaped=valid&&(Math.hypot(cx,cz)>43||cy<-17||cy>48);
+   if((partEscaped||centerEscaped)&&now-(group.lastRecovery||0)>1800){
+    group.lastRecovery=now;
+    const saved=group.lastSafePosition&&[group.lastSafePosition.x,group.lastSafePosition.y,group.lastSafePosition.z].every(Number.isFinite)?group.lastSafePosition:new CANNON.Vec3(0,1.1,0);
+    if(!valid){
+     for(const part of group.items){const b=part.body,spawn=part.spawnPosition||new CANNON.Vec3(0,1.5,0);b.position.copy(spawn);b.position.y+=.35;b.quaternion.set(0,0,0,1);b.previousPosition.copy(b.position);b.interpolatedPosition.copy(b.position);b.previousQuaternion?.copy(b.quaternion);b.interpolatedQuaternion?.copy(b.quaternion);b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0);b.force.set(0,0,0);b.torque.set(0,0,0);b.vlambda?.set(0,0,0);b.wlambda?.set(0,0,0);b.aabbNeedsUpdate=true;b.updateAABB();b.updateBoundingRadius?.();b.wakeUp()}
+    }else{
+     const resetY=Math.max(saved.y,Math.min(11.2,saved.y+1.15)),ox=saved.x-cx,oy=resetY-cy,oz=saved.z-cz;
+     for(const part of group.items){const b=part.body;b.position.x+=ox;b.position.y+=oy;b.position.z+=oz;b.previousPosition.x+=ox;b.previousPosition.y+=oy;b.previousPosition.z+=oz;b.interpolatedPosition.x+=ox;b.interpolatedPosition.y+=oy;b.interpolatedPosition.z+=oz;b.previousQuaternion?.copy(b.quaternion);b.interpolatedQuaternion?.copy(b.quaternion);b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0);b.force.set(0,0,0);b.torque.set(0,0,0);b.vlambda?.set(0,0,0);b.wlambda?.set(0,0,0);b.aabbNeedsUpdate=true;b.updateAABB();b.updateBoundingRadius?.();b.wakeUp()}
+    }
+    world.broadphase.dirty=true;group.status='ACTIVE';group.sleepTimer=0;group.sleepingSynced=false;group.impactUntil=now+180;
+    notify('ORBITAL RECOVERY · GANZER DUMMY ZUR STATION ZURÜCKGEBRACHT');
+   }
+   continue;
+  }
+  const body=item.body,vehicle=vehicleByBody.get(body);
+  if(vehicle||!body||body.mass<=0||body.type!==CANNON.Body.DYNAMIC||item.frozen)continue;
+  const p=body.position,valid=[p.x,p.y,p.z].every(Number.isFinite),escaped=!valid||Math.hypot(p.x,p.z)>43||p.y<-17||p.y>48;
+  if(safe(p)){item.orbitalSafePosition??=p.clone();item.orbitalSafeQuaternion??=body.quaternion.clone();item.orbitalSafePosition.copy(p);item.orbitalSafeQuaternion.copy(body.quaternion)}
+  if(escaped&&now-(item.lastOrbitalRecovery||0)>1800){
+   item.lastOrbitalRecovery=now;resetOrbitalBody(item,item.orbitalSafePosition||item.spawnPosition,item.orbitalSafeQuaternion,.45);
+   if(now-(window._dummyLabOrbitalNotice||0)>1800){window._dummyLabOrbitalNotice=now;notify('ORBITAL RECOVERY · TRÜMMER ZUR STATION ZURÜCKGEBRACHT')}
   }
  }
 }
+
+const magnetSamplePoint=new CANNON.Vec3();let magnetForceFrame=0;
+function magnetAccelerationAt(x,y,z,zones){let total=0;for(const zone of zones){const nx=1-Math.abs(x-zone.x)/(zone.width*.5),nz=1-Math.abs(z-zone.z)/(zone.depth*.5),height=y-zone.top;if(nx<=0||nz<=0||height<=-.12||height>=zone.range)continue;const edge=Math.min(nx,nz),edgeFade=edge*edge*(3-2*edge),lowerT=clampNumber((height+.12)/.32,0,1),lowerFade=lowerT*lowerT*(3-2*lowerT),upperT=clampNumber(1-height/zone.range,0,1),upperFade=upperT*upperT*(3-2*upperT),strength=edgeFade*lowerFade*upperFade;if(strength>.015)total+=zone.pull*strength}return clampNumber(total,0,6.4)}
 function applySpaceMagnetForces(){
- if(terrainMode!=='space'||!terrainGroup.userData.spaceMagnets)return;
+ const zones=terrainGroup.userData.spaceMagnets;if(terrainMode!=='space'||!zones?.length)return;
+ const frame=++magnetForceFrame,processedGroups=new Set();
  for(const item of objects){
   const body=item.body;if(!body||body.mass<=0||item.frozen||item.projectileSpent||body.type!==CANNON.Body.DYNAMIC)continue;
-  let totalAcceleration=0;
-  for(const zone of terrainGroup.userData.spaceMagnets){
-   const dx=Math.abs(body.position.x-zone.x),dz=Math.abs(body.position.z-zone.z),height=body.position.y-zone.top;
-   const nx=1-dx/(zone.width*.5),nz=1-dz/(zone.depth*.5);
-   if(nx<=0||nz<=0||height<=-.12||height>=zone.range)continue;
-   const edge=Math.min(nx,nz),edgeFade=edge*edge*(3-2*edge);
-   const lowerT=clampNumber((height+.12)/.32,0,1),lowerFade=lowerT*lowerT*(3-2*lowerT);
-   const upperT=clampNumber(1-height/zone.range,0,1),upperFade=upperT*upperT*(3-2*upperT);
-   const strength=edgeFade*lowerFade*upperFade;
-   if(strength<.015)continue;
-   totalAcceleration+=zone.pull*strength;
-  }
-  const acceleration=clampNumber(totalAcceleration,0,6.4);
+  const group=item.ragdollGroup;
+  if(group){if(processedGroups.has(group))continue;processedGroups.add(group);let sum=0,count=0;for(const member of group.items){const partBody=member.body;if(partBody.type!==CANNON.Body.DYNAMIC||partBody.mass<=0)continue;sum+=magnetAccelerationAt(partBody.position.x,partBody.position.y,partBody.position.z,zones);count++}const acceleration=count?clampNumber(sum/count,0,6.4):0;if(acceleration>.01)for(const member of group.items){const partBody=member.body;if(partBody.type===CANNON.Body.DYNAMIC&&partBody.mass>0)partBody.applyForce(new CANNON.Vec3(0,-partBody.mass*acceleration,0),new CANNON.Vec3())}continue}
+  const vehicle=vehicleByBody.get(body);let acceleration=0;
+  if(vehicle?.suspensionAnchors?.length){let sum=magnetAccelerationAt(body.position.x,body.position.y,body.position.z,zones),samples=1;for(const anchor of vehicle.suspensionAnchors){body.pointToWorldFrame(anchor,magnetSamplePoint);sum+=magnetAccelerationAt(magnetSamplePoint.x,magnetSamplePoint.y,magnetSamplePoint.z,zones);samples++}acceleration=clampNumber(sum/samples,0,6.4)}
+  else acceleration=magnetAccelerationAt(body.position.x,body.position.y,body.position.z,zones);
   if(acceleration>.01)body.applyForce(new CANNON.Vec3(0,-body.mass*acceleration,0),new CANNON.Vec3(0,0,0));
  }
 }
@@ -1254,8 +1287,22 @@ function clearTerrain(){
  terrainGroup.userData.spaceTexture=null;terrainGroup.userData.spaceTextures=[];terrainGroup.userData.spaceClouds=null;terrainGroup.userData.spaceDebris=null;terrainGroup.userData.windmill=null;terrainGroup.userData.splashes=[];terrainGroup.userData.spaceMagnets=null;
  world.broadphase.dirty=true;
 }
+function disposeEffectObject(object){if(!object)return;scene.remove(object);object.traverse?.(node=>{node.geometry?.dispose();const mats=Array.isArray(node.material)?node.material:node.material?[node.material]:[];for(const material of mats){for(const value of Object.values(material))if(value?.isTexture)value.dispose();material.dispose()}});if(!object.traverse){object.geometry?.dispose();const mats=Array.isArray(object.material)?object.material:object.material?[object.material]:[];mats.forEach(material=>material.dispose())}}
+function clearTransientEffects(){
+ for(const fx of explosions){disposeEffectObject(fx.points);disposeEffectObject(fx.ring)}explosions.length=0;
+ for(const flash of impactLights){scene.remove(flash.light);flash.light.visible=false;flash.light.intensity=0;impactFlashPool.release(flash)}impactLights.length=0;
+ for(const tracer of sniperTracers)disposeEffectObject(tracer.mesh);sniperTracers.length=0;
+ for(const fx of bloodEffects){scene.remove(fx.points);fx.points.visible=false;fx.points.geometry.setDrawRange(0,0);bloodParticlePool.release(fx)}bloodEffects.length=0;
+ for(const stain of bloodSplats)disposeEffectObject(stain.mesh);bloodSplats.length=0;
+ for(const mark of bloodMarks){mark.parent?.remove(mark.mesh);mark.mesh.geometry?.dispose();mark.mesh.material?.dispose()}bloodMarks.length=0;
+ for(const smear of bloodSmears)disposeEffectObject(smear.mesh);bloodSmears.length=0;
+ for(const mark of skidMarks)disposeEffectObject(mark.mesh);skidMarks.length=0;
+ for(const debris of tireDebris)disposeEffectObject(debris.mesh);tireDebris.length=0;
+ for(const patch of concreteWear.values())for(const mesh of [patch.mesh,patch.crater,patch.rim,...patch.cracks])disposeEffectObject(mesh);concreteWear.clear();
+ impactSystem.lastPair.clear();impactSystem.lastEvent=null;shakeTime=0;shakeStrength=0;
+}
 function mountainRamp(x,z,w,l,a,axis){const m=tmesh(new THREE.BoxGeometry(w,.48,l),new THREE.MeshStandardMaterial({color:0x626b72,roughness:1}),x,.34,z);m.rotation[axis]=a;const b=new CANNON.Body({mass:0,material:matFloor,shape:new CANNON.Box(new CANNON.Vec3(w/2,.24,l/2)),position:new CANNON.Vec3(x,.34,z)});b.quaternion.setFromEuler(axis==='x'?a:0,0,axis==='z'?a:0);world.addBody(b);terrainGroup.userData.colliders.push(b)}
-function setTerrain(mode){if(!['arena','beach','mountain','snow','forest','farm','space','coast','neon','crash'].includes(mode))return;const wasSpace=terrainMode==='space',wasNeon=terrainMode==='neon';slow=false;document.querySelector('#slow').textContent='Slow motion: OFF';accumulator=0;clearHeldInputs();clearTerrain();terrainMode=mode;if(mode==='space'){world.gravity.set(0,-1.62,0);gravityIndex=1;document.querySelector('#gravity').textContent='Gravity: MOON'}else if(wasSpace){world.gravity.set(0,-9.82,0);gravityIndex=0;document.querySelector('#gravity').textContent='Gravity: EARTH'}arenaEnvironment.forEach(o=>o.visible=mode==='arena');ultraDetailGroup.visible=mode==='arena'&&currentQuality==='ultraHigh';const labels={arena:'SURFACE: CONCRETE · INDUSTRIAL',beach:'SURFACE: LOOSE SAND + OCEAN',mountain:'SURFACE: ROCK / GRAVEL · STEEP SLOPES',snow:'SURFACE: DEEP SNOW · LOW GRIP',forest:'SURFACE: FOREST TRAIL · LAKE WATER',farm:'SURFACE: FARM SOIL · CROPS · GRAVEL ROAD',space:'SURFACE: ORBITAL DECK · MOON GRAVITY',coast:'SURFACE: GOLDEN-HOUR COASTAL ASPHALT',neon:'SURFACE: WET NEON ASPHALT',crash:'SURFACE: STUNT ARENA · STEEL & CONCRETE'};document.querySelector('#terrainStatus').textContent=labels[mode];for(const [k,id] of Object.entries({arena:'mapArena',beach:'mapBeach',mountain:'mapMountain',snow:'mapSnow',forest:'mapForest',farm:'mapFarm',space:'mapSpace',coast:'mapCoast',neon:'mapNeon',crash:'mapCrash'})){const e=document.querySelector('#'+id);e.style.borderColor=k===mode?'#48a8ff':'#35516f';e.style.background=k===mode?'#15375a':'#17283e'}
+function setTerrain(mode){if(!['arena','beach','mountain','snow','forest','farm','space','coast','neon','crash'].includes(mode))return;const wasSpace=terrainMode==='space',wasNeon=terrainMode==='neon';slow=false;document.querySelector('#slow').textContent='Slow motion: OFF';accumulator=0;clearHeldInputs();clearTransientEffects();clearTerrain();terrainMode=mode;if(mode==='space'){world.gravity.set(0,-1.62,0);gravityIndex=1;document.querySelector('#gravity').textContent='Gravity: MOON'}else if(wasSpace){world.gravity.set(0,-9.82,0);gravityIndex=0;document.querySelector('#gravity').textContent='Gravity: EARTH'}arenaEnvironment.forEach(o=>o.visible=mode==='arena');ultraDetailGroup.visible=mode==='arena'&&currentQuality==='ultraHigh';const labels={arena:'SURFACE: CONCRETE · INDUSTRIAL',beach:'SURFACE: LOOSE SAND + OCEAN',mountain:'SURFACE: ROCK / GRAVEL · STEEP SLOPES',snow:'SURFACE: DEEP SNOW · LOW GRIP',forest:'SURFACE: FOREST TRAIL · LAKE WATER',farm:'SURFACE: FARM SOIL · CROPS · GRAVEL ROAD',space:'SURFACE: ORBITAL DECK · MOON GRAVITY',coast:'SURFACE: GOLDEN-HOUR COASTAL ASPHALT',neon:'SURFACE: WET NEON ASPHALT',crash:'SURFACE: STUNT ARENA · STEEL & CONCRETE'};document.querySelector('#terrainStatus').textContent=labels[mode];for(const [k,id] of Object.entries({arena:'mapArena',beach:'mapBeach',mountain:'mapMountain',snow:'mapSnow',forest:'mapForest',farm:'mapFarm',space:'mapSpace',coast:'mapCoast',neon:'mapNeon',crash:'mapCrash'})){const e=document.querySelector('#'+id);e.style.borderColor=k===mode?'#48a8ff':'#35516f';e.style.background=k===mode?'#15375a':'#17283e'}
 if(mode==='arena'){scene.background.set(0x080d18);scene.fog.color.set(0x080d18);scene.fog.near=18;scene.fog.far=42;sun.color.setHex(0xffe6c2);sun.intensity=3.2;ambient.color.setHex(0x6d8fb8);ambient.intensity=.32;cameraBasePosition.set(7,6,10);notify('INDUSTRIAL TEST CHAMBER')}
 if(mode==='beach'){scene.background.set(0x9bd5ed);scene.fog.color.set(0xb6dce9);scene.fog.near=30;scene.fog.far=75;sun.color.setHex(0xfff0d7);sun.intensity=3.6;ambient.color.setHex(0x91b6d2);ambient.intensity=.42;tplane(0xd8bd83);const sand=new THREE.MeshStandardMaterial({color:0xd9bd83,roughness:1});for(let i=0;i<32;i++){const d=tmesh(new THREE.SphereGeometry(1,12,8),sand,(Math.random()-.5)*34,-.16,(Math.random()-.5)*32);d.scale.set(1.4+Math.random()*2,.16,1.2+Math.random()*2)}const geo=new THREE.PlaneGeometry(18,36,64,96),mat=new THREE.MeshPhysicalMaterial({color:0x168dbb,roughness:.17,metalness:.08,transparent:true,opacity:.86,clearcoat:1});waterSurface=tmesh(geo,mat,9,.035,0);waterSurface.rotation.x=-Math.PI/2;waterBase=geo.attributes.position.array.slice();for(let i=0;i<5;i++){const x=-13+i*6,z=-12+(i%2)*23,tr=tmesh(new THREE.CylinderGeometry(.13,.22,3.8,7),new THREE.MeshStandardMaterial({color:0x80552f}),x,1.9,z);tr.rotation.z=-.12;for(let k=0;k<6;k++){const leaf=tmesh(new THREE.ConeGeometry(.25,2.1,5),new THREE.MeshStandardMaterial({color:0x287a46}),x+Math.cos(k*Math.PI/3)*.65,3.45,z+Math.sin(k*Math.PI/3)*.65);leaf.rotation.z=-Math.PI/2;leaf.rotation.y=k*Math.PI/3}}notify('BEACH · SAND, DUNES & OCEAN')}
 if(mode==='mountain'){scene.background.set(0x91a9bd);scene.fog.color.set(0x91a9bd);scene.fog.near=26;scene.fog.far=78;sun.color.setHex(0xffe9d1);sun.intensity=3.55;ambient.color.setHex(0x9bb7ce);ambient.intensity=.44;tplane(0x777d70);const rock=new THREE.MeshStandardMaterial({color:0x626b72,roughness:1});for(let i=0;i<18;i++){const h=4+Math.random()*8,m=tmesh(new THREE.ConeGeometry(3+Math.random()*3,h,7),rock,(Math.random()-.5)*34,h/2-1,(Math.random()-.5)*34);m.rotation.z=(Math.random()-.5)*.22}mountainRamp(-5,-1,8,12,-.32,'x');mountainRamp(6,-7,7,10,.4,'z');mountainRamp(1,9,10,8,-.25,'x');notify('MOUNTAIN · ROCK, GRAVEL & SLOPES')}
@@ -1347,11 +1394,11 @@ if(mode==='space'){
  addSpacePlatform(-8,1.1,-8,8,.28,2.2,edgeMat);addSpacePlatform(8,1.1,-8,8,.28,2.2,edgeMat);addSpacePlatform(0,1.1,-16.2,2.4,.28,6,edgeMat);
  const addSpaceRamp=(x,y,z,w,h,d,angle)=>{const mesh=addSpacePlatform(x,y,z,w,h,d,deckMat);mesh.rotation.x=angle;mesh.updateMatrixWorld(true);const body=terrainGroup.userData.colliders.at(-1);body.quaternion.setFromEuler(angle,0,0);body.aabbNeedsUpdate=true;body.updateAABB();world.broadphase.dirty=true;return mesh};
  // Both ramps climb toward the raised magnetic decks at negative Z; their collision boxes overlap both landing surfaces to avoid snagging.
- addSpaceRamp(-7,.77,-3.6,4,.28,7,.15);addSpaceRamp(7,.77,-3.6,4,.28,7,.15);
+ addSpaceRamp(-7,.77,-3.6,5.4,.28,7,.15);addSpaceRamp(7,.77,-3.6,5.4,.28,7,.15);
  terrainGroup.userData.spaceMagnets=[{x:-12,top:1.275,z:-8,width:5,depth:8,range:2.6,pull:7.5},{x:12,top:1.275,z:-8,width:5,depth:8,range:2.2,pull:6.2}];
  const magGlow=new THREE.MeshStandardMaterial({color:0x26dfff,emissive:0x087ca8,emissiveIntensity:2.2,metalness:.65,roughness:.25});for(const x of [-12,12]){const pad=new THREE.Mesh(new THREE.BoxGeometry(4.5,.035,7.5),magGlow);pad.position.set(x,1.292,-8);terrainGroup.add(pad);for(const z of [-11,-8,-5]){const line=new THREE.Mesh(new THREE.BoxGeometry(4.2,.018,.045),edgeMat);line.position.set(x,1.316,z);terrainGroup.add(line)}}
  for(let x=-15;x<=15;x+=5){const rail=new THREE.Mesh(new THREE.BoxGeometry(.09,.08,33),edgeMat);rail.position.set(x,.22,0);terrainGroup.add(rail)}for(let z=-15;z<=15;z+=5){const rail=new THREE.Mesh(new THREE.BoxGeometry(33,.08,.09),edgeMat);rail.position.set(0,.22,z);terrainGroup.add(rail)}
- const rampGeo=new THREE.BoxGeometry(5,.42,9),ramp=new THREE.Mesh(rampGeo,deckMat);ramp.position.set(0,.8,-10.7);ramp.rotation.x=-.24;terrainGroup.add(ramp);const rampBody=new CANNON.Body({mass:0,material:matFloor,shape:new CANNON.Box(new CANNON.Vec3(2.5,.21,4.5)),position:new CANNON.Vec3(0,.8,-10.7)});rampBody.quaternion.setFromEuler(-.24,0,0);world.addBody(rampBody);terrainGroup.userData.colliders.push(rampBody);
+ const rampGeo=new THREE.BoxGeometry(5,.42,9),ramp=new THREE.Mesh(rampGeo,deckMat);ramp.position.set(0,1.15,-10.7);ramp.rotation.x=.20;ramp.updateMatrixWorld(true);terrainGroup.add(ramp);const rampBody=new CANNON.Body({mass:0,material:matFloor,shape:new CANNON.Box(new CANNON.Vec3(2.5,.21,4.5)),position:new CANNON.Vec3(0,1.15,-10.7)});rampBody.quaternion.setFromEuler(.20,0,0);rampBody.aabbNeedsUpdate=true;rampBody.updateAABB();world.addBody(rampBody);terrainGroup.userData.colliders.push(rampBody);world.broadphase.dirty=true;
  const beaconMat=new THREE.MeshStandardMaterial({color:0x62e5ff,emissive:0x18b9ff,emissiveIntensity:2});for(const x of [-16,16])for(const z of [-16,16]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.13,.22,3.8,8),goldMat);p.position.set(x,1.8,z);terrainGroup.add(p);const beacon=new THREE.Mesh(new THREE.SphereGeometry(.28,12,8),beaconMat);beacon.position.set(x,3.8,z);terrainGroup.add(beacon)}
  cameraBasePosition.set(10,8,15);camera.far=260;camera.updateProjectionMatrix();notify('SPACE STATION · MOON GRAVITY · ORBITAL TEST ZONE');
 }
