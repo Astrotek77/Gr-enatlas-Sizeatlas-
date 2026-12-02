@@ -516,10 +516,11 @@ function updateRagdollGroupStates(dt){
 }
 let spaceRecoveryFrame=0;
 let lastOrbitalNotice=0;
+function validOrbitalQuaternion(q){if(!q||![q.x,q.y,q.z,q.w].every(Number.isFinite))return false;const length=q.x*q.x+q.y*q.y+q.z*q.z+q.w*q.w;return length>.25&&length<4}
 function resetOrbitalBody(item,safePosition,safeQuaternion,heightMargin=.45){
  const body=item.body,position=safePosition&&[safePosition.x,safePosition.y,safePosition.z].every(Number.isFinite)?safePosition:item.spawnPosition||new CANNON.Vec3(0,1.1,0);
  body.position.copy(position);body.position.y=Math.max(position.y,Math.min(12.5,position.y+heightMargin));
- if(safeQuaternion)body.quaternion.copy(safeQuaternion);else body.quaternion.set(0,0,0,1);
+ if(validOrbitalQuaternion(safeQuaternion))body.quaternion.copy(safeQuaternion);else body.quaternion.set(0,0,0,1);
  body.previousPosition.copy(body.position);body.interpolatedPosition.copy(body.position);
  body.previousQuaternion?.copy(body.quaternion);body.interpolatedQuaternion?.copy(body.quaternion);
  body.velocity.set(0,0,0);body.angularVelocity.set(0,0,0);body.force.set(0,0,0);body.torque.set(0,0,0);
@@ -531,8 +532,8 @@ function updateSpaceRecovery(dt){
  const now=performance.now(),safe=p=>p&&[p.x,p.y,p.z].every(Number.isFinite)&&Math.hypot(p.x,p.z)<18.5&&p.y>-1.2&&p.y<13;
  for(const vehicle of vehicles){
   const item=vehicle.item,body=item.body;if(!objects.includes(item))continue;
-  const p=body.position,valid=[p.x,p.y,p.z].every(Number.isFinite),escaped=!valid||Math.hypot(p.x,p.z)>43||p.y<-17||p.y>48;
-  if(safe(p)){vehicle.lastSafePosition.copy(p);vehicle.lastSafePosition.y=Math.min(11.9,vehicle.lastSafePosition.y);vehicle.lastSafeQuaternion.copy(body.quaternion)}
+  const p=body.position,valid=[p.x,p.y,p.z].every(Number.isFinite)&&validOrbitalQuaternion(body.quaternion),escaped=!valid||Math.hypot(p.x,p.z)>43||p.y<-17||p.y>48;
+  if(safe(p)){vehicle.lastSafePosition.copy(p);vehicle.lastSafePosition.y=Math.min(11.9,vehicle.lastSafePosition.y);if(validOrbitalQuaternion(body.quaternion))vehicle.lastSafeQuaternion.copy(body.quaternion)}
   if(escaped&&now-(vehicle.lastRecovery||0)>1800){
    vehicle.lastRecovery=now;resetOrbitalBody(item,vehicle.lastSafePosition,vehicle.lastSafeQuaternion,.55);
    notify('ORBITAL RECOVERY · FAHRZEUG ZUR STATION ZURÜCKGEBRACHT');
@@ -545,7 +546,7 @@ function updateSpaceRecovery(dt){
    if(group.lastRecoveryFrame===frame)continue;group.lastRecoveryFrame=frame;
    let cx=0,cy=0,cz=0,valid=true,allPartsSafe=true,partEscaped=false;
    for(const part of group.items){
-    const p=part.body.position,partValid=[p.x,p.y,p.z].every(Number.isFinite);
+    const p=part.body.position,partValid=[p.x,p.y,p.z].every(Number.isFinite)&&validOrbitalQuaternion(part.body.quaternion);
     if(!partValid){valid=false;partEscaped=true;allPartsSafe=false;continue}
     cx+=p.x;cy+=p.y;cz+=p.z;
     if(!safe(p))allPartsSafe=false;
@@ -570,8 +571,8 @@ function updateSpaceRecovery(dt){
   }
   const body=item.body,vehicle=vehicleByBody.get(body);
   if(vehicle||!body||body.mass<=0||body.type!==CANNON.Body.DYNAMIC||item.frozen)continue;
-  const p=body.position,valid=[p.x,p.y,p.z].every(Number.isFinite),escaped=!valid||Math.hypot(p.x,p.z)>43||p.y<-17||p.y>48;
-  if(safe(p)){item.orbitalSafePosition??=p.clone();item.orbitalSafeQuaternion??=body.quaternion.clone();item.orbitalSafePosition.copy(p);item.orbitalSafePosition.y=Math.min(12.05,item.orbitalSafePosition.y);item.orbitalSafeQuaternion.copy(body.quaternion)}
+  const p=body.position,valid=[p.x,p.y,p.z].every(Number.isFinite)&&validOrbitalQuaternion(body.quaternion),escaped=!valid||Math.hypot(p.x,p.z)>43||p.y<-17||p.y>48;
+  if(safe(p)){item.orbitalSafePosition??=p.clone();item.orbitalSafeQuaternion??=body.quaternion.clone();item.orbitalSafePosition.copy(p);item.orbitalSafePosition.y=Math.min(12.05,item.orbitalSafePosition.y);if(validOrbitalQuaternion(body.quaternion))item.orbitalSafeQuaternion.copy(body.quaternion)}
   if(escaped&&now-(item.lastOrbitalRecovery||0)>1800){
    item.lastOrbitalRecovery=now;resetOrbitalBody(item,item.orbitalSafePosition||item.spawnPosition,item.orbitalSafeQuaternion,.45);
    if(now-lastOrbitalNotice>1800){lastOrbitalNotice=now;notify('ORBITAL RECOVERY · TRÜMMER ZUR STATION ZURÜCKGEBRACHT')}
