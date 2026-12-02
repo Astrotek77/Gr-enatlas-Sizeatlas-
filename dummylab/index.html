@@ -501,7 +501,7 @@ function updateRagdollGroupStates(dt){
   }
   if(now<(group.impactUntil||0)){if(group.sleepingSynced){for(const part of group.items)if(part.body.type===CANNON.Body.DYNAMIC)part.body.wakeUp();group.sleepingSynced=false}group.status='IMPACT';continue}
   if(group.sleepingSynced){
-   const meaningfulMotion=maxSpeed>.075||maxAngular>.12;
+   const meaningfulMotion=maxSpeed>.22||maxAngular>.45;
    if(!meaningfulMotion){for(const part of group.items)if(part.body.type===CANNON.Body.DYNAMIC&&part.body.sleepState!==CANNON.Body.SLEEPING)part.body.sleep();group.status='SLEEPING';group.sleepTimer=Math.max(group.sleepTimer||0,.85);continue}
    for(const part of group.items)if(part.body.type===CANNON.Body.DYNAMIC)part.body.wakeUp();group.sleepingSynced=false;
   }
