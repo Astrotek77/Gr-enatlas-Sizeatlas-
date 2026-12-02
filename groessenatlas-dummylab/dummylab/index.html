@@ -498,7 +498,11 @@ function updateRagdollGroupStates(dt){
    if(b.sleepState!==CANNON.Body.SLEEPING)allSleeping=false;
   }
   if(now<(group.impactUntil||0)){if(group.sleepingSynced){for(const part of group.items)if(part.body.type===CANNON.Body.DYNAMIC)part.body.wakeUp();group.sleepingSynced=false}group.status='IMPACT';continue}
-  if(!allSleeping&&group.sleepingSynced){for(const part of group.items)if(part.body.type===CANNON.Body.DYNAMIC)part.body.wakeUp();group.sleepingSynced=false;}
+  if(group.sleepingSynced){
+   const meaningfulMotion=maxSpeed>.075||maxAngular>.12;
+   if(!meaningfulMotion){for(const part of group.items)if(part.body.type===CANNON.Body.DYNAMIC&&part.body.sleepState!==CANNON.Body.SLEEPING)part.body.sleep();group.status='SLEEPING';group.sleepTimer=Math.max(group.sleepTimer||0,.85);continue}
+   for(const part of group.items)if(part.body.type===CANNON.Body.DYNAMIC)part.body.wakeUp();group.sleepingSynced=false;
+  }
   if(maxSpeed>2.2){group.status='AIRBORNE';group.sleepTimer=0}
   else if(maxSpeed>.22||maxAngular>.45){group.status='SETTLING';group.sleepTimer=0}
   else{
@@ -517,10 +521,11 @@ function updateRagdollGroupStates(dt){
 let spaceRecoveryFrame=0;
 let lastOrbitalNotice=0;
 function validOrbitalQuaternion(q){if(!q||![q.x,q.y,q.z,q.w].every(Number.isFinite))return false;const length=q.x*q.x+q.y*q.y+q.z*q.z+q.w*q.w;return length>.25&&length<4}
+function copyNormalizedQuaternion(target,source){if(!validOrbitalQuaternion(source)){target.set(0,0,0,1);return false}const inv=1/Math.sqrt(source.x*source.x+source.y*source.y+source.z*source.z+source.w*source.w);target.set(source.x*inv,source.y*inv,source.z*inv,source.w*inv);return true}
 function resetOrbitalBody(item,safePosition,safeQuaternion,heightMargin=.45){
  const body=item.body,position=safePosition&&[safePosition.x,safePosition.y,safePosition.z].every(Number.isFinite)?safePosition:item.spawnPosition||new CANNON.Vec3(0,1.1,0);
  body.position.copy(position);body.position.y=Math.max(position.y,Math.min(12.5,position.y+heightMargin));
- if(validOrbitalQuaternion(safeQuaternion))body.quaternion.copy(safeQuaternion);else body.quaternion.set(0,0,0,1);
+ copyNormalizedQuaternion(body.quaternion,safeQuaternion);
  body.previousPosition.copy(body.position);body.interpolatedPosition.copy(body.position);
  body.previousQuaternion?.copy(body.quaternion);body.interpolatedQuaternion?.copy(body.quaternion);
  body.velocity.set(0,0,0);body.angularVelocity.set(0,0,0);body.force.set(0,0,0);body.torque.set(0,0,0);
@@ -588,11 +593,33 @@ function applySpaceMagnetForces(){
  for(const item of objects){
   const body=item.body;if(!body||body.mass<=0||item.frozen||item.projectileSpent||body.type!==CANNON.Body.DYNAMIC)continue;
   const group=item.ragdollGroup;
-  if(group){if(group.lastMagnetFrame===frame)continue;group.lastMagnetFrame=frame;let sum=0,count=0;for(const member of group.items){const partBody=member.body;if(partBody.type!==CANNON.Body.DYNAMIC||partBody.mass<=0)continue;sum+=magnetAccelerationAt(partBody.position.x,partBody.position.y,partBody.position.z,zones);count++}const acceleration=count?clampNumber(sum/count,0,6.4):0;if(acceleration>.01)for(const member of group.items){const partBody=member.body;if(partBody.type===CANNON.Body.DYNAMIC&&partBody.mass>0)magnetForceVector.set(0,-partBody.mass*acceleration,0);partBody.applyForce(magnetForceVector,magnetZeroPoint)}continue}
+  if(group){
+   if(group.frozen||group.lastMagnetFrame===frame)continue;
+   group.lastMagnetFrame=frame;
+   let sum=0,count=0;
+   for(const member of group.items){
+    const partBody=member.body;
+    if(partBody.type!==CANNON.Body.DYNAMIC||partBody.mass<=0||member.frozen)continue;
+    sum+=magnetAccelerationAt(partBody.position.x,partBody.position.y,partBody.position.z,zones);count++;
+   }
+   const acceleration=count?clampNumber(sum/count,0,6.4):0;
+   if(acceleration>.01){
+    for(const member of group.items){
+     const partBody=member.body;
+     if(partBody.type!==CANNON.Body.DYNAMIC||partBody.mass<=0||member.frozen)continue;
+     magnetForceVector.set(0,-partBody.mass*acceleration,0);
+     partBody.applyForce(magnetForceVector,magnetZeroPoint);
+    }
+   }
+   continue;
+  }
   const vehicle=vehicleByBody.get(body);let acceleration=0;
-  if(vehicle?.suspensionAnchors?.length){let sum=magnetAccelerationAt(body.position.x,body.position.y,body.position.z,zones),samples=1;for(const anchor of vehicle.suspensionAnchors){body.pointToWorldFrame(anchor,magnetSamplePoint);sum+=magnetAccelerationAt(magnetSamplePoint.x,magnetSamplePoint.y,magnetSamplePoint.z,zones);samples++}acceleration=clampNumber(sum/samples,0,6.4)}
-  else acceleration=magnetAccelerationAt(body.position.x,body.position.y,body.position.z,zones);
-  if(acceleration>.01)magnetForceVector.set(0,-body.mass*acceleration,0);body.applyForce(magnetForceVector,magnetZeroPoint);
+  if(vehicle?.suspensionAnchors?.length){
+   let sum=magnetAccelerationAt(body.position.x,body.position.y,body.position.z,zones),samples=1;
+   for(const anchor of vehicle.suspensionAnchors){body.pointToWorldFrame(anchor,magnetSamplePoint);sum+=magnetAccelerationAt(magnetSamplePoint.x,magnetSamplePoint.y,magnetSamplePoint.z,zones);samples++}
+   acceleration=clampNumber(sum/samples,0,6.4);
+  }else acceleration=magnetAccelerationAt(body.position.x,body.position.y,body.position.z,zones);
+  if(acceleration>.01){magnetForceVector.set(0,-body.mass*acceleration,0);body.applyForce(magnetForceVector,magnetZeroPoint)}
  }
 }
 
@@ -666,8 +693,8 @@ function validateGeneralPhysics(){
   const finite=vectors.every(v=>v&&[v.x,v.y,v.z,...(v.w===undefined?[]:[v.w])].every(Number.isFinite));
   const q2=body.quaternion.lengthSquared(),invalid=!finite||q2<.25||q2>4||Math.abs(body.position.x)>280||Math.abs(body.position.y)>280||Math.abs(body.position.z)>280;
   if(invalid){
-   const fallback=vehicle?.lastSafePosition||item.spawnPosition;body.position.copy(fallback);if(vehicle?.lastSafeQuaternion)body.quaternion.copy(vehicle.lastSafeQuaternion);else body.quaternion.set(0,0,0,1);
-   body.previousPosition.copy(body.position);body.interpolatedPosition.copy(body.position);body.velocity.set(0,0,0);body.angularVelocity.set(0,0,0);body.force.set(0,0,0);body.torque.set(0,0,0);body.aabbNeedsUpdate=true;body.updateAABB();body.wakeUp();
+   const fallback=vehicle?.lastSafePosition||item.spawnPosition;body.position.copy(fallback);copyNormalizedQuaternion(body.quaternion,vehicle?.lastSafeQuaternion);
+   body.previousPosition.copy(body.position);body.interpolatedPosition.copy(body.position);body.previousQuaternion?.copy(body.quaternion);body.interpolatedQuaternion?.copy(body.quaternion);body.velocity.set(0,0,0);body.angularVelocity.set(0,0,0);body.force.set(0,0,0);body.torque.set(0,0,0);body.vlambda?.set(0,0,0);body.wlambda?.set(0,0,0);body.aabbNeedsUpdate=true;body.updateAABB();body.updateBoundingRadius?.();body.wakeUp();world.broadphase.dirty=true;
    const now=performance.now();if(now-lastGeneralPhysicsSafety>1800){lastGeneralPhysicsSafety=now;notify('PHYSICS SAFETY · UNGÜLTIGER KÖRPERZUSTAND ZURÜCKGESETZT')}
    continue;
   }
@@ -1644,7 +1671,8 @@ function updateVehicleAndWeapon(dt){
   }
  }
 
- for(const vehicle of vehicles){
+}
+function updateVehicleAndWeapon(dt){ for(const vehicle of vehicles){
   const z=vehicle.zoneDamage,visual=vehicle.visualDamage,smooth=1-Math.exp(-dt*8.5);
   for(const key of Object.keys(visual))visual[key]+=(z[key]-visual[key])*smooth;
   const front=visual.front,rear=visual.rear,left=visual.left,right=visual.right,roof=visual.roof,under=visual.underbody;
@@ -1745,13 +1773,14 @@ function validateRagdollBody(item){
   body.aabbNeedsUpdate=true;body.updateAABB();body.updateBoundingRadius();
   if(body.type===CANNON.Body.DYNAMIC)body.wakeUp();
  }
+ world.broadphase.dirty=true;
  const now=performance.now();if(now-lastPhysicsRecovery>1800){lastPhysicsRecovery=now;notify('PHYSICS SAFETY · kompletter Dummy stabilisiert')}
 }
 let accumulator=0;const maxFrameDelta=.05,maxSubSteps=5;let loopRunning=false,rafId=0,lastFrameTime=0,debugEnabled=false,debugStamp=0;const debugPanel=document.querySelector('#debugPanel');
 function clearHeldInputs(){driveInput.gas=false;driveInput.brake=false;driveInput.left=false;driveInput.right=false;driveInput.nitro=false;driveInput.handbrake=false;meleeCharging=false;meleeSwing=0;}
 function stopLoop(){loopRunning=false;if(rafId)cancelAnimationFrame(rafId);rafId=0;lastFrameTime=0;accumulator=0;clearHeldInputs();}
 function startLoop(){if(loopRunning||document.hidden)return;loopRunning=true;lastFrameTime=performance.now();rafId=requestAnimationFrame(animate);}
-function animate(now){if(!loopRunning)return;rafId=0;const rawDelta=lastFrameTime?Math.max(0,(now-lastFrameTime)/1000):0;lastFrameTime=now;const realDt=Math.min(rawDelta,maxFrameDelta);terrainClock+=realDt;if(terrainGroup.userData.spaceClouds)terrainGroup.userData.spaceClouds.rotation.y+=.00065;if(terrainGroup.userData.spaceDebris)for(const rock of terrainGroup.userData.spaceDebris){rock.rotation.x+=rock.userData.spin;rock.rotation.y+=rock.userData.spin*.7}if(terrainGroup.userData.windmill)terrainGroup.userData.windmill.rotation.z=Math.sin(terrainClock*.16)*.035+terrainClock*.32;if(waterSurface&&waterBase){const a=waterSurface.geometry.attributes.position;for(let i=0;i<a.count;i++){const x=waterBase[i*3],z=waterBase[i*3+1];a.array[i*3+2]=Math.sin(x*.72+terrainClock*1.8)*.045+Math.sin(z*.48-terrainClock*1.25)*.035}a.needsUpdate=true;waterSurface.geometry.computeVertexNormals()}const splashes=terrainGroup.userData.splashes||[];for(let i=splashes.length-1;i>=0;i--){const d=splashes[i];d.life-=realDt;d.v.y-=5*realDt;d.mesh.position.addScaledVector(d.v,realDt);d.mesh.material.opacity=Math.max(0,d.life/.55);if(d.life<=0){terrainGroup.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose();splashes.splice(i,1)}}fpsFrames++;if(now-fpsStamp>=500){fpsValue=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;stats();lowFpsStreak=fpsValue<25?lowFpsStreak+1:0;if(lowFpsStreak>=3&&now-lastPerfHint>12000&&currentQuality!=='ultraLow'){lastPerfHint=now;notify('FPS niedrig – im Grafik-Menü MEDIUM oder LOW wählen.')};if(currentQuality==='ultraHigh'&&now>=adaptiveCheckAt){adaptiveCheckAt=now+1800;const target=Math.min(devicePixelRatio,qualityPresets.ultraHigh.pixel);if(fpsValue<47)adaptivePixelRatio=Math.max(1.2,adaptivePixelRatio-.12);else if(fpsValue>57)adaptivePixelRatio=Math.min(target,adaptivePixelRatio+.06);renderer.setPixelRatio(adaptivePixelRatio)}const shown=Math.min(60,fpsValue);document.querySelector('#fpsValue').textContent=fpsValue;const fill=document.querySelector('#fpsFill');fill.style.width=(shown/60*100)+'%';fill.style.background=fpsValue>=50?'#48d597':fpsValue>=30?'#f2bd4b':'#ff5364';document.querySelector('#fpsMeta').textContent=(1000/Math.max(1,fpsValue)).toFixed(1)+' MS / '+(fpsValue>=50?'SMOOTH':fpsValue>=30?'MID':'LOW')}const timeScale=slow?slowScale:1,dt=clampNumber(realDt*timeScale,0,maxFrameDelta);updateWeather(dt);updateVehicleAndWeapon(dt);updateSpecialProps(dt);accumulator=Math.min(accumulator+dt,physicsStep*maxSubSteps);let subSteps=0;while(accumulator>=physicsStep&&subSteps<maxSubSteps){updateAIDummies(physicsStep);applySpaceMagnetForces();applyVehicleSweepSafety();applyProjectileSweepSafety();world.step(physicsStep);accumulator-=physicsStep;subSteps++}updateRagdollGroupStates(dt);updateSpaceRecovery(dt);validateGeneralPhysics();
+function animate(now){if(!loopRunning)return;rafId=0;const rawDelta=lastFrameTime?Math.max(0,(now-lastFrameTime)/1000):0;lastFrameTime=now;const realDt=Math.min(rawDelta,maxFrameDelta);terrainClock+=realDt;if(terrainGroup.userData.spaceClouds)terrainGroup.userData.spaceClouds.rotation.y+=.00065;if(terrainGroup.userData.spaceDebris)for(const rock of terrainGroup.userData.spaceDebris){rock.rotation.x+=rock.userData.spin;rock.rotation.y+=rock.userData.spin*.7}if(terrainGroup.userData.windmill)terrainGroup.userData.windmill.rotation.z=Math.sin(terrainClock*.16)*.035+terrainClock*.32;if(waterSurface&&waterBase){const a=waterSurface.geometry.attributes.position;for(let i=0;i<a.count;i++){const x=waterBase[i*3],z=waterBase[i*3+1];a.array[i*3+2]=Math.sin(x*.72+terrainClock*1.8)*.045+Math.sin(z*.48-terrainClock*1.25)*.035}a.needsUpdate=true;waterSurface.geometry.computeVertexNormals()}const splashes=terrainGroup.userData.splashes||[];for(let i=splashes.length-1;i>=0;i--){const d=splashes[i];d.life-=realDt;d.v.y-=5*realDt;d.mesh.position.addScaledVector(d.v,realDt);d.mesh.material.opacity=Math.max(0,d.life/.55);if(d.life<=0){terrainGroup.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose();splashes.splice(i,1)}}fpsFrames++;if(now-fpsStamp>=500){fpsValue=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;stats();lowFpsStreak=fpsValue<25?lowFpsStreak+1:0;if(lowFpsStreak>=3&&now-lastPerfHint>12000&&currentQuality!=='ultraLow'){lastPerfHint=now;notify('FPS niedrig – im Grafik-Menü MEDIUM oder LOW wählen.')};if(currentQuality==='ultraHigh'&&now>=adaptiveCheckAt){adaptiveCheckAt=now+1800;const target=Math.min(devicePixelRatio,qualityPresets.ultraHigh.pixel);if(fpsValue<47)adaptivePixelRatio=Math.max(1.2,adaptivePixelRatio-.12);else if(fpsValue>57)adaptivePixelRatio=Math.min(target,adaptivePixelRatio+.06);renderer.setPixelRatio(adaptivePixelRatio)}const shown=Math.min(60,fpsValue);document.querySelector('#fpsValue').textContent=fpsValue;const fill=document.querySelector('#fpsFill');fill.style.width=(shown/60*100)+'%';fill.style.background=fpsValue>=50?'#48d597':fpsValue>=30?'#f2bd4b':'#ff5364';document.querySelector('#fpsMeta').textContent=(1000/Math.max(1,fpsValue)).toFixed(1)+' MS / '+(fpsValue>=50?'SMOOTH':fpsValue>=30?'MID':'LOW')}const timeScale=slow?slowScale:1,dt=clampNumber(realDt*timeScale,0,maxFrameDelta);updateWeather(dt);updateVehicleAndWeapon(dt);accumulator=Math.min(accumulator+dt,physicsStep*maxSubSteps);let subSteps=0;while(accumulator>=physicsStep&&subSteps<maxSubSteps){updateVehiclePhysics(physicsStep);updateSpecialProps(physicsStep);updateAIDummies(physicsStep);applySpaceMagnetForces();applyVehicleSweepSafety();applyProjectileSweepSafety();world.step(physicsStep);accumulator-=physicsStep;subSteps++}updateRagdollGroupStates(dt);updateSpaceRecovery(dt);validateGeneralPhysics();
  const interpolationAlpha=clampNumber(accumulator/physicsStep,0,1);
  for(const o of objects){
   if(o.ragdollGroup)validateRagdollBody(o);
