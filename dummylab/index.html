@@ -689,20 +689,20 @@ function applyVehicleSweepSafety(){
    const distance=start.distanceTo(hitPoint);if(distance<nearestDistance){nearestDistance=distance;nearest={body:hitBody,point:hitPoint.clone()}}
   });
   if(!nearest)continue;
-  const contactTravel=nearestDistance;if(contactTravel>planned+.035)continue;
-  const incoming=body.velocity.clone(),target=nearest.body,targetPointVelocity=new CANNON.Vec3(),targetLinearVelocity=target.velocity?.clone()||new CANNON.Vec3();
+  const contactTravel=nearestDistance,incoming=body.velocity.clone(),target=nearest.body,targetPointVelocity=new CANNON.Vec3(),targetLinearVelocity=target.velocity?.clone()||new CANNON.Vec3();
   if(target.getVelocityAtWorldPoint)target.getVelocityAtWorldPoint(nearest.point,targetPointVelocity);else targetPointVelocity.copy(targetLinearVelocity);
+  const closing=Math.max(0,incoming.dot(direction)-targetPointVelocity.dot(direction)),plannedClosing=closing*physicsStep;
+  if(contactTravel>plannedClosing+.035)continue;
   const impactAccepted=emitSyntheticImpact(body,target,nearest.point,direction,incoming,targetLinearVelocity);
   if(impactAccepted&&target.mass>0&&!itemByBody.get(target)?.ragdollGroup){
-   const relativeSpeed=Math.max(0,incoming.dot(direction)-targetPointVelocity.dot(direction));
    const reducedMass=body.mass*target.mass/Math.max(.001,body.mass+target.mass);
-   const impulseMagnitude=clampNumber(relativeSpeed*reducedMass*.18,.35,22);
+   const impulseMagnitude=clampNumber(closing*reducedMass*.18,.35,22);
    const impulse=direction.clone().scale(impulseMagnitude),targetArm=nearest.point.vsub(target.position),vehicleArm=nearest.point.vsub(body.position);
    target.wakeUp();target.applyImpulse(impulse,targetArm);
    body.applyImpulse(impulse.clone().scale(-.12),vehicleArm);
   }
-  const allowedTravel=Math.max(0,contactTravel-.10),allowedSpeed=allowedTravel/Math.max(physicsStep,.0001),closing=body.velocity.dot(direction);
-  if(closing>allowedSpeed){const reduction=closing-allowedSpeed;body.velocity.x-=direction.x*reduction;body.velocity.y-=direction.y*reduction;body.velocity.z-=direction.z*reduction;body.wakeUp()}
+  const allowedTravel=Math.max(0,contactTravel-.10),allowedClosingSpeed=allowedTravel/Math.max(physicsStep,.0001);
+  if(closing>allowedClosingSpeed){const reduction=closing-allowedClosingSpeed;body.velocity.x-=direction.x*reduction;body.velocity.y-=direction.y*reduction;body.velocity.z-=direction.z*reduction;body.wakeUp()}
  }
 }
 function validateGeneralPhysics(){
