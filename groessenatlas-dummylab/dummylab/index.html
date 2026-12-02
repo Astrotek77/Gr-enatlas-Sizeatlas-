@@ -677,8 +677,8 @@ function applyVehicleSweepSafety(){
  for(const vehicle of vehicles){
   const body=vehicle.item.body,speed=body.velocity.length();if(speed<12||body.type!==CANNON.Body.DYNAMIC)continue;
   const direction=body.velocity.clone();direction.normalize();
-  const forward=new CANNON.Vec3(0,0,-1),right=new CANNON.Vec3(1,0,0);body.quaternion.vmult(forward,forward);body.quaternion.vmult(right,right);
-  const projectedRadius=1.525*Math.abs(direction.dot(forward))+.875*Math.abs(direction.dot(right))+.08;
+  const forward=new CANNON.Vec3(0,0,-1),right=new CANNON.Vec3(1,0,0),up=new CANNON.Vec3(0,1,0);body.quaternion.vmult(forward,forward);body.quaternion.vmult(right,right);body.quaternion.vmult(up,up);
+  const projectedRadius=1.525*Math.abs(direction.dot(forward))+.875*Math.abs(direction.dot(right))+.29*Math.abs(direction.dot(up))+.08;
   const planned=speed*physicsStep,start=body.position.vadd(direction.clone().scale(projectedRadius),new CANNON.Vec3()),end=start.vadd(direction.clone().scale(planned+.34),new CANNON.Vec3());
   let nearest=null,nearestDistance=Infinity;
   world.raycastAll(start,end,{skipBackfaces:true},result=>{
