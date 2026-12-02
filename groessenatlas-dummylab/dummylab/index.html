@@ -603,6 +603,8 @@ function applyProjectileSweepSafety(){
   body.position.copy(stop);body.previousPosition.copy(stop);body.interpolatedPosition.copy(stop);body.aabbNeedsUpdate=true;body.updateAABB();
   const incoming=body.velocity.clone(),impactNormal=direction.clone();
   emitSyntheticImpact(body,nearest.body,nearest.point,impactNormal,incoming,nearest.body.velocity.clone());
+  const targetArm=nearest.point.vsub(nearest.body.position),projectileImpulse=incoming.clone().scale(clampNumber(body.mass,.02,1));
+  nearest.body.wakeUp();nearest.body.applyImpulse(projectileImpulse,targetArm);
   body.velocity.scale(.04,body.velocity);body.angularVelocity.set(0,0,0);body.wakeUp();projectile.projectileSpent=true;
   const target=itemByBody.get(nearest.body);if(target){target.body.wakeUp();target.flashTimer=.22;const point=new THREE.Vector3(nearest.point.x,nearest.point.y,nearest.point.z),impact=spawnImpactFlash(point,0xffbd66,4.2,2.8,.15);if(impact)impactLights.push(impact);if(target.ragdollGroup&&bloodLevel>0)bloodBurst(point,4,target,new THREE.Vector3(nearest.normal.x,nearest.normal.y,nearest.normal.z))}
  }
@@ -1169,7 +1171,9 @@ function fireSniperRound(origin,dir){
  if(best){
   const rayBody=new CANNON.Body({mass:0});rayBody.position.set(hitPoint.x-dir.x*.02,hitPoint.y-dir.y*.02,hitPoint.z-dir.z*.02);
   const incoming=new CANNON.Vec3(dir.x*34,dir.y*34,dir.z*34),normal=new CANNON.Vec3(dir.x,dir.y,dir.z);
-  emitSyntheticImpact(rayBody,best.body,new CANNON.Vec3(hitPoint.x,hitPoint.y,hitPoint.z),normal,incoming,best.body.velocity.clone());
+  const contactPoint=new CANNON.Vec3(hitPoint.x,hitPoint.y,hitPoint.z);
+  emitSyntheticImpact(rayBody,best.body,contactPoint,normal,incoming,best.body.velocity.clone());
+  const targetArm=contactPoint.vsub(best.body.position);best.body.wakeUp();best.body.applyImpulse(incoming.clone(),targetArm);
   best.flashTimer=.25;notify('SNIPER HIT · IMPACT BUS');
  }else notify('SNIPER SHOT');
  shakeTime=.08;shakeStrength=.035;
