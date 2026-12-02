@@ -410,29 +410,32 @@ subscribeImpact(event=>{
   }
  }
 });
+let ragdollStateFrame=0;
 function updateRagdollGroupStates(dt){
- const seen=new Set(),now=performance.now();
+ const frame=++ragdollStateFrame,now=performance.now();
  for(const item of objects){
-  const group=item.ragdollGroup;if(!group||seen.has(group))continue;seen.add(group);
+  const group=item.ragdollGroup;if(!group||group.lastStateFrame===frame)continue;group.lastStateFrame=frame;
   if(group.frozen){group.status='FROZEN';continue}
   let maxSpeed=0,maxAngular=0,allSleeping=true;
   for(const part of group.items){
    const b=part.body;maxSpeed=Math.max(maxSpeed,b.velocity.length());maxAngular=Math.max(maxAngular,b.angularVelocity.length());
    if(b.sleepState!==CANNON.Body.SLEEPING)allSleeping=false;
   }
-  if(now<(group.impactUntil||0)){group.status='IMPACT';continue}
+  if(now<(group.impactUntil||0)){if(group.sleepingSynced){for(const part of group.items)if(part.body.type===CANNON.Body.DYNAMIC)part.body.wakeUp();group.sleepingSynced=false}group.status='IMPACT';continue}
+  if(!allSleeping&&group.sleepingSynced){for(const part of group.items)if(part.body.type===CANNON.Body.DYNAMIC)part.body.wakeUp();group.sleepingSynced=false;}
   if(maxSpeed>2.2){group.status='AIRBORNE';group.sleepTimer=0}
   else if(maxSpeed>.22||maxAngular>.45){group.status='SETTLING';group.sleepTimer=0}
   else{
    group.sleepTimer=(group.sleepTimer||0)+dt;
    if(group.sleepTimer>.85){
     for(const part of group.items)if(part.body.type===CANNON.Body.DYNAMIC)part.body.sleep();
-    group.status='SLEEPING';
+    group.sleepingSynced=true;group.status='SLEEPING';
    }else group.status='ACTIVE';
   }
-  if(allSleeping)group.status='SLEEPING';
+  if(allSleeping){group.sleepingSynced=true;group.status='SLEEPING'}
  }
 }
+let spaceRecoveryFrame=0;
 function updateSpaceRecovery(dt){
  if(terrainMode!=='space')return;
  const now=performance.now(),safe=(p)=>p&&Math.hypot(p.x,p.z)<18.5&&p.y>-1.2&&p.y<13;
@@ -446,16 +449,16 @@ function updateSpaceRecovery(dt){
    notify('ORBITAL RECOVERY · FAHRZEUG ZUR STATION ZURÜCKGEBRACHT');
   }
  }
- const seen=new Set();
+ const frame=++spaceRecoveryFrame;
  for(const item of objects){
-  const group=item.ragdollGroup;if(!group||seen.has(group))continue;seen.add(group);
+  const group=item.ragdollGroup;if(!group||group.lastRecoveryFrame===frame)continue;group.lastRecoveryFrame=frame;
   let cx=0,cy=0,cz=0;for(const part of group.items){cx+=part.body.position.x;cy+=part.body.position.y;cz+=part.body.position.z}
-  const count=Math.max(1,group.items.length),center=new CANNON.Vec3(cx/count,cy/count,cz/count);
-  if(safe(center))group.lastSafePosition.copy(center);
-  if((Math.hypot(center.x,center.z)>43||center.y<-17||center.y>48)&&now-(group.lastRecovery||0)>1800){
-   group.lastRecovery=now;const target=group.lastSafePosition||new CANNON.Vec3(0,1.2,0),offset=target.vsub(center);
-   for(const part of group.items){const b=part.body;b.position.vadd(offset,b.position);b.previousPosition.vadd(offset,b.previousPosition);b.interpolatedPosition.vadd(offset,b.interpolatedPosition);b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0);b.force.set(0,0,0);b.torque.set(0,0,0);b.aabbNeedsUpdate=true;b.wakeUp()}
-   group.status='ACTIVE';group.sleepTimer=0;notify('ORBITAL RECOVERY · GANZER DUMMY ZUR STATION ZURÜCKGEBRACHT');
+  const count=Math.max(1,group.items.length);cx/=count;cy/=count;cz/=count;
+  if(Math.hypot(cx,cz)<18.5&&cy>-1.2&&cy<13)group.lastSafePosition.set(cx,cy,cz);
+  if((Math.hypot(cx,cz)>43||cy<-17||cy>48)&&now-(group.lastRecovery||0)>1800){
+   group.lastRecovery=now;const target=group.lastSafePosition,ox=target.x-cx,oy=target.y-cy,oz=target.z-cz;
+   for(const part of group.items){const b=part.body;b.position.x+=ox;b.position.y+=oy;b.position.z+=oz;b.previousPosition.x+=ox;b.previousPosition.y+=oy;b.previousPosition.z+=oz;b.interpolatedPosition.x+=ox;b.interpolatedPosition.y+=oy;b.interpolatedPosition.z+=oz;b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0);b.force.set(0,0,0);b.torque.set(0,0,0);b.aabbNeedsUpdate=true;b.updateAABB();b.wakeUp()}
+   world.broadphase.dirty=true;group.status='ACTIVE';group.sleepTimer=0;group.sleepingSynced=false;group.impactUntil=now+180;notify('ORBITAL RECOVERY · GANZER DUMMY ZUR STATION ZURÜCKGEBRACHT');
   }
  }
 }
