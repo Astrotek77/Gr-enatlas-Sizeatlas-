@@ -657,7 +657,7 @@ function applyProjectileSweepSafety(){
   const from=body.position,to=body.position.vadd(body.velocity.clone().scale(physicsStep),new CANNON.Vec3());
   let nearest=null,nearestDistance=Infinity;
   world.raycastAll(from,to,{skipBackfaces:true},result=>{
-   const hitBody=result.body;if(!hitBody||hitBody===body||hitBody.mass<=0)return;
+   const hitBody=result.body;if(!hitBody||hitBody===body)return;
    const hitPoint=result.hitPointWorld||result.hitPoint;if(!hitPoint)return;
    const distance=from.distanceTo(hitPoint);if(distance<nearestDistance){nearestDistance=distance;nearest={body:hitBody,point:hitPoint.clone(),normal:result.hitNormalWorld?.clone()||new CANNON.Vec3(0,1,0)}}
   });
@@ -668,7 +668,7 @@ function applyProjectileSweepSafety(){
   const incoming=body.velocity.clone(),impactNormal=direction.clone();
   emitSyntheticImpact(body,nearest.body,nearest.point,impactNormal,incoming,nearest.body.velocity.clone());
   const targetArm=nearest.point.vsub(nearest.body.position),projectileImpulse=incoming.clone().scale(clampNumber(body.mass,.02,1));
-  nearest.body.wakeUp();nearest.body.applyImpulse(projectileImpulse,targetArm);
+  if(nearest.body.mass>0){nearest.body.wakeUp();nearest.body.applyImpulse(projectileImpulse,targetArm)}
   body.velocity.scale(.04,body.velocity);body.angularVelocity.set(0,0,0);body.wakeUp();projectile.projectileSpent=true;
   const target=itemByBody.get(nearest.body);if(target){target.body.wakeUp();target.flashTimer=.22;const point=new THREE.Vector3(nearest.point.x,nearest.point.y,nearest.point.z),impact=spawnImpactFlash(point,0xffbd66,4.2,2.8,.15);if(impact)impactLights.push(impact);if(target.ragdollGroup&&bloodLevel>0)bloodBurst(point,4,target,new THREE.Vector3(nearest.normal.x,nearest.normal.y,nearest.normal.z))}
  }
