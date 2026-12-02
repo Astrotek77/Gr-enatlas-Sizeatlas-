@@ -1196,10 +1196,14 @@ function hitWithBat(power){
   const along=delta.dot(dir);if(along<.25||along>4.1)continue;
   const closest=origin.clone().addScaledVector(dir,along);
   const side=delta.distanceTo(closest);if(side>1.05)continue;
-  const strength=5+power*27;const impulse=dir.clone().add(new THREE.Vector3(0,.22+power*.22,0)).normalize().multiplyScalar(strength);
-  item.body.wakeUp();item.body.applyImpulse(new CANNON.Vec3(impulse.x,impulse.y,impulse.z));
-  item.body.applyTorque(new CANNON.Vec3((Math.random()-.5)*power*9,power*5,(Math.random()-.5)*power*9));
-  if(item.ragdollGroup&&bloodLevel>0)bloodBurst(new THREE.Vector3(item.body.position.x,item.body.position.y,item.body.position.z),3+power*7,item);
+  const strength=5+power*27,impulse=dir.clone().add(new THREE.Vector3(0,.22+power*.22,0)).normalize().multiplyScalar(strength);
+  const center=new THREE.Vector3(item.body.position.x,item.body.position.y,item.body.position.z),radius=Math.max(.15,Math.min(...item.size)*.45);
+  const hitPoint=center.clone().addScaledVector(dir,-radius),source=new CANNON.Body({mass:0});
+  source.position.set(origin.x,origin.y,origin.z);
+  const incoming=new CANNON.Vec3(impulse.x,impulse.y,impulse.z),normal=new CANNON.Vec3(impulse.x,impulse.y,impulse.z);normal.normalize();
+  emitSyntheticImpact(source,item.body,new CANNON.Vec3(hitPoint.x,hitPoint.y,hitPoint.z),normal,incoming,item.body.velocity.clone());
+  const arm=new CANNON.Vec3(hitPoint.x-item.body.position.x,hitPoint.y-item.body.position.y,hitPoint.z-item.body.position.z);
+  item.body.wakeUp();item.body.applyImpulse(incoming,arm);
   item.flashTimer=.18;hits++;
  }
  if(hits){shakeTime=.12+power*.12;shakeStrength=.025+power*.075;notify('BAT HIT · POWER '+Math.round(power*100)+'%')}
