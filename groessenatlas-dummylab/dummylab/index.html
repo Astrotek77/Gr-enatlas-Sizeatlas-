@@ -341,12 +341,14 @@ function emitImpact(sourceBody,event,velocityOverrides=null){
  if(contact.ri&&bodyA.position)bodyA.position.vadd(contact.ri,point);
  else if(contact.rj&&bodyB.position)bodyB.position.vadd(contact.rj,point);
  else point.set((bodyA.position.x+bodyB.position.x)*.5,(bodyA.position.y+bodyB.position.y)*.5,(bodyA.position.z+bodyB.position.z)*.5);
+ if(![point.x,point.y,point.z].every(Number.isFinite))return false;
  const velocityA=new CANNON.Vec3(),velocityB=new CANNON.Vec3();
  if(bodyA.getVelocityAtWorldPoint)bodyA.getVelocityAtWorldPoint(point,velocityA);else velocityA.copy(bodyA.velocity||new CANNON.Vec3());
  if(bodyB.getVelocityAtWorldPoint)bodyB.getVelocityAtWorldPoint(point,velocityB);else velocityB.copy(bodyB.velocity||new CANNON.Vec3());
  if(velocityOverrides?.velocityA)velocityA.vadd(velocityOverrides.velocityA.vsub(bodyA.velocity),velocityA);
  if(velocityOverrides?.velocityB)velocityB.vadd(velocityOverrides.velocityB.vsub(bodyB.velocity),velocityB);
  const relativeVelocity=velocityB.vsub(velocityA),normalSpeed=Math.max(0,-relativeVelocity.dot(normal));
+ if(![velocityA.x,velocityA.y,velocityA.z,velocityB.x,velocityB.y,velocityB.z,relativeVelocity.x,relativeVelocity.y,relativeVelocity.z,normalSpeed].every(Number.isFinite))return false;
  const invMassA=Math.max(0,bodyA.invMass||0),invMassB=Math.max(0,bodyB.invMass||0);
  const rotationalTerm=(body,arm)=>{if(!body.invInertiaWorld||body.invMass<=0)return 0;const cross=arm.cross(normal),rotated=new CANNON.Vec3();body.invInertiaWorld.vmult(cross,rotated);return Math.max(0,rotated.cross(arm).dot(normal))};
  const armA=point.vsub(bodyA.position),armB=point.vsub(bodyB.position);
