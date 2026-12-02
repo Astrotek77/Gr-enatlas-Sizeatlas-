@@ -329,6 +329,11 @@ function emitImpact(sourceBody,event){
  const bodyA=contact.bi||sourceBody,bodyB=contact.bj||event.body;
  if(!bodyA||!bodyB||bodyA===bodyB)return;
  const now=performance.now();
+ const itemA=itemByBody.get(bodyA)||null,itemB=itemByBody.get(bodyB)||null;
+ const entityKey=item=>item?.ragdollGroup?item.ragdollGroup.id:(vehicleByBody.get(item?.body)?.impactId||('body-'+(item?.body?.id??'none')));
+ const keyA=entityKey(itemA)||('body-'+bodyA.id),keyB=entityKey(itemB)||('body-'+bodyB.id);
+ const pairKey=keyA<keyB?keyA+'|'+keyB:keyB+'|'+keyA;
+ const previous=impactSystem.lastPair.get(pairKey);
  const normal=contact.ni?contact.ni.clone():new CANNON.Vec3(0,1,0);
  if(![normal.x,normal.y,normal.z].every(Number.isFinite)||normal.lengthSquared()<.5)return;
  normal.normalize();
@@ -351,12 +356,6 @@ function emitImpact(sourceBody,event){
  if(normalSpeed<1.35&&impactEnergy<2.5)return;
  impactSystem.lastPair.set(pairKey,{time:now,energy:impactEnergy});impactSystem.events++;
  if(impactSystem.lastPair.size>900){for(const [key,entry] of impactSystem.lastPair)if(now-entry.time>1200)impactSystem.lastPair.delete(key)}
- const itemA=itemByBody.get(bodyA)||null,itemB=itemByBody.get(bodyB)||null;
- const entityKey=item=>item?.ragdollGroup?item.ragdollGroup.id:(vehicleByBody.get(item?.body)?.impactId||('body-'+(item?.body?.id??'none')));
- const keyA=entityKey(itemA)||('body-'+bodyA.id),keyB=entityKey(itemB)||('body-'+bodyB.id);
- const pairKey=keyA<keyB?keyA+'|'+keyB:keyB+'|'+keyA;
- const previous=impactSystem.lastPair.get(pairKey);
- if(previous&&now-previous.time<72&&impactEnergy<Math.max(8,previous.energy*1.65)){impactSystem.dropped++;return}
  const typeOf=(body,item)=>item?.ragdollGroup?'ragdoll':vehicleByBody.has(body)?'vehicle':body.mass>0?'prop':body.material===matBody?'obstacle':'terrain';
  const materialOf=body=>body.material===matFloor?'floor':body.material===matBody?'standard-body':body.material?.name||body.material?.id||'default';
  const eventData={
@@ -501,6 +500,8 @@ function updateRagdollGroupStates(dt){
   if(maxSpeed>2.2){group.status='AIRBORNE';group.sleepTimer=0}
   else if(maxSpeed>.22||maxAngular>.45){group.status='SETTLING';group.sleepTimer=0}
   else{
+   // Ignore solver-scale micro motion while settling; real contacts still wake the whole group through the impact bus.
+   for(const part of group.items){const body=part.body;if(body.type!==CANNON.Body.DYNAMIC)continue;if(body.velocity.length()<.075)body.velocity.set(0,0,0);if(body.angularVelocity.length()<.12)body.angularVelocity.set(0,0,0)}
    group.sleepTimer=(group.sleepTimer||0)+dt;
    if(group.sleepTimer>.85){
     for(const part of group.items)if(part.body.type===CANNON.Body.DYNAMIC)part.body.sleep();
@@ -508,6 +509,7 @@ function updateRagdollGroupStates(dt){
    }else group.status='ACTIVE';
   }
   if(allSleeping){group.sleepingSynced=true;group.status='SLEEPING'}
+  else if(group.sleepingSynced){for(const part of group.items)if(part.body.type===CANNON.Body.DYNAMIC)part.body.wakeUp();group.sleepingSynced=false;}
  }
 }
 let spaceRecoveryFrame=0;
@@ -575,6 +577,15 @@ const bloodParticlePool=new EffectPool(
 );
 
 let lastGeneralPhysicsSafety=0;
+function emitSyntheticImpact(bodyA,bodyB,point,normal,velocityA,velocityB){
+ if(!bodyA||!bodyB||!point||!normal)return;
+ const ni=normal.clone();if(ni.lengthSquared()<.5)return;ni.normalize();
+ const contact={bi:bodyA,bj:bodyB,ri:point.vsub(bodyA.position),rj:point.vsub(bodyB.position),ni};
+ const originalA=bodyA.velocity,originalB=bodyB.velocity;
+ if(velocityA)bodyA.velocity.copy(velocityA);if(velocityB)bodyB.velocity.copy(velocityB);
+ emitImpact(bodyA,{body:bodyB,contact});
+ if(velocityA&&originalA)bodyA.velocity.copy(originalA);if(velocityB&&originalB)bodyB.velocity.copy(originalB);
+}
 function applyProjectileSweepSafety(){
  for(const projectile of objects){
   if(!projectile.isProjectile||projectile.projectileSpent||projectile.body.type!==CANNON.Body.DYNAMIC)continue;
@@ -590,6 +601,8 @@ function applyProjectileSweepSafety(){
   const direction=body.velocity.clone();direction.normalize();
   const stop=nearest.point.vsub(direction.scale(projectile.projectileRadius+.012),new CANNON.Vec3());
   body.position.copy(stop);body.previousPosition.copy(stop);body.interpolatedPosition.copy(stop);body.aabbNeedsUpdate=true;body.updateAABB();
+  const incoming=body.velocity.clone(),impactNormal=direction.clone().negate();
+  emitSyntheticImpact(body,nearest.body,nearest.point,impactNormal,incoming,nearest.body.velocity.clone());
   body.velocity.scale(.04,body.velocity);body.angularVelocity.set(0,0,0);body.wakeUp();projectile.projectileSpent=true;
   const target=itemByBody.get(nearest.body);if(target){target.body.wakeUp();target.flashTimer=.22;const point=new THREE.Vector3(nearest.point.x,nearest.point.y,nearest.point.z),impact=spawnImpactFlash(point,0xffbd66,4.2,2.8,.15);if(impact)impactLights.push(impact);if(target.ragdollGroup&&bloodLevel>0)bloodBurst(point,4,target,new THREE.Vector3(nearest.normal.x,nearest.normal.y,nearest.normal.z))}
  }
@@ -1153,7 +1166,12 @@ function fireSniperRound(origin,dir){
  for(const item of objects){if(item===activeVehicle?.item)continue;const center=new THREE.Vector3(item.body.position.x,item.body.position.y,item.body.position.z);const delta=center.clone().sub(origin),along=delta.dot(dir);if(along<.35||along>maxRange)continue;const closest=origin.clone().addScaledVector(dir,along),side=center.distanceTo(closest),radius=Math.max(.22,Math.min(.78,Math.max(...item.size)*.34));if(side<radius&&along<bestAlong){best=item;bestAlong=along}}
  const hitPoint=origin.clone().addScaledVector(dir,best?bestAlong:maxRange),exitPoint=best?hitPoint.clone().addScaledVector(dir,Math.max(.5,Math.min(1.15,Math.max(...best.size)*.42))):hitPoint.clone().addScaledVector(dir,.1);
  const geometry=new THREE.BufferGeometry().setFromPoints([origin.clone().addScaledVector(dir,.45),exitPoint]);const material=new THREE.LineBasicMaterial({color:0xffe6a3,transparent:true,opacity:1});const tracer=new THREE.Line(geometry,material);scene.add(tracer);sniperTracers.push({mesh:tracer,life:.2,maxLife:.2});
- if(best){best.body.wakeUp();best.body.applyImpulse(new CANNON.Vec3(dir.x*34,dir.y*34,dir.z*34));best.flashTimer=.25;const impact=spawnImpactFlash(hitPoint,0xffd18a,3.8,2.4,.14);if(impact)impactLights.push(impact);if(best.ragdollGroup&&bloodLevel>0)bloodBurst(hitPoint,5,best);notify('SNIPER HIT · PENETRATION')}else notify('SNIPER SHOT');
+ if(best){
+  const rayBody=new CANNON.Body({mass:0});rayBody.position.set(hitPoint.x-dir.x*.02,hitPoint.y-dir.y*.02,hitPoint.z-dir.z*.02);
+  const incoming=new CANNON.Vec3(dir.x*34,dir.y*34,dir.z*34),normal=new CANNON.Vec3(-dir.x,-dir.y,-dir.z);
+  emitSyntheticImpact(rayBody,best.body,new CANNON.Vec3(hitPoint.x,hitPoint.y,hitPoint.z),normal,incoming,best.body.velocity.clone());
+  best.flashTimer=.25;notify('SNIPER HIT · IMPACT BUS');
+ }else notify('SNIPER SHOT');
  shakeTime=.08;shakeStrength=.035;
 }
 function fireWeapon(){
