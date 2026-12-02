@@ -701,8 +701,10 @@ function applyVehicleSweepSafety(){
    target.wakeUp();target.applyImpulse(impulse,targetArm);
    body.applyImpulse(impulse.clone().scale(-.12),vehicleArm);
   }
-  const allowedTravel=Math.max(0,contactTravel-.10),allowedClosingSpeed=allowedTravel/Math.max(physicsStep,.0001);
-  if(closing>allowedClosingSpeed){const reduction=closing-allowedClosingSpeed;body.velocity.x-=direction.x*reduction;body.velocity.y-=direction.y*reduction;body.velocity.z-=direction.z*reduction;body.wakeUp()}
+  const allowedTravel=Math.max(0,contactTravel-.10),allowedClosingSpeed=allowedTravel/Math.max(physicsStep,.0001),postImpactTargetVelocity=new CANNON.Vec3();
+  if(target.getVelocityAtWorldPoint)target.getVelocityAtWorldPoint(nearest.point,postImpactTargetVelocity);else postImpactTargetVelocity.copy(target.velocity||new CANNON.Vec3());
+  const closingAfter=Math.max(0,body.velocity.dot(direction)-postImpactTargetVelocity.dot(direction));
+  if(closingAfter>allowedClosingSpeed){const reduction=closingAfter-allowedClosingSpeed;body.velocity.x-=direction.x*reduction;body.velocity.y-=direction.y*reduction;body.velocity.z-=direction.z*reduction;body.wakeUp()}
  }
 }
 function validateGeneralPhysics(){
