@@ -579,7 +579,7 @@ function updateSpaceRecovery(dt){
  }
 }
 
-const magnetSamplePoint=new CANNON.Vec3();let magnetForceFrame=0;
+const magnetSamplePoint=new CANNON.Vec3(),magnetForceVector=new CANNON.Vec3(),magnetZeroPoint=new CANNON.Vec3();let magnetForceFrame=0;
 function magnetAccelerationAt(x,y,z,zones){let total=0;for(const zone of zones){const nx=1-Math.abs(x-zone.x)/(zone.width*.5),nz=1-Math.abs(z-zone.z)/(zone.depth*.5),height=y-zone.top;if(nx<=0||nz<=0||height<=-.12||height>=zone.range)continue;const edge=Math.min(nx,nz),edgeFade=edge*edge*(3-2*edge),lowerT=clampNumber((height+.12)/.32,0,1),lowerFade=lowerT*lowerT*(3-2*lowerT),upperT=clampNumber(1-height/zone.range,0,1),upperFade=upperT*upperT*(3-2*upperT),strength=edgeFade*lowerFade*upperFade;if(strength>.015)total+=zone.pull*strength}return clampNumber(total,0,6.4)}
 function applySpaceMagnetForces(){
  const zones=terrainGroup.userData.spaceMagnets;if(terrainMode!=='space'||!zones?.length)return;
@@ -587,11 +587,11 @@ function applySpaceMagnetForces(){
  for(const item of objects){
   const body=item.body;if(!body||body.mass<=0||item.frozen||item.projectileSpent||body.type!==CANNON.Body.DYNAMIC)continue;
   const group=item.ragdollGroup;
-  if(group){if(group.lastMagnetFrame===frame)continue;group.lastMagnetFrame=frame;let sum=0,count=0;for(const member of group.items){const partBody=member.body;if(partBody.type!==CANNON.Body.DYNAMIC||partBody.mass<=0)continue;sum+=magnetAccelerationAt(partBody.position.x,partBody.position.y,partBody.position.z,zones);count++}const acceleration=count?clampNumber(sum/count,0,6.4):0;if(acceleration>.01)for(const member of group.items){const partBody=member.body;if(partBody.type===CANNON.Body.DYNAMIC&&partBody.mass>0)partBody.applyForce(new CANNON.Vec3(0,-partBody.mass*acceleration,0),new CANNON.Vec3())}continue}
+  if(group){if(group.lastMagnetFrame===frame)continue;group.lastMagnetFrame=frame;let sum=0,count=0;for(const member of group.items){const partBody=member.body;if(partBody.type!==CANNON.Body.DYNAMIC||partBody.mass<=0)continue;sum+=magnetAccelerationAt(partBody.position.x,partBody.position.y,partBody.position.z,zones);count++}const acceleration=count?clampNumber(sum/count,0,6.4):0;if(acceleration>.01)for(const member of group.items){const partBody=member.body;if(partBody.type===CANNON.Body.DYNAMIC&&partBody.mass>0)magnetForceVector.set(0,-partBody.mass*acceleration,0);partBody.applyForce(magnetForceVector,magnetZeroPoint)}continue}
   const vehicle=vehicleByBody.get(body);let acceleration=0;
   if(vehicle?.suspensionAnchors?.length){let sum=magnetAccelerationAt(body.position.x,body.position.y,body.position.z,zones),samples=1;for(const anchor of vehicle.suspensionAnchors){body.pointToWorldFrame(anchor,magnetSamplePoint);sum+=magnetAccelerationAt(magnetSamplePoint.x,magnetSamplePoint.y,magnetSamplePoint.z,zones);samples++}acceleration=clampNumber(sum/samples,0,6.4)}
   else acceleration=magnetAccelerationAt(body.position.x,body.position.y,body.position.z,zones);
-  if(acceleration>.01)body.applyForce(new CANNON.Vec3(0,-body.mass*acceleration,0),new CANNON.Vec3(0,0,0));
+  if(acceleration>.01)magnetForceVector.set(0,-body.mass*acceleration,0);body.applyForce(magnetForceVector,magnetZeroPoint);
  }
 }
 
