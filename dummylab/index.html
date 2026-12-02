@@ -419,7 +419,7 @@ function applyVehicleRagdollContact(event,vehicle,item,vehicleIsA){
  const memberIndex=group.items.indexOf(item);if(memberIndex<0)return;
  const ragdollBody=item.body,point=new CANNON.Vec3(event.point.x,event.point.y,event.point.z);
  const outward=new CANNON.Vec3(event.normal.x,event.normal.y,event.normal.z);
- if(vehicleIsA)outward.negate(outward);
+ if(!vehicleIsA)outward.negate(outward);
  const impulseMagnitude=clampNumber(event.effectiveMass*event.normalSpeed*.16,.35,18);
  const impulse=outward.scale(impulseMagnitude);
  const now=event.timestamp;
@@ -430,15 +430,15 @@ function applyVehicleRagdollContact(event,vehicle,item,vehicleIsA){
  const localArm=new CANNON.Vec3(point.x-ragdollBody.position.x,point.y-ragdollBody.position.y,point.z-ragdollBody.position.z);
  ragdollBody.applyImpulse(impulse,localArm);
  // Small group-wide follow-through; the contacted limb receives most of the impulse.
- const follow=impulse.scale(.055);
+ const follow=impulse.clone().scale(.055);
  for(let i=0;i<group.items.length;i++){
   if(i===memberIndex)continue;
   const member=group.items[i],body=member.body;if(body.type!==CANNON.Body.DYNAMIC)continue;
   const distance=body.position.distanceTo(point),weight=clampNumber(1-distance/2.6,0,.22);
-  if(weight>.005)body.applyImpulse(follow.scale(weight),new CANNON.Vec3());
+  if(weight>.005)body.applyImpulse(follow.clone().scale(weight),new CANNON.Vec3());
  }
  const vehicleBody=vehicle.item.body,vehicleArm=new CANNON.Vec3(point.x-vehicleBody.position.x,point.y-vehicleBody.position.y,point.z-vehicleBody.position.z);
- const counter=impulse.scale(-.075);vehicleBody.applyImpulse(counter,vehicleArm);vehicleBody.wakeUp();
+ const counter=impulse.clone().scale(-.075);vehicleBody.applyImpulse(counter,vehicleArm);vehicleBody.wakeUp();
  const damage=clampNumber(event.impactEnergy/90000,0,.035);
  if(damage>0){
   const local=vehicleBody.pointToLocalFrame(point),zone=impactZoneFor(vehicle.item,point),cfg=vehicle.zoneConfig[zone];
@@ -1320,18 +1320,12 @@ function buildVehicleStructureFrame(parent){
  const axis=new THREE.Vector3(0,1,0),beams=links.map(([a,b])=>{const mesh=new THREE.Mesh(geometry,material);mesh.visible=false;mesh.castShadow=true;parent.add(mesh);return {a,b,mesh,direction:new THREE.Vector3(),midpoint:new THREE.Vector3()}});
  return {nodes,beams,axis,material,geometry};
 }
-function updateVehicleStructureFrame(vehicle,smooth){
+function updateVehicleStructureFrame(vehicle,smooth,dt){
  const z=vehicle.zoneDamage,nodes=vehicle.structure.nodes;
  for(let i=0;i<nodes.length;i++){
   const node=nodes[i],p=node.rest,t=node.target;
-  node.elastic.multiplyScalar(Math.exp(-smooth*2.7));
+  node.elastic.multiplyScalar(Math.exp(-Math.min(.05,dt)*2.7));
   t.copy(p).add(node.permanent).add(node.elastic);
-  if(i===0||i===1||i===4||i===5)t.z+=z.front*.25;
-  if(i===2||i===3||i===6||i===7)t.z-=z.rear*.20;
-  if(i===0||i===2||i===4||i===6)t.x+=z.left*.17;
-  else t.x-=z.right*.17;
-  if(i>=4)t.y-=z.roof*.16;
-  else t.y+=z.underbody*.055;
   t.x=clampNumber(t.x,-.92,.92);t.y=clampNumber(t.y,-.32,1.02);t.z=clampNumber(t.z,-1.42,1.48);
   node.current.lerp(t,smooth);
  }
@@ -1529,7 +1523,7 @@ function updateVehicleAndWeapon(dt){
   const z=vehicle.zoneDamage,visual=vehicle.visualDamage,smooth=1-Math.exp(-dt*8.5);
   for(const key of Object.keys(visual))visual[key]+=(z[key]-visual[key])*smooth;
   const front=visual.front,rear=visual.rear,left=visual.left,right=visual.right,roof=visual.roof,under=visual.underbody;
-  updateVehicleStructureFrame(vehicle,smooth);
+  updateVehicleStructureFrame(vehicle,smooth,dt);
   vehicle.hood.position.y=.24-front*.18;vehicle.hood.position.z=-1.02+front*.12;vehicle.hood.rotation.x=-front*.32;
   vehicle.frontBumper.position.y=-.17-front*.08;vehicle.frontBumper.position.z=-1.52+front*.12;
   vehicle.trunk.position.y=.24-rear*.12;vehicle.trunk.position.z=1.22-rear*.08;
