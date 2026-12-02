@@ -330,7 +330,7 @@ function emitImpact(sourceBody,event){
  if(!bodyA||!bodyB||bodyA===bodyB)return;
  const now=performance.now();
  const itemA=itemByBody.get(bodyA)||null,itemB=itemByBody.get(bodyB)||null;
- const entityKey=item=>item?.ragdollGroup?item.ragdollGroup.id:(vehicleByBody.get(item?.body)?.impactId||('body-'+(item?.body?.id??'none')));
+ const entityKey=item=>!item?null:(item.ragdollGroup?item.ragdollGroup.id:(vehicleByBody.get(item.body)?.impactId||('body-'+item.body.id)));
  const keyA=entityKey(itemA)||('body-'+bodyA.id),keyB=entityKey(itemB)||('body-'+bodyB.id);
  const pairKey=keyA<keyB?keyA+'|'+keyB:keyB+'|'+keyA;
  const previous=impactSystem.lastPair.get(pairKey);
@@ -601,7 +601,7 @@ function applyProjectileSweepSafety(){
   const direction=body.velocity.clone();direction.normalize();
   const stop=nearest.point.vsub(direction.scale(projectile.projectileRadius+.012),new CANNON.Vec3());
   body.position.copy(stop);body.previousPosition.copy(stop);body.interpolatedPosition.copy(stop);body.aabbNeedsUpdate=true;body.updateAABB();
-  const incoming=body.velocity.clone(),impactNormal=direction.clone().negate();
+  const incoming=body.velocity.clone(),impactNormal=direction.clone();
   emitSyntheticImpact(body,nearest.body,nearest.point,impactNormal,incoming,nearest.body.velocity.clone());
   body.velocity.scale(.04,body.velocity);body.angularVelocity.set(0,0,0);body.wakeUp();projectile.projectileSpent=true;
   const target=itemByBody.get(nearest.body);if(target){target.body.wakeUp();target.flashTimer=.22;const point=new THREE.Vector3(nearest.point.x,nearest.point.y,nearest.point.z),impact=spawnImpactFlash(point,0xffbd66,4.2,2.8,.15);if(impact)impactLights.push(impact);if(target.ragdollGroup&&bloodLevel>0)bloodBurst(point,4,target,new THREE.Vector3(nearest.normal.x,nearest.normal.y,nearest.normal.z))}
@@ -1168,7 +1168,7 @@ function fireSniperRound(origin,dir){
  const geometry=new THREE.BufferGeometry().setFromPoints([origin.clone().addScaledVector(dir,.45),exitPoint]);const material=new THREE.LineBasicMaterial({color:0xffe6a3,transparent:true,opacity:1});const tracer=new THREE.Line(geometry,material);scene.add(tracer);sniperTracers.push({mesh:tracer,life:.2,maxLife:.2});
  if(best){
   const rayBody=new CANNON.Body({mass:0});rayBody.position.set(hitPoint.x-dir.x*.02,hitPoint.y-dir.y*.02,hitPoint.z-dir.z*.02);
-  const incoming=new CANNON.Vec3(dir.x*34,dir.y*34,dir.z*34),normal=new CANNON.Vec3(-dir.x,-dir.y,-dir.z);
+  const incoming=new CANNON.Vec3(dir.x*34,dir.y*34,dir.z*34),normal=new CANNON.Vec3(dir.x,dir.y,dir.z);
   emitSyntheticImpact(rayBody,best.body,new CANNON.Vec3(hitPoint.x,hitPoint.y,hitPoint.z),normal,incoming,best.body.velocity.clone());
   best.flashTimer=.25;notify('SNIPER HIT · IMPACT BUS');
  }else notify('SNIPER SHOT');
