@@ -538,11 +538,10 @@ function updateSpaceRecovery(dt){
    notify('ORBITAL RECOVERY · FAHRZEUG ZUR STATION ZURÜCKGEBRACHT');
   }
  }
- const frame=++spaceRecoveryFrame,checkedGroups=new Set();
+ const frame=++spaceRecoveryFrame;
  for(const item of objects){
   const group=item.ragdollGroup;
   if(group){
-   if(checkedGroups.has(group))continue;checkedGroups.add(group);
    if(group.lastRecoveryFrame===frame)continue;group.lastRecoveryFrame=frame;
    let cx=0,cy=0,cz=0,valid=true,allPartsSafe=true,partEscaped=false;
    for(const part of group.items){
