@@ -1253,8 +1253,8 @@ function fireSniperRound(origin,dir){
   const rayBody=new CANNON.Body({mass:0});rayBody.position.set(hitPoint.x-dir.x*.02,hitPoint.y-dir.y*.02,hitPoint.z-dir.z*.02);
   const incoming=new CANNON.Vec3(dir.x*34,dir.y*34,dir.z*34),normal=new CANNON.Vec3(dir.x,dir.y,dir.z);
   const contactPoint=new CANNON.Vec3(hitPoint.x,hitPoint.y,hitPoint.z);
-  emitSyntheticImpact(rayBody,best.body,contactPoint,normal,incoming,best.body.velocity.clone());
-  const targetArm=contactPoint.vsub(best.body.position);best.body.wakeUp();best.body.applyImpulse(incoming.clone(),targetArm);
+  const impactAccepted=emitSyntheticImpact(rayBody,best.body,contactPoint,normal,incoming,best.body.velocity.clone());
+  const targetArm=contactPoint.vsub(best.body.position);if(impactAccepted&&best.body.mass>0){best.body.wakeUp();best.body.applyImpulse(incoming.clone(),targetArm)}
   best.flashTimer=.25;notify('SNIPER HIT · IMPACT BUS');
  }else notify('SNIPER SHOT');
  shakeTime=.08;shakeStrength=.035;
@@ -1286,10 +1286,9 @@ function hitWithBat(power){
   const hitPoint=center.clone().addScaledVector(dir,-radius),source=new CANNON.Body({mass:0});
   source.position.set(origin.x,origin.y,origin.z);
   const incoming=new CANNON.Vec3(impulse.x,impulse.y,impulse.z),normal=new CANNON.Vec3(impulse.x,impulse.y,impulse.z);normal.normalize();
-  emitSyntheticImpact(source,item.body,new CANNON.Vec3(hitPoint.x,hitPoint.y,hitPoint.z),normal,incoming,item.body.velocity.clone());
+  const impactAccepted=emitSyntheticImpact(source,item.body,new CANNON.Vec3(hitPoint.x,hitPoint.y,hitPoint.z),normal,incoming,item.body.velocity.clone());
   const arm=new CANNON.Vec3(hitPoint.x-item.body.position.x,hitPoint.y-item.body.position.y,hitPoint.z-item.body.position.z);
-  item.body.wakeUp();item.body.applyImpulse(incoming,arm);
-  item.flashTimer=.18;hits++;
+  if(impactAccepted&&item.body.mass>0){item.body.wakeUp();item.body.applyImpulse(incoming,arm);item.flashTimer=.18;hits++}
  }
  if(hits){shakeTime=.12+power*.12;shakeStrength=.025+power*.075;notify('BAT HIT · POWER '+Math.round(power*100)+'%')}
 }
