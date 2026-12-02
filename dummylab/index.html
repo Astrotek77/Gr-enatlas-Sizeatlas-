@@ -323,7 +323,7 @@ function emitImpact(sourceBody,event){
  const bodyA=contact.bi||sourceBody,bodyB=contact.bj||event.body;
  if(!bodyA||!bodyB||bodyA===bodyB)return;
  const now=performance.now(),lo=Math.min(bodyA.id,bodyB.id),hi=Math.max(bodyA.id,bodyB.id),pairKey=lo+':'+hi;
- const previous=impactSystem.lastPair.get(pairKey);if(previous&&now-previous.time<72&&impactEnergy<Math.max(8,previous.energy*1.65)){impactSystem.dropped++;return}
+ const previous=impactSystem.lastPair.get(pairKey);
  const normal=contact.ni?contact.ni.clone():new CANNON.Vec3(0,1,0);
  if(![normal.x,normal.y,normal.z].every(Number.isFinite)||normal.lengthSquared()<.5)return;
  normal.normalize();
@@ -342,6 +342,7 @@ function emitImpact(sourceBody,event){
  if(!Number.isFinite(inverseEffectiveMass)||inverseEffectiveMass<=1e-9)return;
  const effectiveMass=clampNumber(1/inverseEffectiveMass,.001,100000);
  const impactEnergy=clampNumber(.5*effectiveMass*normalSpeed*normalSpeed,0,1e8);
+ if(previous&&now-previous.time<72&&impactEnergy<Math.max(8,previous.energy*1.65)){impactSystem.dropped++;return}
  if(normalSpeed<1.35&&impactEnergy<2.5)return;
  impactSystem.lastPair.set(pairKey,{time:now,energy:impactEnergy});impactSystem.events++;
  if(impactSystem.lastPair.size>900){for(const [key,entry] of impactSystem.lastPair)if(now-entry.time>1200)impactSystem.lastPair.delete(key)}
@@ -360,6 +361,27 @@ function emitImpact(sourceBody,event){
  };
  impactSystem.lastEvent=eventData;for(const listener of impactSystem.listeners){try{listener(eventData)}catch(error){console.error('Impact listener failed',error)}}
 }
+function deformVehicleStructure(vehicle,zone,delta){
+ const nodes=vehicle.structure?.nodes;if(!nodes)return;
+ const vectors={
+  front:[[-.025,0,.24], [.025,0,.24],[-.012,0,.06],[.012,0,.06],[-.018,-.012,.12],[.018,-.012,.12],[-.008,-.006,.025],[.008,-.006,.025]],
+  rear:[[-.008,0,-.025],[.008,0,-.025],[-.025,0,-.22],[.025,0,-.22],[-.006,-.006,-.02],[.006,-.006,-.02],[-.018,-.012,-.11],[.018,-.012,-.11]],
+  left:[[.20,0,.015],[.02,0,0],[.20,0,-.015],[.02,0,0],[.12,-.015,0],[.015,-.015,0],[.12,-.015,0],[.015,-.015,0]],
+  right:[[-.02,0,0],[-.20,0,.015],[-.02,0,0],[-.20,0,-.015],[-.015,-.015,0],[-.12,-.015,0],[-.015,-.015,0],[-.12,-.015,0]],
+  roof:[[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,-.20,0],[0,-.20,0],[0,-.20,0],[0,-.20,0]],
+  underbody:[[0,.06,0],[0,.06,0],[0,.06,0],[0,.06,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0]]
+ };
+ const pattern=vectors[zone]||vectors.front,amount=clampNumber(delta*1.35,0,.26);
+ for(let i=0;i<8;i++){
+  const node=nodes[i],v=pattern[i];
+  node.permanent.x=clampNumber(node.permanent.x+v[0]*amount,-.22,.22);
+  node.permanent.y=clampNumber(node.permanent.y+v[1]*amount,-.20,.20);
+  node.permanent.z=clampNumber(node.permanent.z+v[2]*amount,-.28,.28);
+  node.elastic.x=clampNumber(node.elastic.x+v[0]*amount*.42,-.10,.10);
+  node.elastic.y=clampNumber(node.elastic.y+v[1]*amount*.42,-.08,.08);
+  node.elastic.z=clampNumber(node.elastic.z+v[2]*amount*.42,-.12,.12);
+ }
+}
 function applyVehicleImpact(event,vehicle){
  if(!vehicle||event.normalSpeed<2.1)return;
  const zone=vehicle===vehicleByBody.get(event.bodyA)?event.zoneA:event.zoneB;
@@ -368,20 +390,61 @@ function applyVehicleImpact(event,vehicle){
  const directional=clampNumber(event.normalSpeed/Math.max(1,event.relativeVelocity.length()),.22,1);
  const absorption=clampNumber(1-cfg.stiffness*.28,.42,.9);
  const delta=clampNumber(event.impactEnergy/(cfg.resistance*vehicle.profile.structureStrength)*.115*directional*absorption,0,.22);
- state[zone]=clampNumber(state[zone]+delta,0,1);
+ const previousZone=state[zone];state[zone]=clampNumber(state[zone]+delta,0,1);
+ deformVehicleStructure(vehicle,zone,state[zone]-previousZone);
  const coupling={front:[['left',.12],['right',.12],['underbody',.09]],rear:[['left',.10],['right',.10],['underbody',.08]],left:[['front',.11],['rear',.10],['roof',.08]],right:[['front',.11],['rear',.10],['roof',.08]],roof:[['left',.08],['right',.08],['front',.05],['rear',.05]],underbody:[['front',.08],['rear',.08],['left',.06],['right',.06]]};
  for(const [neighbor,share] of coupling[zone]||[])state[neighbor]=clampNumber(state[neighbor]+delta*share,0,1);
  for(const key of Object.keys(state))vehicle.zoneDeformation[key]=Math.max(vehicle.zoneDeformation[key],state[key]*vehicle.zoneConfig[key].maxDeformation);
  vehicle.damage=clampNumber((state.front*.24+state.rear*.19+state.left*.17+state.right*.17+state.roof*.13+state.underbody*.10),0,1);
- if((zone==='front'||zone==='left'||zone==='right')&&event.normalSpeed>6){
-  const localHit=vehicle.item.body.pointToLocalFrame(event.point);const wheel=zone==='front'? (localHit.x<0?0:2):zone==='rear'?(localHit.x<0?1:3):(zone==='left'?(localHit.z>0?1:0):(localHit.z>0?3:2));
-  vehicle.tireHealth[wheel]=Math.max(8,vehicle.tireHealth[wheel]-delta*42);
+ const localHit=vehicle.item.body.pointToLocalFrame(event.point);
+ const wheelIndex=localHit.x<0?(localHit.z<0?0:1):(localHit.z<0?2:3);
+ const corner=vehicle.wheelState[wheelIndex];
+ if(corner){
+  const axleHit=zone==='front'||zone==='rear'||zone==='left'||zone==='right';
+  const hitShare=clampNumber(delta*(event.normalSpeed>6?1.8:1.05),0,.24);
+  corner.springIntegrity=clampNumber(corner.springIntegrity-hitShare*(axleHit?.62:.18),.42,1);
+  corner.damperIntegrity=clampNumber(corner.damperIntegrity-hitShare*(axleHit?.48:.12),.34,1);
+  corner.toe=clampNumber(corner.toe+(localHit.x<0?1:-1)*hitShare*.16,-.12,.12);
+  corner.camber=clampNumber(corner.camber+(localHit.x<0?-1:1)*hitShare*.12,-.10,.10);
+  if(event.normalSpeed>5)vehicle.tireHealth[wheelIndex]=Math.max(0,vehicle.tireHealth[wheelIndex]-delta*42);
  }
  vehicle.lastDamageZone=zone;vehicle.lastImpactTime=event.timestamp;
  if(event.severity==='heavy'||event.severity==='critical'){
   shakeTime=Math.max(shakeTime,event.severity==='critical'?.24:.14);
   shakeStrength=Math.max(shakeStrength,Math.min(.13,.018+event.normalSpeed*.006));
  }
+}
+function applyVehicleRagdollContact(event,vehicle,item,vehicleIsA){
+ const group=item?.ragdollGroup;if(!vehicle||!group||group.frozen||event.normalSpeed<2.7)return;
+ const memberIndex=group.items.indexOf(item);if(memberIndex<0)return;
+ const ragdollBody=item.body,point=new CANNON.Vec3(event.point.x,event.point.y,event.point.z);
+ const outward=new CANNON.Vec3(event.normal.x,event.normal.y,event.normal.z);
+ if(vehicleIsA)outward.negate(outward);
+ const impulseMagnitude=clampNumber(event.effectiveMass*event.normalSpeed*.16,.35,18);
+ const impulse=outward.scale(impulseMagnitude);
+ const now=event.timestamp;
+ if(now-(group.lastImpactWake||0)>55){
+  group.lastImpactWake=now;group.impactUntil=now+340;group.status='IMPACT';group.sleepingSynced=false;group.sleepTimer=0;
+  for(const member of group.items)if(member.body.type===CANNON.Body.DYNAMIC)member.body.wakeUp();
+ }
+ const localArm=new CANNON.Vec3(point.x-ragdollBody.position.x,point.y-ragdollBody.position.y,point.z-ragdollBody.position.z);
+ ragdollBody.applyImpulse(impulse,localArm);
+ // Small group-wide follow-through; the contacted limb receives most of the impulse.
+ const follow=impulse.scale(.055);
+ for(let i=0;i<group.items.length;i++){
+  if(i===memberIndex)continue;
+  const member=group.items[i],body=member.body;if(body.type!==CANNON.Body.DYNAMIC)continue;
+  const distance=body.position.distanceTo(point),weight=clampNumber(1-distance/2.6,0,.22);
+  if(weight>.005)body.applyImpulse(follow.scale(weight),new CANNON.Vec3());
+ }
+ const vehicleBody=vehicle.item.body,vehicleArm=new CANNON.Vec3(point.x-vehicleBody.position.x,point.y-vehicleBody.position.y,point.z-vehicleBody.position.z);
+ const counter=impulse.scale(-.075);vehicleBody.applyImpulse(counter,vehicleArm);vehicleBody.wakeUp();
+ const damage=clampNumber(event.impactEnergy/90000,0,.035);
+ if(damage>0){
+  const local=vehicleBody.pointToLocalFrame(point),zone=impactZoneFor(vehicle.item,point),cfg=vehicle.zoneConfig[zone];
+  if(cfg)vehicle.zoneDamage[zone]=clampNumber(vehicle.zoneDamage[zone]+damage,0,1);
+ }
+ const index=group.items.indexOf(item);if(index>=0)group.partDamage[index]=clampNumber((group.partDamage[index]||0)+event.impactEnergy/26000,0,1);
 }
 function applyRagdollImpact(event,item){
  const group=item?.ragdollGroup;if(!group||event.normalSpeed<2.7)return;
@@ -403,6 +466,8 @@ function applyRagdollImpact(event,item){
 subscribeImpact(event=>{
  const va=vehicleByBody.get(event.bodyA),vb=vehicleByBody.get(event.bodyB);
  if(va)applyVehicleImpact(event,va);if(vb)applyVehicleImpact(event,vb);
+ if(va&&event.itemB?.ragdollGroup)applyVehicleRagdollContact(event,va,event.itemB,true);
+ if(vb&&event.itemA?.ragdollGroup)applyVehicleRagdollContact(event,vb,event.itemA,false);
  applyRagdollImpact(event,event.itemA);applyRagdollImpact(event,event.itemB);
  if((event.severity==='heavy'||event.severity==='critical')&&(event.typeA==='vehicle'||event.typeB==='vehicle')){
   if(currentQuality==='high'||currentQuality==='ultraHigh'){
@@ -1218,12 +1283,25 @@ function terrainCell(x,z){const ix=Math.round(x/.55),iz=Math.round(z/.55),key=ix
 function addSandRut(x,z,amount){const p=terrainCell(x,z);p.depth=Math.min(.48,p.depth+amount);if(!p.mesh&&p.depth>.025){p.mesh=new THREE.Mesh(new THREE.CircleGeometry(.25,16),new THREE.MeshStandardMaterial({color:0x92784f,roughness:1,transparent:true,opacity:.48}));p.mesh.rotation.x=-Math.PI/2;p.mesh.position.set(p.x,.025-p.depth*.12,p.z);scene.add(p.mesh)}if(p.mesh){p.mesh.scale.setScalar(1+p.depth*1.6);p.mesh.position.y=.025-p.depth*.12}}
 function waterPhysics(v,dt){const b=v.item.body,depth=Math.max(0,Math.min(1.3,1.05-b.position.y)),inWater=terrainMode==='beach'?b.position.x>0:terrainMode==='forest'?b.position.x>2.5&&b.position.x<17.5:false;if(depth<=0||!inWater)return;const sub=Math.min(1,depth/1.05);b.applyForce(new CANNON.Vec3(0,b.mass*9.82*sub*.92,0),new CANNON.Vec3());const drag=Math.max(.88,1-dt*(.9+sub*1.8));b.velocity.x*=drag;b.velocity.z*=drag;b.velocity.y*=Math.max(.9,1-dt*.55);if(Math.hypot(b.velocity.x,b.velocity.z)>4&&performance.now()-lastWaterSplash>260){lastWaterSplash=performance.now();for(let i=0;i<5;i++){const d=tmesh(new THREE.SphereGeometry(.035,6,5),new THREE.MeshBasicMaterial({color:0xbceeff,transparent:true,opacity:.8}),b.position.x,.12,b.position.z);terrainGroup.userData.splashes??=[];terrainGroup.userData.splashes.push({mesh:d,v:new THREE.Vector3((Math.random()-.5)*3,1+Math.random()*2,(Math.random()-.5)*3),life:.55})}}}
 
+function removeVehicleDebris(debris){
+ if(!debris)return;
+ for(const constraint of [...world.constraints])if(constraint.bodyA===debris.body||constraint.bodyB===debris.body)world.removeConstraint(constraint);
+ world.removeBody(debris.body);scene.remove(debris.mesh);disposeMeshTree(debris.mesh);
+ itemByBody.delete(debris.body);vehicleByBody.delete(debris.body);
+ const index=objects.indexOf(debris);if(index>=0)objects.splice(index,1);
+ if(selectedItem===debris){selectedItem=null;selected=null;selectedItems=[]}
+ world.broadphase.dirty=true;debris.body.aabbNeedsUpdate=true;
+}
 function detachVehiclePart(vehicle,part,size,color,mass=.5){
- if(!vehicle||!part||part.userData.detached||objects.length>=MAX_OBJECTS)return null;
- let detachedCount=0;for(const entry of objects)if(entry.detachedVehiclePart)detachedCount++;if(detachedCount>=18)return null;
+ if(!vehicle||!part||part.userData.detached)return null;
+ let detached=objects.filter(entry=>entry.detachedVehiclePart).sort((a,b)=>(a.detachedAt||0)-(b.detachedAt||0));
+ while(detached.length>=18||objects.length>=MAX_OBJECTS){
+  const oldest=detached.shift();if(!oldest)break;removeVehicleDebris(oldest);
+ }
+ if(objects.length>=MAX_OBJECTS)return null;
  const position=part.getWorldPosition(new THREE.Vector3()),rotation=part.getWorldQuaternion(new THREE.Quaternion());
  const debris=addPart([position.x,position.y,position.z],size,color,mass,'box');if(!debris)return null;
- debris.detachedVehiclePart=true;debris.body.quaternion.copy(rotation);debris.body.velocity.copy(vehicle.item.body.velocity);debris.body.angularVelocity.copy(vehicle.item.body.angularVelocity);
+ debris.detachedVehiclePart=true;debris.detachedAt=performance.now();debris.body.quaternion.copy(rotation);debris.body.velocity.copy(vehicle.item.body.velocity);debris.body.angularVelocity.copy(vehicle.item.body.angularVelocity);
  debris.body.applyImpulse(new CANNON.Vec3((Math.random()-.5)*1.8,1.2+Math.random()*1.8,(Math.random()-.5)*1.8));
  debris.mesh.material.metalness=.62;debris.mesh.material.roughness=.42;debris.body.aabbNeedsUpdate=true;debris.body.updateAABB();
  part.userData.detached=true;part.visible=false;return debris;
@@ -1235,7 +1313,8 @@ const VEHICLE_PROFILES={
 };
 function buildVehicleStructureFrame(parent){
  const rest=[[-.68,-.10,-1.15],[.68,-.10,-1.15],[-.68,-.10,1.25],[.68,-.10,1.25],[-.55,.88,-.55],[.55,.88,-.55],[-.55,.88,.62],[.55,.88,.62]];
- const nodes=rest.map(p=>({rest:new THREE.Vector3(...p),current:new THREE.Vector3(...p),target:new THREE.Vector3(...p)}));
+ const names=['fl','fr','rl','rr','roofFl','roofFr','roofRl','roofRr'];
+ const nodes=rest.map((p,i)=>({name:names[i],rest:new THREE.Vector3(...p),current:new THREE.Vector3(...p),target:new THREE.Vector3(...p),permanent:new THREE.Vector3(),elastic:new THREE.Vector3()}));
  const links=[[0,1],[1,3],[3,2],[2,0],[4,5],[5,7],[7,6],[6,4],[0,4],[1,5],[2,6],[3,7],[0,5],[1,4],[2,7],[3,6]];
  const geometry=new THREE.BoxGeometry(.045,1,.045),material=new THREE.MeshStandardMaterial({color:0x263746,metalness:.78,roughness:.42,transparent:true,opacity:.72,depthWrite:false});
  const axis=new THREE.Vector3(0,1,0),beams=links.map(([a,b])=>{const mesh=new THREE.Mesh(geometry,material);mesh.visible=false;mesh.castShadow=true;parent.add(mesh);return {a,b,mesh,direction:new THREE.Vector3(),midpoint:new THREE.Vector3()}});
@@ -1245,7 +1324,8 @@ function updateVehicleStructureFrame(vehicle,smooth){
  const z=vehicle.zoneDamage,nodes=vehicle.structure.nodes;
  for(let i=0;i<nodes.length;i++){
   const node=nodes[i],p=node.rest,t=node.target;
-  t.copy(p);
+  node.elastic.multiplyScalar(Math.exp(-smooth*2.7));
+  t.copy(p).add(node.permanent).add(node.elastic);
   if(i===0||i===1||i===4||i===5)t.z+=z.front*.25;
   if(i===2||i===3||i===6||i===7)t.z-=z.rear*.20;
   if(i===0||i===2||i===4||i===6)t.x+=z.left*.17;
@@ -1308,7 +1388,9 @@ function makeCar(x=(Math.random()-.5)*3,z=-3,profileName='sport'){
  const spoiler=new THREE.Group();const spoilerWing=new THREE.Mesh(new THREE.BoxGeometry(1.35,.07,.28),paint);spoilerWing.position.y=.38;spoiler.add(spoilerWing);for(const side of [-1,1]){const support=new THREE.Mesh(new THREE.BoxGeometry(.07,.38,.08),trim);support.position.set(side*.42,.18,0);spoiler.add(support)}spoiler.position.set(0,.27,1.18);carGroup.add(spoiler);
  const suspensionAnchors=wheels.map(w=>new CANNON.Vec3(w.position.x,-.16,w.position.z));
  const structure=buildVehicleStructureFrame(carGroup);
- const vehicle={item,carGroup,profile,profileName,structure,detachedParts:{frontBumper:false,rearBumper:false,spoiler:false,hood:false,trunk:false},frontBumper,rearBumper,spoiler,visualDamage:{front:0,rear:0,left:0,right:0,roof:0,underbody:0},zoneConfig:{front:{resistance:1500,stiffness:.92,maxDeformation:.42},rear:{resistance:1650,stiffness:.95,maxDeformation:.34},left:{resistance:1250,stiffness:.82,maxDeformation:.30},right:{resistance:1250,stiffness:.82,maxDeformation:.30},roof:{resistance:2100,stiffness:1.12,maxDeformation:.22},underbody:{resistance:1900,stiffness:1.05,maxDeformation:.18}},zoneDamage:{front:0,rear:0,left:0,right:0,roof:0,underbody:0},zoneDeformation:{front:0,rear:0,left:0,right:0,roof:0,underbody:0},lastSafePosition:item.body.position.clone(),lastSafeQuaternion:item.body.quaternion.clone(),lastRecovery:0,sweepResult:new CANNON.RaycastResult(),wheels,suspensionAnchors,suspensionOffsets:[0,0,0,0],suspensionCompression:[0,0,0,0],wheelGrounded:[false,false,false,false],wheelSlip:[0,0,0,0],tireHeat:[0,0,0,0],tireHealth:[100,100,100,100],tireWarned:[false,false,false,false],tireBurst:[false,false,false,false],tireBurstLimit:[0,1,2,3].map(()=>90+Math.random()*35),sandSink:[0,0,0,0],snowPack:[0,0,0,0],stuckNotified:false,rayFrom:wheels.map(()=>new CANNON.Vec3()),rayTo:wheels.map(()=>new CANNON.Vec3()),rayResults:wheels.map(()=>new CANNON.RaycastResult()),headlamps,brakeLamps,indicators,nitroFlames,nitro:100,steer:0,speed:0,damage:0,hood,cabin,trunk};
+ const wheelNames=['frontLeft','rearLeft','frontRight','rearRight'];
+ const wheelState=wheelNames.map((name,index)=>({name,springIntegrity:1,damperIntegrity:1,sag:0,compression:0,toe:0,camber:0,carrierHeight:0,restHeight:-.38,index}));
+ const vehicle={item,carGroup,profile,profileName,structure,wheelState,detachedParts:{frontBumper:false,rearBumper:false,spoiler:false,hood:false,trunk:false},frontBumper,rearBumper,spoiler,visualDamage:{front:0,rear:0,left:0,right:0,roof:0,underbody:0},zoneConfig:{front:{resistance:1500,stiffness:.92,maxDeformation:.42},rear:{resistance:1650,stiffness:.95,maxDeformation:.34},left:{resistance:1250,stiffness:.82,maxDeformation:.30},right:{resistance:1250,stiffness:.82,maxDeformation:.30},roof:{resistance:2100,stiffness:1.12,maxDeformation:.22},underbody:{resistance:1900,stiffness:1.05,maxDeformation:.18}},zoneDamage:{front:0,rear:0,left:0,right:0,roof:0,underbody:0},zoneDeformation:{front:0,rear:0,left:0,right:0,roof:0,underbody:0},lastSafePosition:item.body.position.clone(),lastSafeQuaternion:item.body.quaternion.clone(),lastRecovery:0,sweepResult:new CANNON.RaycastResult(),wheels,suspensionAnchors,suspensionOffsets:[0,0,0,0],suspensionCompression:[0,0,0,0],wheelGrounded:[false,false,false,false],wheelSlip:[0,0,0,0],tireHeat:[0,0,0,0],tireHealth:[100,100,100,100],tireWarned:[false,false,false,false],tireBurst:[false,false,false,false],tireBurstLimit:[0,1,2,3].map(()=>90+Math.random()*35),sandSink:[0,0,0,0],snowPack:[0,0,0,0],stuckNotified:false,rayFrom:wheels.map(()=>new CANNON.Vec3()),rayTo:wheels.map(()=>new CANNON.Vec3()),rayResults:wheels.map(()=>new CANNON.RaycastResult()),headlamps,brakeLamps,indicators,nitroFlames,nitro:100,steer:0,speed:0,damage:0,hood,cabin,trunk};
  vehicleByBody.set(item.body,vehicle);
  vehicles.push(vehicle);activeVehicle=vehicle;selectedItem=item;selectedItems=[item];
  document.querySelector('#weaponStatus').textContent='AUTO READY · GAS HALTEN';
@@ -1361,9 +1443,18 @@ function updateVehicleAndWeapon(dt){
    v.wheelGrounded[i]=!!hasGround;
    const anchor=new CANNON.Vec3();b.pointToWorldFrame(v.suspensionAnchors[i],anchor);
    const relative=new CANNON.Vec3(anchor.x-b.position.x,anchor.y-b.position.y,anchor.z-b.position.z),velocity=new CANNON.Vec3();b.getVelocityAtWorldPoint(anchor,velocity);
-   const compression=hasGround?Math.max(0,Math.min(.25,.42-result.distance)):0;
-   v.suspensionCompression[i]=compression;
-   const axleDamage=(i===0||i===2)?v.zoneDamage.front:v.zoneDamage.rear,sideDamage=i<2?v.zoneDamage.left:v.zoneDamage.right;const suspensionIntegrity=clampNumber(1-axleDamage*.34-v.zoneDamage.underbody*.2-sideDamage*.14-(100-v.tireHealth[i])*.0012,.38,1);const force=hasGround?Math.max(0,Math.min(3600,(compression*spring-velocity.y*damper)*suspensionIntegrity)):0;
+   const corner=v.wheelState[i];
+   const compression=hasGround?clampNumber(.42-result.distance,0,.25):0;
+   corner.compression=compression;v.suspensionCompression[i]=compression;
+   const axleDamage=(i===0||i===2)?v.zoneDamage.front:v.zoneDamage.rear,sideDamage=i===0||i===1?v.zoneDamage.left:v.zoneDamage.right;
+   const tireLoss=(100-v.tireHealth[i])/100;
+   corner.springIntegrity=clampNumber(corner.springIntegrity-axleDamage*.000015-sideDamage*.000012-tireLoss*.000008,.42,1);
+   const springIntegrity=clampNumber(corner.springIntegrity-tireLoss*.22,.38,1);
+   corner.sag=clampNumber((1-springIntegrity)*.28,0,.17);
+   const damperIntegrity=clampNumber(corner.damperIntegrity-tireLoss*.12,.34,1);
+   const springForce=compression*spring*springIntegrity;
+   const damperForce=clampNumber(velocity.y*damper*damperIntegrity,-520,520);
+   const force=hasGround?clampNumber(springForce-damperForce,0,3600):0;
    if(force>0)b.applyForce(new CANNON.Vec3(0,force,0),relative);
    if(hasGround){
     const contact=result.hitPointWorld,contactVelocity=new CANNON.Vec3();b.getVelocityAtWorldPoint(contact,contactVelocity);
@@ -1381,7 +1472,8 @@ function updateVehicleAndWeapon(dt){
     if(sandZone||farmZone){v.sandSink[i]=Math.min(.52,v.sandSink[i]+(spinning?dt*(farmZone?.065:.095):-dt*.018));if(spinning)addSandRut(contact.x,contact.z,dt*(farmZone?.075:.11))}else v.sandSink[i]=Math.max(0,v.sandSink[i]-dt*.08);
     if(snowZone)v.snowPack[i]=Math.min(.28,v.snowPack[i]+(spinning?dt*.055:-dt*.012));else v.snowPack[i]=Math.max(0,v.snowPack[i]-dt*.06);
     const terrainGrip=terrainMode==='beach'?(sandZone?.48:.72):terrainMode==='farm'?(farmZone?.57:.88):terrainMode==='forest'?.82:terrainMode==='snow'?.34:terrainMode==='mountain'?.76:terrainMode==='space'?.52:terrainMode==='coast'?.94:terrainMode==='neon'?(weatherMode==='rain'?.58:.9):terrainMode==='crash'?1.04:1,sink=(sandZone||farmZone)?v.sandSink[i]:snowZone?v.snowPack[i]*.42:0;if(sink>.015)b.applyForce(new CANNON.Vec3(0,-sink*95,0),relative);
-    const structureGrip=Math.max(.52,1-(v.zoneDamage.front*.16+v.zoneDamage.left*.13+v.zoneDamage.right*.13+v.zoneDamage.rear*.09+v.zoneDamage.underbody*.08));const surfaceGrip=(1-patch.damage*.58)*terrainGrip*(1-v.snowPack[i]*.7)*(weatherMode==='rain'?.74:1)*structureGrip*(v.tireHealth[i]/100*.32+.68);
+    const cornerGrip=clampNumber(1-tireLoss*.48-(1-corner.springIntegrity)*.22-(1-corner.damperIntegrity)*.12,.48,1);
+    const structureGrip=Math.max(.52,1-(v.zoneDamage.front*.16+v.zoneDamage.left*.13+v.zoneDamage.right*.13+v.zoneDamage.rear*.09+v.zoneDamage.underbody*.08));const surfaceGrip=(1-patch.damage*.58)*terrainGrip*(1-v.snowPack[i]*.7)*(weatherMode==='rain'?.74:1)*structureGrip*(v.tireHealth[i]/100*.32+.68)*cornerGrip;
     const normalLoad=Math.max(0,force+Math.max(0,b.mass*9.82/4));
     const lateralForce=Math.max(-normalLoad*1.35*surfaceGrip,Math.min(normalLoad*1.35*surfaceGrip,-lateral*b.mass*2.7*grip*surfaceGrip/4));
     if(patch.damage>.72&&Math.random()<dt*1.4)b.applyImpulse(new CANNON.Vec3((Math.random()-.5)*.12,-.08,(Math.random()-.5)*.12));
@@ -1391,15 +1483,18 @@ function updateVehicleAndWeapon(dt){
     const contactRel=new CANNON.Vec3(contact.x-b.position.x,contact.y-b.position.y,contact.z-b.position.z);
     b.applyForce(right.clone().scale(lateralForce).add(forward.clone().scale(rolling)),contactRel);
    }else v.wheelSlip[i]=0;
-   v.suspensionOffsets[i]+=(compression-v.suspensionOffsets[i])*Math.min(1,dt*18);
-   wheel.position.y=-.38+v.suspensionOffsets[i]-(sandZone?v.sandSink[i]*.72:snowZone?v.snowPack[i]*.35:0);
+   v.suspensionOffsets[i]+=(compression-v.suspensionOffsets[i])*Math.min(1,dt*(5+corner.damperIntegrity*15));
+   corner.carrierHeight=clampNumber(corner.restHeight+v.suspensionOffsets[i]-corner.sag,-.62,-.20);
+   wheel.position.y=corner.carrierHeight-(sandZone?v.sandSink[i]*.72:snowZone?v.snowPack[i]*.35:0);
    wheel.rotation.x+=forwardSpeed/.34*dt;
    if(v.tireBurst[i]){wheel.rotation.z=Math.sin(now*.018+i*2.1)*.075;wheel.position.y-=.018+Math.abs(Math.sin(now*.014+i))* .012}else wheel.rotation.z*=.82;
-   wheel.rotation.y=wheel.userData.front?v.steer*.34:0;
+   const steeringAuthority=clampNumber(1-v.damage*.28-v.zoneDamage.front*.26-v.zoneDamage.left*.12-v.zoneDamage.right*.12,.42,1);
+   wheel.rotation.y=(wheel.userData.front?v.steer*.34*steeringAuthority:0)+corner.toe;
+   wheel.rotation.z=clampNumber(corner.camber+(v.tireBurst[i]?Math.sin(now*.018+i*2.1)*.075:0),-.14,.14);
   });
   // Speed-sensitive steering torque; tyre lateral grip now creates the actual cornering response.
   if(Math.abs(v.steer)>.015&&speed>.35&&v.wheelGrounded.some(Boolean)){
-   const steeringAuthority=Math.min(1,speed/5),steeringIntegrity=clampNumber(1-v.damage*.28-v.zoneDamage.roof*.08-v.zoneDamage.underbody*.12,.48,1);
+   const steeringAuthority=Math.min(1,speed/5),steeringIntegrity=clampNumber(1-v.damage*.28-v.zoneDamage.front*.26-v.zoneDamage.left*.12-v.zoneDamage.right*.12-v.zoneDamage.underbody*.12,.42,1);
    b.applyTorque(new CANNON.Vec3(0,v.steer*steeringAuthority*Math.min(125,speed*12)*grip*v.profile.steering*steeringIntegrity,0));const pull=clampNumber((v.zoneDamage.left-v.zoneDamage.right)*.65,-.42,.42);if(Math.abs(pull)>.015)b.applyTorque(new CANNON.Vec3(0,pull*Math.min(18,speed),0));
   }
   // Stabilise yaw and roll without artificially rotating the chassis orientation.
