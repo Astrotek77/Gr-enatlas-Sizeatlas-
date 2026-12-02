@@ -541,16 +541,16 @@ function updateSpaceRecovery(dt){
 }
 function applySpaceMagnetForces(){
  if(terrainMode!=='space'||!terrainGroup.userData.spaceMagnets)return;
- for(const vehicle of vehicles){
-  const body=vehicle.item.body;if(!body||body.mass<=0)continue;
+ for(const item of objects){
+  const body=item.body;if(!body||body.mass<=0||item.frozen||item.projectileSpent)continue;
   for(const zone of terrainGroup.userData.spaceMagnets){
    const dx=Math.abs(body.position.x-zone.x),dz=Math.abs(body.position.z-zone.z),height=body.position.y-zone.top;
    const nx=1-dx/(zone.width*.5),nz=1-dz/(zone.depth*.5);
-   if(nx<=0||nz<=0||height<-.12||height>zone.range)continue;
+   if(nx<=0||nz<=0||height<-.08||height>zone.range)continue;
    const edge=Math.min(nx,nz),edgeFade=edge*edge*(3-2*edge);
    const verticalFade=clampNumber(1-height/zone.range,0,1);const strength=edgeFade*verticalFade;
-   if(strength<.015)continue;
-   const acceleration=clampNumber(zone.pull*strength,0,8.2);
+   if(strength<.025)continue;
+   const acceleration=clampNumber(zone.pull*strength,0,6.4);
    body.applyForce(new CANNON.Vec3(0,-body.mass*acceleration,0),new CANNON.Vec3(0,0,0));
   }
  }
@@ -1328,8 +1328,12 @@ if(mode==='space'){
  const debrisField=[];for(let i=0;i<18;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.22+Math.random()*.42,0),new THREE.MeshStandardMaterial({color:i%3===0?0xb58a62:0x78899d,metalness:.55,roughness:.72}));rock.position.set((Math.random()-.5)*34,2+Math.random()*13,-18-Math.random()*20);rock.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);rock.userData.spin=(Math.random()-.5)*.012;terrainGroup.add(rock);debrisField.push(rock)}terrainGroup.userData.spaceDebris=debrisField;
  const deckMat=new THREE.MeshStandardMaterial({color:0x27364b,metalness:.72,roughness:.34}),edgeMat=new THREE.MeshStandardMaterial({color:0x39c8ff,metalness:.5,roughness:.22,emissive:0x087ca8,emissiveIntensity:1.5}),goldMat=new THREE.MeshStandardMaterial({color:0xb88b4c,metalness:.68,roughness:.32});
  const deck=new THREE.Mesh(new THREE.CylinderGeometry(18,18,.65,64),deckMat);deck.position.set(0,-.34,0);deck.receiveShadow=true;deck.castShadow=true;terrainGroup.add(deck);const deckBody=new CANNON.Body({mass:0,material:matFloor,shape:new CANNON.Cylinder(18,18,.65,32),position:new CANNON.Vec3(0,-.34,0)});world.addBody(deckBody);terrainGroup.userData.colliders.push(deckBody);
- const addSpacePlatform=(x,y,z,w,h,d,material=deckMat)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);mesh.castShadow=mesh.receiveShadow=true;terrainGroup.add(mesh);const body=new CANNON.Body({mass:0,material:matFloor,shape:new CANNON.Box(new CANNON.Vec3(w/2,h/2,d/2)),position:new CANNON.Vec3(x,y,z)});world.addBody(body);terrainGroup.userData.colliders.push(body);return mesh};
+ const addSpacePlatform=(x,y,z,w,h,d,material=deckMat)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);mesh.castShadow=mesh.receiveShadow=true;mesh.userData.cameraBlock=true;terrainGroup.add(mesh);const body=new CANNON.Body({mass:0,material:matFloor,shape:new CANNON.Box(new CANNON.Vec3(w/2,h/2,d/2)),position:new CANNON.Vec3(x,y,z)});world.addBody(body);terrainGroup.userData.colliders.push(body);return mesh};
  addSpacePlatform(0,.08,-7,8,.35,18);addSpacePlatform(-7,.08,0,8,.35,5);addSpacePlatform(7,.08,0,8,.35,5);addSpacePlatform(0,.08,8,12,.35,5,goldMat);addSpacePlatform(0,2.1,-15,7,.35,7);addSpacePlatform(-12,1.1,-8,5,.35,8);addSpacePlatform(12,1.1,-8,5,.35,8);
+ // Elevated connector bridges and a side access ramp; each visible deck has a matching static collision body.
+ addSpacePlatform(-8,1.1,-8,8,.28,2.2,edgeMat);addSpacePlatform(8,1.1,-8,8,.28,2.2,edgeMat);addSpacePlatform(0,1.1,-16.2,2.4,.28,6,edgeMat);
+ const addSpaceRamp=(x,y,z,w,h,d,angle)=>{const mesh=addSpacePlatform(x,y,z,w,h,d,deckMat);mesh.rotation.x=angle;const body=terrainGroup.userData.colliders.at(-1);body.quaternion.setFromEuler(angle,0,0);body.aabbNeedsUpdate=true;world.broadphase.dirty=true;return mesh};
+ addSpaceRamp(-7,.62,-3.6,4,.28,7,-.19);addSpaceRamp(7,.62,-3.6,4,.28,7,.19);
  terrainGroup.userData.spaceMagnets=[{x:-12,top:1.275,z:-8,width:5,depth:8,range:2.6,pull:7.5},{x:12,top:1.275,z:-8,width:5,depth:8,range:2.2,pull:6.2}];
  const magGlow=new THREE.MeshStandardMaterial({color:0x26dfff,emissive:0x087ca8,emissiveIntensity:2.2,metalness:.65,roughness:.25});for(const x of [-12,12]){const pad=new THREE.Mesh(new THREE.BoxGeometry(4.5,.035,7.5),magGlow);pad.position.set(x,1.292,-8);terrainGroup.add(pad);for(const z of [-11,-8,-5]){const line=new THREE.Mesh(new THREE.BoxGeometry(4.2,.018,.045),edgeMat);line.position.set(x,1.316,z);terrainGroup.add(line)}}
  for(let x=-15;x<=15;x+=5){const rail=new THREE.Mesh(new THREE.BoxGeometry(.09,.08,33),edgeMat);rail.position.set(x,.22,0);terrainGroup.add(rail)}for(let z=-15;z<=15;z+=5){const rail=new THREE.Mesh(new THREE.BoxGeometry(33,.08,.09),edgeMat);rail.position.set(0,.22,z);terrainGroup.add(rail)}
@@ -1524,7 +1528,7 @@ function updateVehicleAndWeapon(dt){
     const sandZone=terrainMode==='beach'&&contact.x<7,farmZone=terrainMode==='farm'&&contact.x<-3&&Math.abs(contact.z)<14,snowZone=terrainMode==='snow',spinning=driveInput.gas&&speed<8&&(Math.abs(forwardSpeed)<5||Math.abs(lateral)>2.8);
     if(sandZone||farmZone){v.sandSink[i]=Math.min(.52,v.sandSink[i]+(spinning?dt*(farmZone?.065:.095):-dt*.018));if(spinning)addSandRut(contact.x,contact.z,dt*(farmZone?.075:.11))}else v.sandSink[i]=Math.max(0,v.sandSink[i]-dt*.08);
     if(snowZone)v.snowPack[i]=Math.min(.28,v.snowPack[i]+(spinning?dt*.055:-dt*.012));else v.snowPack[i]=Math.max(0,v.snowPack[i]-dt*.06);
-    const terrainGrip=terrainMode==='beach'?(sandZone?.48:.72):terrainMode==='farm'?(farmZone?.57:.88):terrainMode==='forest'?.82:terrainMode==='snow'?.34:terrainMode==='mountain'?.76:terrainMode==='space'?.52:terrainMode==='coast'?.94:terrainMode==='neon'?(weatherMode==='rain'?.58:.9):terrainMode==='crash'?1.04:1,sink=(sandZone||farmZone)?v.sandSink[i]:snowZone?v.snowPack[i]*.42:0;if(sink>.015)b.applyForce(new CANNON.Vec3(0,-sink*95,0),relative);
+    const terrainGrip=terrainMode==='beach'?(sandZone?.48:.72):terrainMode==='farm'?(farmZone?.57:.88):terrainMode==='forest'?.82:terrainMode==='snow'?.34:terrainMode==='mountain'?.76:terrainMode==='space'?.64:terrainMode==='coast'?.94:terrainMode==='neon'?(weatherMode==='rain'?.58:.9):terrainMode==='crash'?1.04:1,sink=(sandZone||farmZone)?v.sandSink[i]:snowZone?v.snowPack[i]*.42:0;if(sink>.015)b.applyForce(new CANNON.Vec3(0,-sink*95,0),relative);
     const cornerGrip=clampNumber(1-tireLoss*.48-(1-corner.springIntegrity)*.22-(1-corner.damperIntegrity)*.12,.48,1);
     const structureGrip=Math.max(.52,1-(v.zoneDamage.front*.16+v.zoneDamage.left*.13+v.zoneDamage.right*.13+v.zoneDamage.rear*.09+v.zoneDamage.underbody*.08));const surfaceGrip=(1-patch.damage*.58)*terrainGrip*(1-v.snowPack[i]*.7)*(weatherMode==='rain'?.74:1)*structureGrip*(v.tireHealth[i]/100*.32+.68)*cornerGrip;
     const normalLoad=Math.max(0,force+Math.max(0,b.mass*9.82/4));
@@ -1622,14 +1626,16 @@ function updateCameraFollow(dt){
  cameraFocus.lerp(target,1-Math.exp(-dt*3.2));
  const offset=new THREE.Vector3(Math.sin(orbitPhi)*Math.sin(orbitTheta)*cameraRadius,Math.cos(orbitPhi)*cameraRadius,Math.sin(orbitPhi)*Math.cos(orbitTheta)*cameraRadius);
  let desired=cameraFocus.clone().add(offset),direction=desired.clone().sub(cameraFocus),distance=direction.length();direction.normalize();
- if(terrainMode!=='space'&&distance>1){
-  const candidates=[...arenaEnvironment,...terrainGroup.children];cameraRaycaster.set(cameraFocus,direction);cameraRaycaster.far=distance;
-  const hits=cameraRaycaster.intersectObjects(candidates,true);
-  for(const hit of hits){if(hit.distance>.65&&hit.distance<distance-.15){distance=Math.max(1.8,hit.distance-.38);break}}
+ if(distance>1){
+  const candidates=[...arenaEnvironment,...terrainGroup.children].filter(root=>root.userData?.cameraBlock||root.traverse&&root.children?.some(child=>child.userData?.cameraBlock));
+  const cameraBlocks=[];for(const root of candidates)root.traverse?.(node=>{if(node.userData?.cameraBlock)cameraBlocks.push(node)});
+  cameraRaycaster.set(cameraFocus,direction);cameraRaycaster.far=distance;
+  const hits=cameraRaycaster.intersectObjects(cameraBlocks,true);
+  for(const hit of hits){if(hit.distance>.65&&hit.distance<distance-.15){distance=Math.max(1.8,hit.distance-.42);break}}
   desired.copy(cameraFocus).addScaledVector(direction,distance);
  }
  desired.y=Math.max(cameraFocus.y+1.05,desired.y);
- cameraBasePosition.copy(desired);camera.position.copy(desired);camera.lookAt(cameraFocus);
+ cameraBasePosition.copy(desired);camera.position.lerp(desired,1-Math.exp(-dt*12));camera.lookAt(cameraFocus);
 }
 document.querySelector('#cameraReset').onclick=()=>{orbitTheta=cameraStart.theta;orbitPhi=cameraStart.phi;cameraRadius=cameraStart.radius;updateCamera()};
 canvas.addEventListener('pointerdown',e=>{
